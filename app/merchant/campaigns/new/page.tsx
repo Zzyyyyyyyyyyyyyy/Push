@@ -1,32 +1,124 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CategoryPicker } from "@/components/merchant/campaign-wizard/CategoryPicker";
 import { TierSelector } from "@/components/merchant/campaign-wizard/TierSelector";
 import type { CreatorTier } from "@/components/merchant/campaign-wizard/TierSelector";
+import { api, type CampaignCreatePayload } from "@/lib/data/api-client";
+import { MOCK_LOCATIONS } from "@/lib/merchant/mock-locations";
+import type { HeroOffer, HeroOfferType } from "@/lib/offers/types";
 import "./campaign-new.css";
 
-// ── Types ─────────────────────────────────────────────────────
-type Step = 1 | 2 | 3 | 4;
+type Step = 1 | 2 | 3 | 4 | 5 | 6;
+
+type HeroOfferDraft = Partial<HeroOffer>;
 
 type FormData = {
-  // Step 1 — Basics
   name: string;
   category: string;
   description: string;
-  // Step 2 — Budget & Tier
   budget: string;
   tier: string;
   commissionSplit: string;
-  // Step 3 — Deliverables
   contentType: string;
   platform: string;
   dueDate: string;
+  applicable_location_ids: string[];
+  hero_offer: HeroOfferDraft;
 };
 
-type FormErrors = Partial<Record<keyof FormData, string>>;
+type FormErrorKey =
+  | "name"
+  | "category"
+  | "description"
+  | "budget"
+  | "tier"
+  | "commissionSplit"
+  | "contentType"
+  | "platform"
+  | "dueDate"
+  | "applicable_location_ids"
+  | "hero_offer_type"
+  | "hero_offer_value"
+  | "hero_offer_description"
+  | "hero_offer_max_redemptions_per_customer"
+  | "hero_offer_max_redemptions_total";
+
+type FormErrors = Partial<Record<FormErrorKey, string>>;
+
+const STEPS: Step[] = [1, 2, 3, 4, 5, 6];
+
+const STEP_META: Record<
+  Step,
+  { indicator: string; rail: string; description: string }
+> = {
+  1: {
+    indicator: "基础信息",
+    rail: "基础信息 / Basics",
+    description:
+      "Name the campaign, choose a category, and define the creator brief.",
+  },
+  2: {
+    indicator: "预算分成",
+    rail: "预算 & 分成 / Budget",
+    description:
+      "Set the budget, creator tier, and how campaign value is allocated.",
+  },
+  3: {
+    indicator: "交付要求",
+    rail: "交付要求 / Deliverables",
+    description:
+      "Define the content format, target platform, and delivery deadline.",
+  },
+  4: {
+    indicator: "适用门店",
+    rail: "适用门店 / Locations",
+    description:
+      "Choose exactly where customers can redeem the offer in-store.",
+  },
+  5: {
+    indicator: "优惠内容",
+    rail: "优惠内容 / Hero Offer",
+    description:
+      "Configure the offer customers receive when they show this campaign.",
+  },
+  6: {
+    indicator: "预览发布",
+    rail: "预览 / Review",
+    description: "Verify all campaign details before publishing.",
+  },
+};
+
+const CONTENT_TYPES = ["post", "video", "story"] as const;
+const PLATFORMS = ["Instagram", "TikTok", "Red"] as const;
+const HERO_OFFER_TYPES: Array<{
+  type: HeroOfferType;
+  label: string;
+  detail: string;
+}> = [
+  {
+    type: "percent_off",
+    label: "Percent Off",
+    detail: "Show a percentage discount at checkout.",
+  },
+  {
+    type: "fixed_amount",
+    label: "Fixed Amount",
+    detail: "Give a fixed dollar amount off the purchase.",
+  },
+  {
+    type: "free_item",
+    label: "Free Item",
+    detail: "Offer one specific item at no charge.",
+  },
+  {
+    type: "bogo",
+    label: "BOGO",
+    detail: "Buy one, get one on an eligible product.",
+  },
+];
 
 const EMPTY: FormData = {
   name: "",
@@ -38,41 +130,81 @@ const EMPTY: FormData = {
   contentType: "",
   platform: "",
   dueDate: "",
+  applicable_location_ids: [],
+  hero_offer: {
+    type: undefined,
+    value: "",
+    max_redemptions_per_customer: 1,
+    max_redemptions_total: null,
+    description: "",
+  },
 };
 
-const STEP_LABELS: Record<Step, string> = {
-  1: "Basics",
-  2: "Budget",
-  3: "Deliverables",
-  4: "Review",
-};
-
-const CONTENT_TYPES = ["post", "video", "story"] as const;
-const PLATFORMS = ["Instagram", "TikTok", "Red"] as const;
-
-// ── Helpers ───────────────────────────────────────────────────
 function todayISO(): string {
   return new Date().toISOString().split("T")[0];
 }
 
-function genId(): string {
-  return `demo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+function capitalize(value: string) {
+  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-function capitalize(s: string) {
-  return s.charAt(0).toUpperCase() + s.slice(1);
+function getHeroOfferTypeLabel(type?: HeroOfferType) {
+  switch (type) {
+    case "percent_off":
+      return "Percent Off";
+    case "fixed_amount":
+      return "Fixed Amount";
+    case "free_item":
+      return "Free Item";
+    case "bogo":
+      return "BOGO";
+    default:
+      return "—";
+  }
 }
 
-// ── Step Indicator ────────────────────────────────────────────
+function parseNumericValue(value: HeroOffer["value"] | undefined) {
+  if (typeof value === "number") return value;
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value);
+    return Number.isNaN(parsed) ? null : parsed;
+  }
+  return null;
+}
+
+function formatHeroOfferValue(offer: HeroOfferDraft) {
+  switch (offer.type) {
+    case "percent_off": {
+      const amount = parseNumericValue(offer.value);
+      return amount === null ? "—" : `${amount}% off`;
+    }
+    case "fixed_amount": {
+      const amount = parseNumericValue(offer.value);
+      return amount === null ? "—" : `$${amount.toFixed(2)} off`;
+    }
+    case "free_item":
+      return typeof offer.value === "string" && offer.value.trim()
+        ? offer.value.trim()
+        : "—";
+    case "bogo":
+      return typeof offer.value === "string" && offer.value.trim()
+        ? `Buy one get one: ${offer.value.trim()}`
+        : "—";
+    default:
+      return "—";
+  }
+}
+
 function StepIndicator({ current }: { current: Step }) {
   return (
     <nav className="cn-steps" aria-label="Form steps">
-      {([1, 2, 3, 4] as Step[]).map((n) => {
-        const done = n < current;
-        const active = n === current;
+      {STEPS.map((stepNumber) => {
+        const done = stepNumber < current;
+        const active = stepNumber === current;
+
         return (
           <div
-            key={n}
+            key={stepNumber}
             className={[
               "cn-step",
               active ? "cn-step--active" : "",
@@ -85,25 +217,27 @@ function StepIndicator({ current }: { current: Step }) {
             <span className="cn-step__num" aria-hidden="true">
               {done ? (
                 <svg
-                  width="11"
-                  height="9"
-                  viewBox="0 0 11 9"
+                  width="12"
+                  height="12"
+                  viewBox="0 0 12 12"
                   fill="none"
                   aria-hidden="true"
                 >
                   <path
-                    d="M1 4L4 7.5L10 1"
+                    d="M2 6L5 9L10 3"
                     stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    strokeLinecap="square"
+                    strokeLinejoin="miter"
                   />
                 </svg>
               ) : (
-                n
+                stepNumber
               )}
             </span>
-            <span className="cn-step__label">{STEP_LABELS[n]}</span>
+            <span className="cn-step__label">
+              {STEP_META[stepNumber].indicator}
+            </span>
           </div>
         );
       })}
@@ -111,7 +245,6 @@ function StepIndicator({ current }: { current: Step }) {
   );
 }
 
-// ── Main Page ─────────────────────────────────────────────────
 export default function CampaignNewPage() {
   const router = useRouter();
   const [step, setStep] = useState<Step>(1);
@@ -120,127 +253,336 @@ export default function CampaignNewPage() {
   const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  function setField<K extends keyof FormData>(k: K, val: string) {
-    setForm((f) => ({ ...f, [k]: val }));
-    if (errors[k]) setErrors((e) => ({ ...e, [k]: undefined }));
+  const selectedLocations = MOCK_LOCATIONS.filter((location) =>
+    form.applicable_location_ids.includes(location.id),
+  );
+
+  function setField<K extends keyof FormData>(key: K, value: FormData[K]) {
+    setForm((current) => ({ ...current, [key]: value }));
+    setErrors((current) => {
+      const next = { ...current };
+      const fieldMap: Partial<Record<keyof FormData, FormErrorKey>> = {
+        name: "name",
+        category: "category",
+        description: "description",
+        budget: "budget",
+        tier: "tier",
+        commissionSplit: "commissionSplit",
+        contentType: "contentType",
+        platform: "platform",
+        dueDate: "dueDate",
+        applicable_location_ids: "applicable_location_ids",
+      };
+      const errorKey = fieldMap[key];
+      if (errorKey) next[errorKey] = undefined;
+      return next;
+    });
   }
 
-  function fieldProps<K extends keyof FormData>(k: K) {
+  function setHeroOffer(
+    patch: Partial<HeroOfferDraft>,
+    keysToClear: FormErrorKey[] = [],
+  ) {
+    setForm((current) => ({
+      ...current,
+      hero_offer: {
+        ...current.hero_offer,
+        ...patch,
+      },
+    }));
+    if (keysToClear.length > 0) {
+      setErrors((current) => {
+        const next = { ...current };
+        keysToClear.forEach((key) => {
+          next[key] = undefined;
+        });
+        return next;
+      });
+    }
+  }
+
+  function fieldProps<K extends keyof FormData>(key: K) {
     return {
-      value: form[k],
+      value: form[key],
       onChange: (
-        e: React.ChangeEvent<
+        event: ChangeEvent<
           HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
         >,
-      ) => setField(k, e.target.value),
-      className: errors[k] ? "cn-input--error" : undefined,
+      ) => setField(key, event.target.value as FormData[K]),
+      className: errors[key as FormErrorKey] ? "cn-input--error" : undefined,
     };
   }
 
-  // ── Validation ───────────────────────────────────────────────
-  function validateStep(s: Step): FormErrors {
-    const errs: FormErrors = {};
+  function validateStep(currentStep: Step): FormErrors {
+    const nextErrors: FormErrors = {};
 
-    if (s === 1) {
-      if (!form.name.trim()) errs.name = "Campaign name is required.";
-      else if (form.name.length > 80)
-        errs.name = "Name must be 80 characters or fewer.";
-      if (!form.category) errs.category = "Please select a category.";
+    if (currentStep === 1) {
+      if (!form.name.trim()) nextErrors.name = "Campaign name is required.";
+      else if (form.name.trim().length > 80)
+        nextErrors.name = "Name must be 80 characters or fewer.";
+
+      if (!form.category) nextErrors.category = "Please select a category.";
+
       if (!form.description.trim())
-        errs.description = "Description is required.";
-      else if (form.description.length > 400)
-        errs.description = "Description must be 400 characters or fewer.";
+        nextErrors.description = "Description is required.";
+      else if (form.description.trim().length > 400)
+        nextErrors.description = "Description must be 400 characters or fewer.";
     }
 
-    if (s === 2) {
-      const budget = parseFloat(form.budget);
-      if (!form.budget || isNaN(budget)) errs.budget = "Enter a budget amount.";
-      else if (budget < 50) errs.budget = "Minimum budget is $50.";
-      else if (budget > 50000) errs.budget = "Maximum budget is $50,000.";
-      if (!form.tier) errs.tier = "Please select a creator tier.";
-      const split = parseInt(form.commissionSplit, 10);
-      if (isNaN(split) || split < 0 || split > 100)
-        errs.commissionSplit = "Commission split must be 0–100%.";
+    if (currentStep === 2) {
+      const budget = Number(form.budget);
+      const split = Number(form.commissionSplit);
+
+      if (!form.budget || Number.isNaN(budget))
+        nextErrors.budget = "Enter a budget amount.";
+      else if (budget < 50) nextErrors.budget = "Minimum budget is $50.";
+      else if (budget > 50000) nextErrors.budget = "Maximum budget is $50,000.";
+
+      if (!form.tier) nextErrors.tier = "Please select a creator tier.";
+
+      if (Number.isNaN(split) || split < 0 || split > 100) {
+        nextErrors.commissionSplit = "Commission split must be 0–100%.";
+      }
     }
 
-    if (s === 3) {
-      if (!form.contentType) errs.contentType = "Select a content type.";
-      if (!form.platform) errs.platform = "Select a platform.";
-      if (!form.dueDate) errs.dueDate = "Set a due date.";
-      else if (form.dueDate < todayISO())
-        errs.dueDate = "Due date must be today or later.";
+    if (currentStep === 3) {
+      if (!form.contentType) nextErrors.contentType = "Select a content type.";
+      if (!form.platform) nextErrors.platform = "Select a platform.";
+      if (!form.dueDate) nextErrors.dueDate = "Set a due date.";
+      else if (form.dueDate < todayISO()) {
+        nextErrors.dueDate = "Due date must be today or later.";
+      }
     }
 
-    return errs;
+    if (currentStep === 4) {
+      if (form.applicable_location_ids.length < 1) {
+        nextErrors.applicable_location_ids =
+          "Select at least one applicable location.";
+      }
+    }
+
+    if (currentStep === 5) {
+      const offerType = form.hero_offer.type;
+      const offerDescription = form.hero_offer.description?.trim() ?? "";
+      const perCustomer = form.hero_offer.max_redemptions_per_customer;
+      const totalLimit = form.hero_offer.max_redemptions_total;
+
+      if (!offerType) nextErrors.hero_offer_type = "Select an offer type.";
+
+      if (offerType === "percent_off") {
+        const percent = parseNumericValue(form.hero_offer.value);
+        if (percent === null) {
+          nextErrors.hero_offer_value = "Enter a percentage value.";
+        } else if (percent < 1 || percent > 100) {
+          nextErrors.hero_offer_value = "Percent off must be between 1 and 100.";
+        }
+      }
+
+      if (offerType === "fixed_amount") {
+        const dollars = parseNumericValue(form.hero_offer.value);
+        if (dollars === null) {
+          nextErrors.hero_offer_value = "Enter a dollar amount.";
+        } else if (dollars <= 0) {
+          nextErrors.hero_offer_value = "Dollar amount must be greater than 0.";
+        }
+      }
+
+      if (offerType === "free_item" || offerType === "bogo") {
+        const textValue =
+          typeof form.hero_offer.value === "string"
+            ? form.hero_offer.value.trim()
+            : "";
+        if (!textValue) {
+          nextErrors.hero_offer_value = "Enter the offer item or product.";
+        }
+      }
+
+      if (!offerDescription) {
+        nextErrors.hero_offer_description = "Description is required.";
+      }
+
+      if (
+        typeof perCustomer !== "number" ||
+        Number.isNaN(perCustomer) ||
+        perCustomer < 1 ||
+        perCustomer > 10
+      ) {
+        nextErrors.hero_offer_max_redemptions_per_customer =
+          "Per customer limit must be between 1 and 10.";
+      }
+
+      if (
+        totalLimit !== null &&
+        (typeof totalLimit !== "number" ||
+          Number.isNaN(totalLimit) ||
+          totalLimit < 1)
+      ) {
+        nextErrors.hero_offer_max_redemptions_total =
+          "Total campaign limit must be 1 or more.";
+      }
+    }
+
+    return nextErrors;
+  }
+
+  function isStepValid(currentStep: Step) {
+    return Object.keys(validateStep(currentStep)).length === 0;
   }
 
   function handleNext() {
-    const errs = validateStep(step);
-    if (Object.keys(errs).length > 0) {
-      setErrors(errs);
+    const nextErrors = validateStep(step);
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
       return;
     }
+
     setErrors({});
-    setStep((s) => (s < 4 ? ((s + 1) as Step) : s));
+    setFormError("");
+    setStep((current) =>
+      current < STEPS.length ? ((current + 1) as Step) : current,
+    );
   }
 
   function handleBack() {
     setErrors({});
-    setStep((s) => (s > 1 ? ((s - 1) as Step) : s));
+    setFormError("");
+    setStep((current) => (current > 1 ? ((current - 1) as Step) : current));
   }
 
-  // ── Submit ────────────────────────────────────────────────────
+  function toggleLocation(locationId: string) {
+    const selected = form.applicable_location_ids.includes(locationId);
+    const nextLocationIds = selected
+      ? form.applicable_location_ids.filter((id) => id !== locationId)
+      : [...form.applicable_location_ids, locationId];
+
+    setField("applicable_location_ids", nextLocationIds);
+  }
+
+  function setAllLocations() {
+    setField(
+      "applicable_location_ids",
+      MOCK_LOCATIONS.map((location) => location.id),
+    );
+  }
+
+  function clearLocations() {
+    setField("applicable_location_ids", []);
+  }
+
+  function setHeroOfferType(type: HeroOfferType) {
+    setHeroOffer(
+      {
+        type,
+        value: "",
+      },
+      ["hero_offer_type", "hero_offer_value"],
+    );
+  }
+
+  function buildHeroOfferPayload(): HeroOffer | null {
+    const offerType = form.hero_offer.type;
+    if (!offerType) return null;
+
+    let value: HeroOffer["value"];
+    if (offerType === "percent_off") {
+      const percent = parseNumericValue(form.hero_offer.value);
+      if (percent === null) return null;
+      value = percent;
+    } else if (offerType === "fixed_amount") {
+      const dollars = parseNumericValue(form.hero_offer.value);
+      if (dollars === null) return null;
+      value = Math.round(dollars * 100);
+    } else {
+      const textValue =
+        typeof form.hero_offer.value === "string"
+          ? form.hero_offer.value.trim()
+          : "";
+      if (!textValue) return null;
+      value = textValue;
+    }
+
+    const description = form.hero_offer.description?.trim();
+    const perCustomer = form.hero_offer.max_redemptions_per_customer;
+    if (
+      !description ||
+      typeof perCustomer !== "number" ||
+      Number.isNaN(perCustomer)
+    ) {
+      return null;
+    }
+
+    return {
+      type: offerType,
+      value,
+      max_redemptions_per_customer: perCustomer,
+      max_redemptions_total: form.hero_offer.max_redemptions_total ?? null,
+      description,
+    };
+  }
+
   async function handlePublish() {
-    const allErrs = {
+    const allErrors = {
       ...validateStep(1),
       ...validateStep(2),
       ...validateStep(3),
+      ...validateStep(4),
+      ...validateStep(5),
     };
-    if (Object.keys(allErrs).length > 0) {
-      setErrors(allErrs);
+
+    if (Object.keys(allErrors).length > 0) {
+      setErrors(allErrors);
       setFormError("Some fields need attention. Please review previous steps.");
       return;
     }
+
+    const heroOffer = buildHeroOfferPayload();
+    if (!heroOffer) {
+      setFormError("Hero offer could not be created. Review the offer step.");
+      setStep(5);
+      return;
+    }
+
+    const primaryLocation = selectedLocations[0];
+    const payload: CampaignCreatePayload = {
+      title: form.name.trim(),
+      description: form.description.trim(),
+      location: primaryLocation?.address ?? "New York, NY",
+      lat: primaryLocation?.lat ?? 40.7128,
+      lng: primaryLocation?.lng ?? -74.006,
+      budget_total: Number(form.budget),
+      reward_per_visit: Math.max(
+        1,
+        Math.round(Number(form.budget || 0) / Math.max(1, selectedLocations.length)),
+      ),
+      max_creators: 10,
+      start_date: new Date().toISOString(),
+      end_date: new Date(form.dueDate).toISOString(),
+      tags: [form.category, form.platform, form.contentType, form.tier].filter(
+        Boolean,
+      ),
+      applicable_location_ids: form.applicable_location_ids,
+      hero_offer: heroOffer,
+    };
 
     setLoading(true);
     setFormError("");
 
     try {
-      // Mock submit — write to localStorage
-      const id = genId();
-      const campaign = {
-        id,
-        title: form.name.trim(),
-        category: form.category,
-        description: form.description.trim(),
-        budget: parseFloat(form.budget),
-        tier: form.tier as CreatorTier,
-        commissionSplit: parseInt(form.commissionSplit, 10),
-        contentType: form.contentType,
-        platform: form.platform,
-        dueDate: form.dueDate,
-        status: "active",
-        createdAt: new Date().toISOString(),
-        applications: 0,
-        qrScans: 0,
-      };
+      const result = await Promise.resolve(api.merchant.createCampaign(payload));
+      if (!result.ok) {
+        throw new Error(result.error ?? "Campaign creation failed.");
+      }
 
-      const stored = localStorage.getItem("push-demo-campaigns");
-      const list = stored ? JSON.parse(stored) : [];
-      list.unshift(campaign);
-      localStorage.setItem("push-demo-campaigns", JSON.stringify(list));
-
-      // TODO: wire to Supabase via POST /api/merchant/campaigns
-
-      router.push(`/merchant/campaigns/${id}`);
-    } catch {
-      setFormError("Something went wrong. Try again.");
+      router.push(`/merchant/campaigns/${result.data.id}`);
+    } catch (error) {
+      setFormError(
+        error instanceof Error ? error.message : "Something went wrong.",
+      );
     } finally {
       setLoading(false);
     }
   }
 
-  // ── Render ────────────────────────────────────────────────────
   return (
     <div className="cn-page">
       <div className="cn-inner cn-inner--wide">
@@ -250,9 +592,10 @@ export default function CampaignNewPage() {
 
         <div className="cn-header">
           <p className="cn-eyebrow">New Campaign</p>
-          <h1 className="cn-title">New Campaign</h1>
+          <h1 className="cn-title">Merchant Campaign Wizard</h1>
           <p className="cn-subtitle">
-            Four steps to launch your creator campaign.
+            Six structured steps to publish a creator campaign with location and
+            offer controls.
           </p>
         </div>
 
@@ -267,49 +610,36 @@ export default function CampaignNewPage() {
           </div>
         )}
 
-        {/* ── Layout: left progress + right form ─────────── */}
         <div className="cn-wizard-layout">
-          {/* Left rail — step context */}
           <aside className="cn-wizard-rail">
             <div className="cn-rail-inner">
-              <p className="cn-rail-step-label">Step {step} of 4</p>
-              <h2 className="cn-rail-heading">{STEP_LABELS[step]}</h2>
-              <div className="cn-rail-lines">
-                {([1, 2, 3, 4] as Step[]).map((n) => (
+              <p className="cn-rail-step-label">Step {step} of 6</p>
+              <h2 className="cn-rail-heading">{STEP_META[step].rail}</h2>
+              <div className="cn-rail-lines" aria-hidden="true">
+                {STEPS.map((stepNumber) => (
                   <div
-                    key={n}
+                    key={stepNumber}
                     className={[
                       "cn-rail-line",
-                      n === step ? "cn-rail-line--active" : "",
-                      n < step ? "cn-rail-line--done" : "",
+                      stepNumber === step ? "cn-rail-line--active" : "",
+                      stepNumber < step ? "cn-rail-line--done" : "",
                     ]
                       .filter(Boolean)
                       .join(" ")}
                   />
                 ))}
               </div>
-              <div className="cn-rail-desc">
-                {step === 1 &&
-                  "Name your campaign, pick a category, and describe what creators should do."}
-                {step === 2 &&
-                  "Set your budget, target creator tier, and commission structure."}
-                {step === 3 &&
-                  "Define content type, platform, and when it's due."}
-                {step === 4 && "Review everything before going live."}
-              </div>
+              <p className="cn-rail-desc">{STEP_META[step].description}</p>
             </div>
           </aside>
 
-          {/* Right — form panel */}
           <div className="cn-panel">
-            {/* ── Step 1: Basics ─────────────────────────── */}
             <section
               className={`cn-step-section${step === 1 ? " cn-step-section--visible" : ""}`}
               aria-label="Step 1: Basics"
             >
-              <h2 className="cn-section-heading">Campaign Basics</h2>
+              <h2 className="cn-section-heading">基础信息 / Basics</h2>
 
-              {/* Campaign Name */}
               <div className="cn-field">
                 <label htmlFor="cw-name">Campaign Name</label>
                 <input
@@ -336,17 +666,15 @@ export default function CampaignNewPage() {
                 </div>
               </div>
 
-              {/* Category */}
               <div className="cn-field">
                 <label>Category</label>
                 <CategoryPicker
                   value={form.category}
-                  onChange={(v) => setField("category", v)}
+                  onChange={(value) => setField("category", value)}
                   error={errors.category}
                 />
               </div>
 
-              {/* Description */}
               <div className="cn-field">
                 <label htmlFor="cw-desc">Description</label>
                 <textarea
@@ -378,23 +706,21 @@ export default function CampaignNewPage() {
                   className="cn-btn cn-btn--primary"
                   onClick={handleNext}
                 >
-                  Next: Budget &amp; Tier →
+                  Next: Budget →
                 </button>
               </div>
             </section>
 
-            {/* ── Step 2: Budget & Tier ───────────────────── */}
             <section
               className={`cn-step-section${step === 2 ? " cn-step-section--visible" : ""}`}
-              aria-label="Step 2: Budget and Tier"
+              aria-label="Step 2: Budget and Split"
             >
-              <h2 className="cn-section-heading">Budget &amp; Tier</h2>
+              <h2 className="cn-section-heading">预算 &amp; 分成 / Budget</h2>
 
-              {/* Budget */}
               <div className="cn-field">
-                <label htmlFor="cw-budget">Campaign Budget ($)</label>
-                <div className="cn-input-prefix-wrap">
-                  <span className="cn-input-prefix">$</span>
+                <label htmlFor="cw-budget">Campaign Budget</label>
+                <div className="cn-input-affix-wrap">
+                  <span className="cn-input-affix cn-input-affix--prefix">$</span>
                   <input
                     id="cw-budget"
                     type="number"
@@ -402,8 +728,9 @@ export default function CampaignNewPage() {
                     max="50000"
                     step="1"
                     placeholder="500"
-                    style={{ paddingLeft: "32px" }}
-                    {...fieldProps("budget")}
+                    className={errors.budget ? "cn-input--error" : undefined}
+                    value={form.budget}
+                    onChange={(event) => setField("budget", event.target.value)}
                   />
                 </div>
                 {errors.budget ? (
@@ -417,7 +744,6 @@ export default function CampaignNewPage() {
                 )}
               </div>
 
-              {/* Commission Split */}
               <div className="cn-field">
                 <label htmlFor="cw-split">
                   Creator Commission Split (% of budget to creators)
@@ -430,8 +756,8 @@ export default function CampaignNewPage() {
                     max="100"
                     step="5"
                     value={form.commissionSplit}
-                    onChange={(e) =>
-                      setField("commissionSplit", e.target.value)
+                    onChange={(event) =>
+                      setField("commissionSplit", event.target.value)
                     }
                     className="cn-range"
                   />
@@ -450,19 +776,19 @@ export default function CampaignNewPage() {
                       $
                       {form.budget
                         ? (
-                            (parseFloat(form.budget) *
-                              parseInt(form.commissionSplit, 10)) /
+                            (Number(form.budget) * Number(form.commissionSplit)) /
                             100
                           ).toFixed(0)
                         : "—"}
-                    </strong>{" "}
-                    · Platform retains{" "}
+                    </strong>
+                    {" · "}
+                    Platform retains{" "}
                     <strong>
                       $
                       {form.budget
                         ? (
-                            (parseFloat(form.budget) *
-                              (100 - parseInt(form.commissionSplit, 10))) /
+                            (Number(form.budget) *
+                              (100 - Number(form.commissionSplit))) /
                             100
                           ).toFixed(0)
                         : "—"}
@@ -471,12 +797,11 @@ export default function CampaignNewPage() {
                 )}
               </div>
 
-              {/* Creator Tier */}
               <div className="cn-field">
                 <label>Target Creator Tier</label>
                 <TierSelector
                   value={form.tier}
-                  onChange={(v) => setField("tier", v)}
+                  onChange={(value) => setField("tier", value)}
                   error={errors.tier}
                 />
               </div>
@@ -499,31 +824,31 @@ export default function CampaignNewPage() {
               </div>
             </section>
 
-            {/* ── Step 3: Deliverables ────────────────────── */}
             <section
               className={`cn-step-section${step === 3 ? " cn-step-section--visible" : ""}`}
               aria-label="Step 3: Deliverables"
             >
-              <h2 className="cn-section-heading">Deliverables</h2>
+              <h2 className="cn-section-heading">交付要求 / Deliverables</h2>
 
-              {/* Content Type */}
               <div className="cn-field">
                 <label>Content Type</label>
                 <div className="cn-toggle-group">
-                  {CONTENT_TYPES.map((ct) => (
+                  {CONTENT_TYPES.map((contentType) => (
                     <button
-                      key={ct}
+                      key={contentType}
                       type="button"
                       className={[
                         "cn-toggle",
-                        form.contentType === ct ? "cn-toggle--active" : "",
+                        form.contentType === contentType
+                          ? "cn-toggle--active"
+                          : "",
                       ]
                         .filter(Boolean)
                         .join(" ")}
-                      onClick={() => setField("contentType", ct)}
-                      aria-pressed={form.contentType === ct}
+                      onClick={() => setField("contentType", contentType)}
+                      aria-pressed={form.contentType === contentType}
                     >
-                      {capitalize(ct)}
+                      {capitalize(contentType)}
                     </button>
                   ))}
                 </div>
@@ -534,24 +859,23 @@ export default function CampaignNewPage() {
                 )}
               </div>
 
-              {/* Platform */}
               <div className="cn-field">
                 <label>Platform</label>
                 <div className="cn-toggle-group">
-                  {PLATFORMS.map((p) => (
+                  {PLATFORMS.map((platform) => (
                     <button
-                      key={p}
+                      key={platform}
                       type="button"
                       className={[
                         "cn-toggle",
-                        form.platform === p ? "cn-toggle--active" : "",
+                        form.platform === platform ? "cn-toggle--active" : "",
                       ]
                         .filter(Boolean)
                         .join(" ")}
-                      onClick={() => setField("platform", p)}
-                      aria-pressed={form.platform === p}
+                      onClick={() => setField("platform", platform)}
+                      aria-pressed={form.platform === platform}
                     >
-                      {p}
+                      {platform}
                     </button>
                   ))}
                 </div>
@@ -562,7 +886,6 @@ export default function CampaignNewPage() {
                 )}
               </div>
 
-              {/* Due Date */}
               <div className="cn-field">
                 <label htmlFor="cw-due">Content Due Date</label>
                 <input
@@ -591,17 +914,414 @@ export default function CampaignNewPage() {
                   className="cn-btn cn-btn--primary"
                   onClick={handleNext}
                 >
+                  Next: Applicable Locations →
+                </button>
+              </div>
+            </section>
+
+            <section
+              className={`cn-step-section${step === 4 ? " cn-step-section--visible" : ""}`}
+              aria-label="Step 4: Applicable Locations"
+            >
+              <h2 className="cn-section-heading">
+                适用门店 / Applicable Locations
+              </h2>
+              <p className="cn-section-copy">
+                Select which locations accept this offer. At least one required.
+              </p>
+
+              <div className="cn-quick-actions">
+                <button
+                  type="button"
+                  className="cn-btn cn-btn--outline"
+                  onClick={setAllLocations}
+                >
+                  全选
+                </button>
+                <button
+                  type="button"
+                  className="cn-btn cn-btn--outline"
+                  onClick={clearLocations}
+                >
+                  清空
+                </button>
+              </div>
+
+              <p className="cn-counter">
+                {form.applicable_location_ids.length} of {MOCK_LOCATIONS.length}{" "}
+                locations selected
+              </p>
+
+              <div className="cn-location-list">
+                {MOCK_LOCATIONS.map((location) => {
+                  const selected = form.applicable_location_ids.includes(
+                    location.id,
+                  );
+
+                  return (
+                    <button
+                      key={location.id}
+                      type="button"
+                      className={[
+                        "cn-location-card",
+                        selected ? "cn-location-card--selected" : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" ")}
+                      onClick={() => toggleLocation(location.id)}
+                      aria-pressed={selected}
+                    >
+                      <div className="cn-location-card__content">
+                        <h3 className="cn-location-card__title">
+                          {location.business_name}
+                        </h3>
+                        <p className="cn-location-card__address">
+                          {location.address}
+                        </p>
+                      </div>
+                      <span
+                        className={[
+                          "cn-location-card__check",
+                          selected ? "cn-location-card__check--selected" : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" ")}
+                        aria-hidden="true"
+                      >
+                        {selected ? "✓" : ""}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {errors.applicable_location_ids && (
+                <span className="cn-error-msg" role="alert">
+                  {errors.applicable_location_ids}
+                </span>
+              )}
+
+              <div className="cn-nav">
+                <button
+                  type="button"
+                  className="cn-btn cn-btn--ghost"
+                  onClick={handleBack}
+                >
+                  ← Back
+                </button>
+                <button
+                  type="button"
+                  className="cn-btn cn-btn--primary"
+                  onClick={handleNext}
+                  disabled={!isStepValid(4)}
+                >
+                  Next: Hero Offer →
+                </button>
+              </div>
+            </section>
+
+            <section
+              className={`cn-step-section${step === 5 ? " cn-step-section--visible" : ""}`}
+              aria-label="Step 5: Hero Offer"
+            >
+              <h2 className="cn-section-heading">优惠内容 / Hero Offer</h2>
+              <p className="cn-section-copy">
+                What discount will customers get when they show this campaign?
+              </p>
+
+              <div className="cn-field">
+                <label>Offer Type</label>
+                <div className="cn-offer-grid">
+                  {HERO_OFFER_TYPES.map((offerType) => (
+                    <button
+                      key={offerType.type}
+                      type="button"
+                      className={[
+                        "cn-offer-card",
+                        form.hero_offer.type === offerType.type
+                          ? "cn-offer-card--active"
+                          : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" ")}
+                      onClick={() => setHeroOfferType(offerType.type)}
+                      aria-pressed={form.hero_offer.type === offerType.type}
+                    >
+                      <span className="cn-offer-card__label">
+                        {offerType.label}
+                      </span>
+                      <span className="cn-offer-card__detail">
+                        {offerType.detail}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                {errors.hero_offer_type && (
+                  <span className="cn-error-msg" role="alert">
+                    {errors.hero_offer_type}
+                  </span>
+                )}
+              </div>
+
+              {form.hero_offer.type === "percent_off" && (
+                <div className="cn-field">
+                  <label htmlFor="cw-hero-percent">Discount Value</label>
+                  <div className="cn-input-affix-wrap">
+                    <input
+                      id="cw-hero-percent"
+                      type="number"
+                      min="1"
+                      max="100"
+                      step="1"
+                      placeholder="20"
+                      className={
+                        errors.hero_offer_value ? "cn-input--error" : undefined
+                      }
+                      value={
+                        typeof form.hero_offer.value === "number" ||
+                        typeof form.hero_offer.value === "string"
+                          ? form.hero_offer.value
+                          : ""
+                      }
+                      onChange={(event) =>
+                        setHeroOffer(
+                          { value: event.target.value },
+                          ["hero_offer_value"],
+                        )
+                      }
+                    />
+                    <span className="cn-input-affix cn-input-affix--suffix">
+                      %
+                    </span>
+                  </div>
+                  {errors.hero_offer_value && (
+                    <span className="cn-error-msg" role="alert">
+                      {errors.hero_offer_value}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {form.hero_offer.type === "fixed_amount" && (
+                <div className="cn-field">
+                  <label htmlFor="cw-hero-fixed">Discount Value</label>
+                  <div className="cn-input-affix-wrap">
+                    <span className="cn-input-affix cn-input-affix--prefix">
+                      $
+                    </span>
+                    <input
+                      id="cw-hero-fixed"
+                      type="number"
+                      min="1"
+                      step="1"
+                      placeholder="5"
+                      className={
+                        errors.hero_offer_value ? "cn-input--error" : undefined
+                      }
+                      value={
+                        typeof form.hero_offer.value === "number" ||
+                        typeof form.hero_offer.value === "string"
+                          ? form.hero_offer.value
+                          : ""
+                      }
+                      onChange={(event) =>
+                        setHeroOffer(
+                          { value: event.target.value },
+                          ["hero_offer_value"],
+                        )
+                      }
+                    />
+                  </div>
+                  {errors.hero_offer_value && (
+                    <span className="cn-error-msg" role="alert">
+                      {errors.hero_offer_value}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {form.hero_offer.type === "free_item" && (
+                <div className="cn-field">
+                  <label htmlFor="cw-hero-free">Item Name</label>
+                  <input
+                    id="cw-hero-free"
+                    type="text"
+                    placeholder="Free iced latte"
+                    className={
+                      errors.hero_offer_value ? "cn-input--error" : undefined
+                    }
+                    value={
+                      typeof form.hero_offer.value === "string"
+                        ? form.hero_offer.value
+                        : ""
+                    }
+                    onChange={(event) =>
+                      setHeroOffer(
+                        { value: event.target.value },
+                        ["hero_offer_value"],
+                      )
+                    }
+                  />
+                  {errors.hero_offer_value && (
+                    <span className="cn-error-msg" role="alert">
+                      {errors.hero_offer_value}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {form.hero_offer.type === "bogo" && (
+                <div className="cn-field">
+                  <label htmlFor="cw-hero-bogo">Eligible Product</label>
+                  <input
+                    id="cw-hero-bogo"
+                    type="text"
+                    placeholder="Matcha latte"
+                    className={
+                      errors.hero_offer_value ? "cn-input--error" : undefined
+                    }
+                    value={
+                      typeof form.hero_offer.value === "string"
+                        ? form.hero_offer.value
+                        : ""
+                    }
+                    onChange={(event) =>
+                      setHeroOffer(
+                        { value: event.target.value },
+                        ["hero_offer_value"],
+                      )
+                    }
+                  />
+                  {errors.hero_offer_value && (
+                    <span className="cn-error-msg" role="alert">
+                      {errors.hero_offer_value}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <div className="cn-field">
+                <label htmlFor="cw-hero-description">Description</label>
+                <input
+                  id="cw-hero-description"
+                  type="text"
+                  placeholder="20% off your first visit"
+                  className={
+                    errors.hero_offer_description ? "cn-input--error" : undefined
+                  }
+                  value={form.hero_offer.description ?? ""}
+                  onChange={(event) =>
+                    setHeroOffer(
+                      { description: event.target.value },
+                      ["hero_offer_description"],
+                    )
+                  }
+                />
+                {errors.hero_offer_description && (
+                  <span className="cn-error-msg" role="alert">
+                    {errors.hero_offer_description}
+                  </span>
+                )}
+              </div>
+
+              <div className="cn-limit-grid">
+                <div className="cn-field">
+                  <label htmlFor="cw-hero-per-customer">
+                    Per Customer Limit
+                  </label>
+                  <input
+                    id="cw-hero-per-customer"
+                    type="number"
+                    min="1"
+                    max="10"
+                    step="1"
+                    className={
+                      errors.hero_offer_max_redemptions_per_customer
+                        ? "cn-input--error"
+                        : undefined
+                    }
+                    value={form.hero_offer.max_redemptions_per_customer ?? 1}
+                    onChange={(event) =>
+                      setHeroOffer(
+                        {
+                          max_redemptions_per_customer: Number(
+                            event.target.value,
+                          ),
+                        },
+                        ["hero_offer_max_redemptions_per_customer"],
+                      )
+                    }
+                  />
+                  {errors.hero_offer_max_redemptions_per_customer && (
+                    <span className="cn-error-msg" role="alert">
+                      {errors.hero_offer_max_redemptions_per_customer}
+                    </span>
+                  )}
+                </div>
+
+                <div className="cn-field">
+                  <label htmlFor="cw-hero-total">
+                    Total Campaign Limit
+                  </label>
+                  <input
+                    id="cw-hero-total"
+                    type="number"
+                    min="1"
+                    step="1"
+                    placeholder="Unlimited"
+                    className={
+                      errors.hero_offer_max_redemptions_total
+                        ? "cn-input--error"
+                        : undefined
+                    }
+                    value={form.hero_offer.max_redemptions_total ?? ""}
+                    onChange={(event) =>
+                      setHeroOffer(
+                        {
+                          max_redemptions_total: event.target.value
+                            ? Number(event.target.value)
+                            : null,
+                        },
+                        ["hero_offer_max_redemptions_total"],
+                      )
+                    }
+                  />
+                  {errors.hero_offer_max_redemptions_total ? (
+                    <span className="cn-error-msg" role="alert">
+                      {errors.hero_offer_max_redemptions_total}
+                    </span>
+                  ) : (
+                    <span className="cn-field-hint">
+                      Leave blank for unlimited redemptions.
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="cn-nav">
+                <button
+                  type="button"
+                  className="cn-btn cn-btn--ghost"
+                  onClick={handleBack}
+                >
+                  ← Back
+                </button>
+                <button
+                  type="button"
+                  className="cn-btn cn-btn--primary"
+                  onClick={handleNext}
+                  disabled={!isStepValid(5)}
+                >
                   Next: Review →
                 </button>
               </div>
             </section>
 
-            {/* ── Step 4: Review & Launch ──────────────────── */}
             <section
-              className={`cn-step-section${step === 4 ? " cn-step-section--visible" : ""}`}
-              aria-label="Step 4: Review and Launch"
+              className={`cn-step-section${step === 6 ? " cn-step-section--visible" : ""}`}
+              aria-label="Step 6: Review and Launch"
             >
-              <h2 className="cn-section-heading">Review &amp; Launch</h2>
+              <h2 className="cn-section-heading">预览 / Review</h2>
 
               <div className="cn-summary">
                 <p className="cn-summary-heading">Campaign Summary</p>
@@ -629,9 +1349,7 @@ export default function CampaignNewPage() {
                   <div className="cn-summary-item">
                     <span className="cn-summary-label">Budget</span>
                     <span className="cn-summary-value">
-                      {form.budget
-                        ? `$${parseFloat(form.budget).toLocaleString()}`
-                        : "—"}
+                      {form.budget ? `$${Number(form.budget).toLocaleString()}` : "—"}
                     </span>
                   </div>
 
@@ -668,6 +1386,44 @@ export default function CampaignNewPage() {
                     <span className="cn-summary-value">
                       {form.dueDate || "—"}
                     </span>
+                  </div>
+
+                  <div className="cn-summary-item cn-summary-item--full">
+                    <span className="cn-summary-label">
+                      Applicable Locations
+                    </span>
+                    {selectedLocations.length > 0 ? (
+                      <ul className="cn-summary-list">
+                        {selectedLocations.map((location) => (
+                          <li key={location.id}>{location.business_name}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <span className="cn-summary-value">—</span>
+                    )}
+                  </div>
+
+                  <div className="cn-summary-item cn-summary-item--full">
+                    <span className="cn-summary-label">Hero Offer</span>
+                    <div className="cn-summary-offer">
+                      <span className="cn-summary-value">
+                        {getHeroOfferTypeLabel(form.hero_offer.type)}
+                      </span>
+                      <span className="cn-summary-value">
+                        {formatHeroOfferValue(form.hero_offer)}
+                      </span>
+                      <span className="cn-summary-value">
+                        {form.hero_offer.description?.trim() || "—"}
+                      </span>
+                      <span className="cn-summary-value">
+                        Per customer:{" "}
+                        {form.hero_offer.max_redemptions_per_customer ?? "—"}
+                      </span>
+                      <span className="cn-summary-value">
+                        Total:{" "}
+                        {form.hero_offer.max_redemptions_total ?? "Unlimited"}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>

@@ -85,6 +85,89 @@
   letter-spacing: 0.04em; text-transform: uppercase;
 }
 
+.an-locations-table .an-table { min-width: 960px; }
+.an-location-row { cursor: pointer; }
+.an-location-row:focus-within td,
+.an-location-row:hover td { background: rgba(0, 48, 73, 0.03); }
+.an-locations-table .an-table td:first-child a {
+  color: var(--dark);
+  text-decoration: none;
+  transition: color var(--t-fast);
+}
+.an-locations-table .an-table td:first-child a:hover { color: var(--primary); }
+
+.an-creator-leaderboard {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.an-leaderboard-item {
+  border: 1px solid var(--line);
+  background: var(--surface-elevated);
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 48px minmax(0, 1fr);
+  padding: 24px;
+}
+
+.an-leaderboard-rank {
+  margin: 0;
+  color: var(--line-strong);
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 900;
+  letter-spacing: -0.06em;
+  line-height: 0.92;
+}
+
+.an-leaderboard-rank--top {
+  color: var(--dark);
+  font-size: 48px;
+}
+
+.an-leaderboard-main {
+  display: grid;
+  gap: 16px;
+}
+
+.an-leaderboard-handle {
+  margin: 0;
+  color: var(--primary);
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+
+.an-leaderboard-stats {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.an-leaderboard-stats div {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 4px;
+  padding-top: 12px;
+}
+
+.an-leaderboard-stats span {
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.an-leaderboard-stats strong {
+  color: var(--dark);
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
 @media (max-width: 1240px) {
   .an-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .an-campaign-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -95,4 +178,6 @@
   .an-campaign-grid { grid-template-columns: 1fr; }
   .an-section { margin-top: 72px; }
   .an-chart { gap: 12px; padding: 16px; }
+  .an-leaderboard-item,
+  .an-leaderboard-stats { grid-template-columns: 1fr; }
 }

@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   EmptyState,
   FilterTabs,
@@ -10,6 +11,9 @@ import {
   StatusBadge,
   TierBadge,
 } from '@/components/merchant/shared';
+import { MOCK_QR_CODES } from '@/lib/attribution/mock-qr-codes-extended';
+import { getAttributionSummary, type AttributionSummary } from '@/lib/data/api-client';
+import { MOCK_LOCATIONS } from '@/lib/merchant/mock-locations';
 import './analytics.css';
 
 type RangeValue = '7d' | '30d' | '90d' | 'all';
@@ -120,9 +124,76 @@ function ROITimeSeries({ range }: { range: RangeValue }) {
   );
 }
 
+function formatCurrencyFromCents(value: number): string {
+  return `$${(value / 100).toLocaleString('en-US')}`;
+}
+
 export default function MerchantAnalyticsPage() {
+  const router = useRouter();
   const [range, setRange] = useState<RangeValue>('30d');
   const totalRevenue = useMemo(() => TOP_CREATORS.reduce((sum, row) => sum + row.revenue, 0), []);
+  const [summary, setSummary] = useState<AttributionSummary | null>(null);
+  const creatorHandleById = useMemo(
+    () => new Map(MOCK_QR_CODES.map((record) => [record.creator_id, record.creator_handle])),
+    [],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+
+    getAttributionSummary({}).then((result) => {
+      if (!cancelled) {
+        setSummary(result);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const locationRows = useMemo(() => {
+    if (!summary) {
+      return [];
+    }
+
+    return summary.by_location
+      .map((row) => {
+        const location = MOCK_LOCATIONS.find((entry) => entry.id === row.location_id);
+        const averageRevenue = row.verified > 0 ? row.revenue / row.verified : 0;
+
+        return {
+          id: row.location_id,
+          businessName: location?.business_name ?? 'Unknown location',
+          address: location ? `${location.address}, ${location.city}, ${location.state}` : 'Address unavailable',
+          scans: row.scans,
+          verified: row.verified,
+          revenue: row.revenue,
+          averageRevenue,
+        };
+      })
+      .sort((left, right) => right.revenue - left.revenue);
+  }, [summary]);
+
+  const creatorRows = useMemo(() => {
+    if (!summary) {
+      return [];
+    }
+
+    return [...summary.by_creator]
+      .sort((left, right) => right.revenue - left.revenue)
+      .map((row, index) => {
+        const denominator = Math.max(row.scans * 0.5, 1);
+        const roi = row.revenue / denominator;
+
+        return {
+          ...row,
+          rank: index + 1,
+          handle: creatorHandleById.get(row.creator_id) ?? `@${row.creator_id.replace(/^creator-/, '').replace(/-/g, '.')}`,
+          roi,
+        };
+      });
+  }, [creatorHandleById, summary]);
 
   return (
     <div className="an-page">
@@ -230,6 +301,98 @@ export default function MerchantAnalyticsPage() {
                 <div className="an-progress">
                   <span>Budget used {campaign.budgetUsed}%</span>
                   <ProgressBar value={campaign.budgetUsed} max={100} color="tertiary" height={4} />
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="an-section" aria-labelledby="locations-title">
+        <div className="an-section-head">
+          <p className="an-eyebrow">BY VENUE</p>
+          <h2 id="locations-title">Location Performance</h2>
+        </div>
+        {locationRows.length === 0 ? (
+          <div className="an-empty-wrap">
+            <EmptyState
+              title="No location performance yet"
+              description="Location attribution appears once scans and verified conversions are recorded."
+            />
+          </div>
+        ) : (
+          <div className="an-table-wrap an-locations-table">
+            <table className="an-table">
+              <thead>
+                <tr>
+                  <th>Location</th>
+                  <th>Address</th>
+                  <th>Scans</th>
+                  <th>Verified</th>
+                  <th>Revenue</th>
+                  <th>Avg / Verified</th>
+                </tr>
+              </thead>
+              <tbody>
+                {locationRows.map((location) => (
+                  <tr
+                    key={location.id}
+                    className="an-location-row"
+                    onClick={() => router.push(`/merchant/locations/${location.id}`)}
+                  >
+                    <td className="an-name">
+                      <a href={`/merchant/locations/${location.id}`}>{location.businessName}</a>
+                    </td>
+                    <td>{location.address}</td>
+                    <td>{location.scans}</td>
+                    <td>{location.verified}</td>
+                    <td>{formatCurrencyFromCents(location.revenue)}</td>
+                    <td>{formatCurrencyFromCents(location.averageRevenue)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="an-section" aria-labelledby="creator-leaderboard-title">
+        <div className="an-section-head">
+          <p className="an-eyebrow">BY CREATOR</p>
+          <h2 id="creator-leaderboard-title">Creator Leaderboard</h2>
+        </div>
+        {creatorRows.length === 0 ? (
+          <div className="an-empty-wrap">
+            <EmptyState
+              title="No creator attribution yet"
+              description="Creator leaderboard data will populate after attributed scans are available."
+            />
+          </div>
+        ) : (
+          <div className="an-creator-leaderboard">
+            {creatorRows.map((creator) => (
+              <article key={creator.creator_id} className="an-leaderboard-item">
+                <p className={`an-leaderboard-rank${creator.rank <= 3 ? ' an-leaderboard-rank--top' : ''}`}>{creator.rank}</p>
+                <div className="an-leaderboard-main">
+                  <p className="an-leaderboard-handle">{creator.handle}</p>
+                  <div className="an-leaderboard-stats">
+                    <div>
+                      <span>Scans</span>
+                      <strong>{creator.scans}</strong>
+                    </div>
+                    <div>
+                      <span>Verified</span>
+                      <strong>{creator.verified}</strong>
+                    </div>
+                    <div>
+                      <span>Revenue</span>
+                      <strong>{formatCurrencyFromCents(creator.revenue)}</strong>
+                    </div>
+                    <div>
+                      <span>ROI</span>
+                      <strong>{creator.roi.toFixed(1)}x</strong>
+                    </div>
+                  </div>
                 </div>
               </article>
             ))}
