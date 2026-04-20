@@ -5,16 +5,17 @@
 //   (default)                → hits real API endpoints
 
 import { mockStore } from "./mock-store";
-import type {
-  ApiResult,
-  Application,
-  Campaign,
-  Creator,
-  Merchant,
-  Milestone,
-  Payment,
-  QRCode,
-  ScanEvent,
+import {
+  CampaignStatus,
+  type ApiResult,
+  type Application,
+  type Campaign,
+  type Creator,
+  type Merchant,
+  type Milestone,
+  type Payment,
+  type QRCode,
+  type ScanEvent,
 } from "./types";
 
 import {
@@ -45,6 +46,7 @@ import {
   type QRCodeRecord,
   type PosterType,
 } from "@/lib/attribution/mock-qr-codes-extended";
+import { MOCK_CAMPAIGNS } from "@/app/merchant/campaigns/mock";
 
 import {
   MOCK_PAYOUT_METHODS,
@@ -254,6 +256,208 @@ export type QRUpdateInput = {
   regenerate?: boolean;
 };
 
+export type CampaignCreatePayload = Partial<
+  Pick<
+  Campaign,
+  | "title"
+  | "description"
+  | "location"
+  | "lat"
+  | "lng"
+  | "budget_total"
+  | "reward_per_visit"
+  | "max_creators"
+  | "start_date"
+  | "end_date"
+  | "tags"
+  | "applicable_location_ids"
+  | "hero_offer"
+  >
+> & {
+  image_url?: string;
+  tenant_id?: string;
+};
+
+export type AttributionSummary = {
+  scans: number;
+  verified_customers: number;
+  revenue_attributed: number;
+  roi: number;
+  fraud_flags: number;
+  by_creator: Array<{
+    creator_id: string;
+    scans: number;
+    verified: number;
+    revenue: number;
+    roi: number;
+  }>;
+  by_location: Array<{
+    location_id: string;
+    scans: number;
+    verified: number;
+    revenue: number;
+  }>;
+  by_day: Array<{
+    date: string;
+    scans: number;
+    verified: number;
+  }>;
+};
+
+function roundMetric(value: number): number {
+  return Math.round(value);
+}
+
+function safeRoi(revenue: number, verified: number): number {
+  const estimatedCost = Math.max(verified * 1200, 1);
+  return Number((revenue / estimatedCost).toFixed(2));
+}
+
+function getCampaignLocationIds(campaignId: string): string[] {
+  return (
+    MOCK_CAMPAIGNS.find((campaign) => campaign.id === campaignId)
+      ?.applicable_location_ids ?? []
+  );
+}
+
+function buildAttributionSummary(
+  params: {
+    campaignId?: string;
+    creatorId?: string;
+    locationId?: string;
+    from?: string;
+    to?: string;
+  } = {},
+): AttributionSummary {
+  const fromTime = params.from ? new Date(params.from).getTime() : null;
+  const toTime = params.to ? new Date(params.to).getTime() : null;
+
+  const records = MOCK_QR_CODES.filter((record) => {
+    if (params.campaignId && record.campaign_id !== params.campaignId) {
+      return false;
+    }
+    if (params.creatorId && record.creator_id !== params.creatorId) {
+      return false;
+    }
+
+    const recordTime = new Date(record.last_active_at).getTime();
+    if (fromTime !== null && recordTime < fromTime) return false;
+    if (toTime !== null && recordTime > toTime) return false;
+
+    const campaignLocationIds = getCampaignLocationIds(record.campaign_id);
+    if (
+      params.locationId &&
+      !campaignLocationIds.includes(params.locationId)
+    ) {
+      return false;
+    }
+
+    return true;
+  });
+
+  const scans = records.reduce((sum, record) => sum + record.scan_count, 0);
+  const verified_customers = records.reduce(
+    (sum, record) => sum + record.verified_customers,
+    0,
+  );
+  const revenue_attributed = records.reduce(
+    (sum, record) => sum + record.attributed_revenue,
+    0,
+  );
+  const fraud_flags = records.filter(
+    (record) => record.disabled || record.scan_count - record.verified_customers > 10,
+  ).length;
+
+  const byCreatorMap = new Map<
+    string,
+    { scans: number; verified: number; revenue: number }
+  >();
+
+  for (const record of records) {
+    const current = byCreatorMap.get(record.creator_id) ?? {
+      scans: 0,
+      verified: 0,
+      revenue: 0,
+    };
+    current.scans += record.scan_count;
+    current.verified += record.verified_customers;
+    current.revenue += record.attributed_revenue;
+    byCreatorMap.set(record.creator_id, current);
+  }
+
+  const byLocationMap = new Map<
+    string,
+    { scans: number; verified: number; revenue: number }
+  >();
+
+  for (const record of records) {
+    const locationIds = getCampaignLocationIds(record.campaign_id);
+    const scopedLocationIds = params.locationId
+      ? locationIds.filter((locationId) => locationId === params.locationId)
+      : locationIds;
+    if (!scopedLocationIds.length) continue;
+
+    const perLocationScans = record.scan_count / scopedLocationIds.length;
+    const perLocationVerified =
+      record.verified_customers / scopedLocationIds.length;
+    const perLocationRevenue =
+      record.attributed_revenue / scopedLocationIds.length;
+
+    for (const locationId of scopedLocationIds) {
+      const current = byLocationMap.get(locationId) ?? {
+        scans: 0,
+        verified: 0,
+        revenue: 0,
+      };
+      current.scans += perLocationScans;
+      current.verified += perLocationVerified;
+      current.revenue += perLocationRevenue;
+      byLocationMap.set(locationId, current);
+    }
+  }
+
+  const baseDate = params.to
+    ? new Date(params.to)
+    : records.length
+      ? new Date(
+          Math.max(...records.map((record) => new Date(record.last_active_at).getTime())),
+        )
+      : new Date();
+
+  const weights = [0.09, 0.11, 0.13, 0.15, 0.16, 0.17, 0.19];
+  const by_day = weights.map((weight, index) => {
+    const date = new Date(baseDate);
+    date.setDate(baseDate.getDate() - (weights.length - index - 1));
+    return {
+      date: date.toISOString().slice(0, 10),
+      scans: roundMetric(scans * weight),
+      verified: roundMetric(verified_customers * weight),
+    };
+  });
+
+  return {
+    scans,
+    verified_customers,
+    revenue_attributed,
+    roi: safeRoi(revenue_attributed, verified_customers),
+    fraud_flags,
+    by_creator: Array.from(byCreatorMap.entries()).map(([creator_id, value]) => ({
+      creator_id,
+      scans: value.scans,
+      verified: value.verified,
+      revenue: value.revenue,
+      roi: safeRoi(value.revenue, value.verified),
+    })),
+    by_location: Array.from(byLocationMap.entries()).map(([location_id, value]) => ({
+      location_id,
+      scans: roundMetric(value.scans),
+      verified: roundMetric(value.verified),
+      revenue: roundMetric(value.revenue),
+    })),
+    by_day,
+  };
+}
+
 // ── Creator endpoints ─────────────────────────────────────────────────────────
 
 const creatorMock = {
@@ -418,11 +622,12 @@ const merchantMock = {
     return mockOk(campaigns);
   },
 
-  createCampaign(data: Partial<Campaign>): ApiResult<Campaign> {
+  createCampaign(data: CampaignCreatePayload): ApiResult<Campaign> {
     const existing = mockStore.read<Campaign[]>("merchant-campaigns", []);
     const campaign: Campaign = {
       id: `cmp-${Date.now()}`,
       merchant_id: "demo-merchant-001",
+      tenant_id: data.tenant_id ?? "tenant-demo-001",
       title: data.title ?? "New Campaign",
       description: data.description ?? "",
       location: data.location ?? "New York, NY",
@@ -433,10 +638,19 @@ const merchantMock = {
       reward_per_visit: data.reward_per_visit ?? 25,
       max_creators: data.max_creators ?? 10,
       accepted_creators: 0,
-      status: "draft",
+      status: CampaignStatus.Draft,
+      applicable_location_ids: data.applicable_location_ids ?? ["loc-bed-stuy"],
+      hero_offer: data.hero_offer ?? {
+        type: "percent_off",
+        value: 20,
+        max_redemptions_per_customer: 1,
+        max_redemptions_total: null,
+        description: "20% off first visit",
+      },
       start_date: data.start_date ?? new Date().toISOString(),
       end_date:
         data.end_date ?? new Date(Date.now() + 30 * 86400_000).toISOString(),
+      image_url: data.image_url,
       tags: data.tags ?? [],
       created_at: new Date().toISOString(),
     };
@@ -497,12 +711,17 @@ const merchantMock = {
         id: `qr-${Date.now()}`,
         campaign_id: input.campaign_id,
         campaign_name: input.campaign_name,
+        creator_id: "creator-unassigned",
+        creator_name: "Unassigned Creator",
+        creator_handle: "@unassigned",
         poster_type: input.poster_type,
         hero_message: input.hero_message,
         sub_message: input.sub_message,
         scan_url: `/scan/qr-${Date.now()}`,
         scan_count: 0,
         conversion_count: 0,
+        verified_customers: 0,
+        attributed_revenue: 0,
         created_at: new Date().toISOString(),
         last_active_at: new Date().toISOString(),
         disabled: false,
@@ -540,7 +759,7 @@ const merchantMock = {
 
 const merchantReal = {
   getCampaigns: () => apiFetch<Campaign[]>("/merchant/campaigns"),
-  createCampaign: (data: Partial<Campaign>) =>
+  createCampaign: (data: CampaignCreatePayload) =>
     apiFetch<Campaign>("/merchant/campaigns", {
       method: "POST",
       body: JSON.stringify(data),
@@ -579,6 +798,11 @@ const attributionMock = {
     mockStore.write(`scans-${qrId}`, [...existing.slice(0, -1), updated]);
     return mockOk(updated);
   },
+  getSummary(
+    params: Parameters<typeof buildAttributionSummary>[0] = {},
+  ): AttributionSummary {
+    return buildAttributionSummary(params);
+  },
 };
 
 const attributionReal = {
@@ -590,6 +814,26 @@ const attributionReal = {
       body: JSON.stringify({ qrId, evidence }),
     }),
 };
+
+export async function getAttributionSummary(params: {
+  campaignId?: string;
+  creatorId?: string;
+  locationId?: string;
+  from?: string;
+  to?: string;
+}): Promise<AttributionSummary> {
+  return attributionMock.getSummary(params);
+}
+
+export async function createCampaign(
+  payload: CampaignCreatePayload,
+): Promise<Campaign> {
+  const result = merchantMock.createCampaign(payload);
+  if (!result.ok) {
+    throw new Error(result.error);
+  }
+  return result.data;
+}
 
 // ── Public API surface ────────────────────────────────────────────────────────
 

@@ -1,3 +1,5 @@
+import type { HeroOffer } from '@/lib/offers/types';
+
 export type CampaignStatus = 'active' | 'paused' | 'draft' | 'closed';
 export type CreatorTier = 'seed' | 'explorer' | 'operator' | 'proven' | 'closer' | 'partner';
 
@@ -17,6 +19,7 @@ export interface CampaignTimelineEvent {
 export interface CampaignRecord {
   id: string;
   title: string;
+  tenant_id: string;
   merchantVertical: string;
   city: string;
   status: CampaignStatus;
@@ -33,14 +36,17 @@ export interface CampaignRecord {
   payoutPerConversion: number;
   conversionCap: number;
   attributionWindowDays: number;
+  applicable_location_ids: string[];
+  hero_offer: HeroOffer;
   creators: CampaignCreator[];
   timeline: CampaignTimelineEvent[];
 }
 
 export const MOCK_CAMPAIGNS: CampaignRecord[] = [
   {
-    id: 'cpg-9012',
-    title: 'Spring Cold Brew Push',
+    id: 'demo-campaign-001',
+    title: 'Free Latte for a 30-Second Reel',
+    tenant_id: 'tenant-demo-001',
     merchantVertical: 'COFFEE · BRUNCH',
     city: 'New York',
     status: 'active',
@@ -57,6 +63,14 @@ export const MOCK_CAMPAIGNS: CampaignRecord[] = [
     payoutPerConversion: 11,
     conversionCap: 650,
     attributionWindowDays: 14,
+    applicable_location_ids: ['loc-bed-stuy'],
+    hero_offer: {
+      type: 'free_item',
+      value: 'Signature Latte',
+      max_redemptions_per_customer: 1,
+      max_redemptions_total: 650,
+      description: 'Free signature latte',
+    },
     creators: [
       { id: 'cr-1', name: 'Maya Johnson', tier: 'proven', roi: 3.4 },
       { id: 'cr-2', name: 'Theo Park', tier: 'operator', roi: 2.9 },
@@ -69,8 +83,9 @@ export const MOCK_CAMPAIGNS: CampaignRecord[] = [
     ],
   },
   {
-    id: 'cpg-9033',
-    title: 'Afterwork Happy Hour Sprint',
+    id: 'demo-campaign-mc-002',
+    title: 'Morning Rush Special Reel',
+    tenant_id: 'tenant-demo-001',
     merchantVertical: 'COCKTAILS · LOUNGE',
     city: 'Brooklyn',
     status: 'paused',
@@ -87,6 +102,14 @@ export const MOCK_CAMPAIGNS: CampaignRecord[] = [
     payoutPerConversion: 16,
     conversionCap: 520,
     attributionWindowDays: 7,
+    applicable_location_ids: ['loc-williamsburg', 'loc-chelsea'],
+    hero_offer: {
+      type: 'fixed_amount',
+      value: 500,
+      max_redemptions_per_customer: 1,
+      max_redemptions_total: 520,
+      description: '$5 off any drink',
+    },
     creators: [
       { id: 'cr-4', name: 'Rina Liu', tier: 'operator', roi: 2.2 },
       { id: 'cr-5', name: 'Drew Carter', tier: 'proven', roi: 2.8 },
@@ -98,8 +121,9 @@ export const MOCK_CAMPAIGNS: CampaignRecord[] = [
     ],
   },
   {
-    id: 'cpg-9077',
-    title: 'Neighborhood Lunch Pilot',
+    id: 'demo-campaign-mc-003',
+    title: 'Holiday Blend Launch',
+    tenant_id: 'tenant-demo-001',
     merchantVertical: 'FAST CASUAL · LUNCH',
     city: 'Chicago',
     status: 'draft',
@@ -115,6 +139,21 @@ export const MOCK_CAMPAIGNS: CampaignRecord[] = [
     payoutPerConversion: 8,
     conversionCap: 420,
     attributionWindowDays: 10,
+    applicable_location_ids: [
+      'loc-bed-stuy',
+      'loc-williamsburg',
+      'loc-chelsea',
+      'loc-les',
+      'loc-dumbo',
+      'loc-bushwick',
+    ],
+    hero_offer: {
+      type: 'bogo',
+      value: 'Any coffee drink',
+      max_redemptions_per_customer: 2,
+      max_redemptions_total: null,
+      description: 'Buy one get one',
+    },
     creators: [
       { id: 'cr-6', name: 'Leah Kim', tier: 'explorer', roi: 1.6 },
       { id: 'cr-7', name: 'Nico Vega', tier: 'seed', roi: 1.2 },
@@ -128,6 +167,7 @@ export const MOCK_CAMPAIGNS: CampaignRecord[] = [
   {
     id: 'cpg-8998',
     title: 'Winter Pastry Finale',
+    tenant_id: 'tenant-demo-001',
     merchantVertical: 'BAKERY · DESSERT',
     city: 'Boston',
     status: 'closed',
@@ -144,6 +184,14 @@ export const MOCK_CAMPAIGNS: CampaignRecord[] = [
     payoutPerConversion: 12,
     conversionCap: 780,
     attributionWindowDays: 14,
+    applicable_location_ids: ['loc-bed-stuy', 'loc-les', 'loc-dumbo'],
+    hero_offer: {
+      type: 'percent_off',
+      value: 20,
+      max_redemptions_per_customer: 1,
+      max_redemptions_total: 780,
+      description: '20% off first visit',
+    },
     creators: [
       { id: 'cr-8', name: 'Anna Wu', tier: 'closer', roi: 4.8 },
       { id: 'cr-9', name: 'Marco Diaz', tier: 'partner', roi: 5.1 },
@@ -157,6 +205,7 @@ export const MOCK_CAMPAIGNS: CampaignRecord[] = [
   {
     id: 'cpg-9110',
     title: 'Family Dinner Boost',
+    tenant_id: 'tenant-demo-001',
     merchantVertical: 'ITALIAN · DINNER',
     city: 'Austin',
     status: 'active',
@@ -172,6 +221,14 @@ export const MOCK_CAMPAIGNS: CampaignRecord[] = [
     payoutPerConversion: 15,
     conversionCap: 940,
     attributionWindowDays: 21,
+    applicable_location_ids: ['loc-bushwick', 'loc-williamsburg'],
+    hero_offer: {
+      type: 'fixed_amount',
+      value: 800,
+      max_redemptions_per_customer: 2,
+      max_redemptions_total: 940,
+      description: '$8 off dinner for first-time guests',
+    },
     creators: [
       { id: 'cr-10', name: 'Elena Brooks', tier: 'proven', roi: 3.1 },
       { id: 'cr-11', name: 'Sam Rivera', tier: 'operator', roi: 2.7 },
