@@ -54,7 +54,7 @@ export function enterDemoMode(
  */
 export function exitDemoMode(): void {
   document.cookie = "push-demo-role=; path=/; max-age=0";
-  window.location.assign("/");
+  window.location.assign("/merchant/dashboard");
 }
 
 /**

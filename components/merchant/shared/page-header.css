@@ -1,0 +1,57 @@
+.ms-page-header {
+  align-items: flex-end;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  gap: 24px;
+  justify-content: space-between;
+  margin-bottom: 48px;
+  padding-bottom: 32px;
+}
+
+.ms-page-header-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.ms-page-header-eyebrow {
+  color: var(--primary);
+  font-family: 'CSGenioMono', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin-bottom: 12px;
+  text-transform: uppercase;
+}
+
+.ms-page-header-title {
+  color: var(--dark);
+  font-family: 'Darky', sans-serif;
+  font-size: clamp(48px, 6vw, 80px);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+}
+
+.ms-page-header-subtitle {
+  color: var(--text-muted);
+  font-family: 'CSGenioMono', sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  margin-top: 16px;
+  max-width: 640px;
+}
+
+.ms-page-header-action {
+  flex-shrink: 0;
+}
+
+@media (max-width: 900px) {
+  .ms-page-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .ms-page-header-action {
+    width: 100%;
+  }
+}

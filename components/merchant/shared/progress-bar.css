@@ -1,0 +1,50 @@
+.ms-progress {
+  appearance: none;
+  background: rgba(0, 48, 73, 0.08);
+  border: 0;
+  display: block;
+  width: 100%;
+}
+
+.ms-progress::-webkit-progress-bar {
+  background: rgba(0, 48, 73, 0.08);
+}
+
+.ms-progress--h-2,
+.ms-progress--h-2::-webkit-progress-bar,
+.ms-progress--h-2::-webkit-progress-value,
+.ms-progress--h-2::-moz-progress-bar {
+  height: 2px;
+}
+
+.ms-progress--h-4,
+.ms-progress--h-4::-webkit-progress-bar,
+.ms-progress--h-4::-webkit-progress-value,
+.ms-progress--h-4::-moz-progress-bar {
+  height: 4px;
+}
+
+.ms-progress--h-6,
+.ms-progress--h-6::-webkit-progress-bar,
+.ms-progress--h-6::-webkit-progress-value,
+.ms-progress--h-6::-moz-progress-bar {
+  height: 6px;
+}
+
+.ms-progress--primary::-webkit-progress-value,
+.ms-progress--primary::-moz-progress-bar {
+  background: var(--primary);
+  transition: width 300ms ease;
+}
+
+.ms-progress--champagne::-webkit-progress-value,
+.ms-progress--champagne::-moz-progress-bar {
+  background: var(--champagne);
+  transition: width 300ms ease;
+}
+
+.ms-progress--tertiary::-webkit-progress-value,
+.ms-progress--tertiary::-moz-progress-bar {
+  background: var(--tertiary);
+  transition: width 300ms ease;
+}

@@ -1,0 +1,351 @@
+.pay-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.pay-kpi-grid {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 32px;
+}
+.pay-section-gap-sm {
+  height: 64px;
+}
+.pay-section-gap-lg {
+  height: 96px;
+}
+.pay-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.pay-eyebrow {
+  color: var(--primary);
+  font-family: 'CSGenioMono', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin: 0;
+  text-transform: uppercase;
+}
+.pay-title {
+  color: var(--dark);
+  font-family: 'Darky', sans-serif;
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  margin: 0;
+}
+.pay-method-grid {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.pay-method-card {
+  background: var(--surface-elevated);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px;
+}
+.pay-method-header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  min-height: 24px;
+}
+.pay-method-logo {
+  display: block;
+  height: 24px;
+  width: 64px;
+}
+.pay-method-logo-fill {
+  fill: var(--dark);
+}
+.pay-method-logo-stroke {
+  fill: var(--muted, var(--text-muted));
+  stroke: var(--dark);
+  stroke-width: 1;
+}
+.pay-method-default {
+  border: 1px solid var(--line);
+  color: var(--dark);
+  font-family: 'CSGenioMono', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 4px 8px;
+  text-transform: uppercase;
+}
+.pay-method-brand {
+  color: var(--dark);
+  font-family: 'Darky', sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 6px 0 0;
+}
+.pay-method-meta {
+  color: var(--muted, var(--text-muted));
+  font-family: 'CSGenioMono', sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  margin: 0;
+}
+.pay-method-actions {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+.pay-link-btn {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--dark);
+  cursor: pointer;
+  font-family: 'CSGenioMono', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 0 0 3px;
+  text-transform: uppercase;
+}
+.pay-link-btn:disabled {
+  color: var(--muted, var(--text-muted));
+  cursor: not-allowed;
+}
+.pay-link-btn:not(:disabled):hover {
+  color: var(--primary);
+}
+.pay-method-add {
+  align-items: center;
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  border-radius: 0;
+  color: var(--dark);
+  cursor: pointer;
+  display: inline-flex;
+  font-family: 'CSGenioMono', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  justify-content: center;
+  letter-spacing: 0.06em;
+  min-height: 198px;
+  padding: 24px;
+  text-transform: uppercase;
+}
+.pay-method-add:hover {
+  background: var(--surface-elevated);
+  border-color: var(--dark);
+}
+.pay-history-controls {
+  margin-bottom: 8px;
+}
+.pay-history-table {
+  background: var(--surface-elevated);
+  border: 1px solid var(--line);
+  border-radius: 0;
+}
+.pay-history-head,
+.pay-history-row {
+  align-items: center;
+  column-gap: 16px;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 2.2fr 1fr 1fr;
+}
+.pay-history-head {
+  border-bottom: 1px solid var(--line);
+  color: var(--muted, var(--text-muted));
+  font-family: 'CSGenioMono', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 14px 24px;
+  text-transform: uppercase;
+}
+.pay-history-row {
+  border-bottom: 1px solid var(--line);
+  color: var(--dark);
+  font-family: 'CSGenioMono', sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+  line-height: 1.5;
+  padding: 16px 24px;
+  transition: background 150ms ease;
+}
+.pay-history-row:last-child {
+  border-bottom: 0;
+}
+.pay-history-row:hover {
+  background: var(--surface);
+}
+.pay-amount-head {
+  justify-self: end;
+}
+.pay-amount {
+  font-family: 'Darky', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  justify-self: end;
+  letter-spacing: 0.01em;
+}
+.pay-amount-positive {
+  color: var(--dark);
+}
+.pay-amount-negative {
+  color: var(--primary);
+}
+.pay-empty-wrap {
+  border: 1px solid var(--line);
+  border-radius: 0;
+  padding: 0 24px;
+}
+.pay-modal-shell .ms-modal-dialog {
+  border-radius: 0;
+}
+.pay-topup-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.pay-form-label {
+  color: var(--muted, var(--text-muted));
+  display: inline-block;
+  font-family: 'CSGenioMono', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin: 0 0 10px;
+  text-transform: uppercase;
+}
+.pay-preset-grid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.pay-preset-btn {
+  background: var(--surface-elevated);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: 2px 2px 0 var(--dark);
+  color: var(--dark);
+  cursor: pointer;
+  font-family: 'CSGenioMono', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 10px 8px;
+}
+.pay-preset-btn-active {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.pay-input {
+  background: var(--surface-elevated);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--dark);
+  font-family: 'CSGenioMono', sans-serif;
+  font-size: 14px;
+  padding: 12px 14px;
+  width: 100%;
+}
+.pay-input:focus {
+  border-color: var(--primary);
+  outline: none;
+}
+.pay-fee-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+}
+.pay-fee-row,
+.pay-fee-total {
+  align-items: center;
+  color: var(--dark);
+  display: flex;
+  font-family: 'CSGenioMono', sans-serif;
+  font-size: 13px;
+  justify-content: space-between;
+  margin: 0;
+}
+.pay-fee-total {
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 700;
+  padding-top: 8px;
+}
+.pay-fee-bar-track {
+  background: var(--line);
+  border-radius: 0;
+  height: 4px;
+  margin-top: 4px;
+  overflow: hidden;
+}
+.pay-fee-bar-fill {
+  background: var(--primary);
+  display: block;
+  height: 100%;
+}
+.pay-confirm-btn {
+  justify-content: center;
+  width: 100%;
+}
+.pay-modal-footer-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+.pay-btn {
+  box-shadow: 2px 2px 0 var(--dark);
+  min-width: 160px;
+}
+@media (max-width: 1100px) {
+  .pay-kpi-grid,
+  .pay-method-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pay-history-head,
+  .pay-history-row {
+    grid-template-columns: 1.2fr 1fr 1.8fr 1fr 1fr;
+  }
+}
+@media (max-width: 780px) {
+  .pay-kpi-grid,
+  .pay-method-grid,
+  .pay-preset-grid {
+    grid-template-columns: 1fr;
+  }
+  .pay-title {
+    font-size: 28px;
+  }
+  .pay-history-head {
+    display: none;
+  }
+  .pay-history-row {
+    border-bottom: 1px solid var(--line);
+    gap: 6px;
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+  .pay-amount,
+  .pay-amount-head {
+    justify-self: start;
+  }
+  .pay-modal-footer-actions {
+    flex-direction: column;
+  }
+  .pay-btn {
+    width: 100%;
+  }
+}

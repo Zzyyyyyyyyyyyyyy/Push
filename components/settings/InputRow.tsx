@@ -26,7 +26,7 @@ export function InputRow({
   return (
     <div className={`input-row${disabled ? " input-row--disabled" : ""}`}>
       <div className="input-row__label-group">
-        <label className="input-row__label">{label}</label>
+        <label className="input-row__label label">{label}</label>
         {description && <span className="input-row__desc">{description}</span>}
       </div>
       <div className="input-row__field">

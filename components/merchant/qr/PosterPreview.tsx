@@ -43,8 +43,8 @@ function QRPlaceholder({ size }: { size: number }) {
             (row >= cells - 2 && col < 2);
           const fill =
             isCorner || (row % 2 === 0 && col % 2 === 0)
-              ? "#003049"
-              : "#f5f2ec";
+              ? "var(--dark)"
+              : "var(--surface)";
           return (
             <rect
               key={`${row}-${col}`}
@@ -81,13 +81,13 @@ function A4Layout({
       style={{
         width: "100%",
         aspectRatio: "210/297",
-        background: "#f5f2ec",
+        background: "var(--surface)",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "space-between",
-        padding: "40px 32px 28px",
-        border: "1px solid rgba(0,48,73,0.12)",
+        padding: "40px 32px 24px",
+        border: "1px solid var(--line)",
         boxSizing: "border-box",
       }}
     >
@@ -97,9 +97,9 @@ function A4Layout({
           style={{
             fontFamily: "var(--font-display,'Darky',sans-serif)",
             fontWeight: 900,
-            fontSize: "clamp(22px,6vw,40px)",
-            letterSpacing: "-0.04em",
-            color: "#003049",
+            fontSize: "clamp(24px,6vw,40px)",
+            letterSpacing: "-0.03em",
+            color: "var(--dark)",
             lineHeight: 1.05,
             marginBottom: 8,
           }}
@@ -111,9 +111,9 @@ function A4Layout({
       {/* QR centered */}
       <div
         style={{
-          background: "#ffffff",
+          background: "var(--surface-elevated)",
           padding: 16,
-          border: "1px solid rgba(0,48,73,0.12)",
+          border: "1px solid var(--line)",
         }}
       >
         {qrId ? (
@@ -128,7 +128,7 @@ function A4Layout({
         style={{
           fontFamily: "var(--font-body,'CSGenioMono',monospace)",
           fontSize: 11,
-          color: "rgba(0,48,73,0.6)",
+          color: "var(--text-muted)",
           textAlign: "center",
           letterSpacing: "0.04em",
           lineHeight: 1.5,
@@ -143,8 +143,8 @@ function A4Layout({
         style={{
           display: "flex",
           alignItems: "center",
-          gap: 6,
-          borderTop: "1px solid rgba(0,48,73,0.1)",
+          gap: 8,
+          borderTop: "1px solid var(--line)",
           paddingTop: 12,
           width: "100%",
           justifyContent: "center",
@@ -156,17 +156,17 @@ function A4Layout({
             fontWeight: 900,
             fontStyle: "italic",
             fontSize: 18,
-            color: "#003049",
-            letterSpacing: "-0.04em",
+            color: "var(--dark)",
+            letterSpacing: "-0.02em",
           }}
         >
-          Push<span style={{ color: "#c1121f" }}>.</span>
+          Push<span style={{ color: "var(--primary)" }}>.</span>
         </span>
         <span
           style={{
             fontFamily: "var(--font-body,'CSGenioMono',monospace)",
-            fontSize: 9,
-            color: "rgba(0,48,73,0.45)",
+            fontSize: 11,
+            color: "var(--text-muted)",
             letterSpacing: "0.06em",
             textTransform: "uppercase",
           }}
@@ -189,14 +189,14 @@ function TableTentLayout({
       style={{
         width: "100%",
         aspectRatio: "4/6",
-        background: "#003049",
+        background: "var(--dark)",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
         padding: "24px 20px",
         gap: 16,
-        border: "1px solid rgba(0,48,73,0.12)",
+        border: "1px solid var(--line)",
         boxSizing: "border-box",
       }}
     >
@@ -205,15 +205,15 @@ function TableTentLayout({
           fontFamily: "var(--font-display,'Darky',sans-serif)",
           fontWeight: 900,
           fontSize: "clamp(16px,4vw,28px)",
-          color: "#f5f2ec",
+          color: "var(--surface)",
           textAlign: "center",
-          letterSpacing: "-0.04em",
+          letterSpacing: "-0.03em",
           lineHeight: 1.05,
         }}
       >
         {heroMessage}
       </div>
-      <div style={{ background: "#ffffff", padding: 10 }}>
+      <div style={{ background: "var(--surface-elevated)", padding: 12 }}>
         {qrId ? (
           <QRImage qrId={qrId} size={120} />
         ) : (
@@ -223,8 +223,8 @@ function TableTentLayout({
       <div
         style={{
           fontFamily: "var(--font-body,'CSGenioMono',monospace)",
-          fontSize: 9,
-          color: "rgba(245,242,236,0.6)",
+          fontSize: 11,
+          color: "rgba(255,255,255,0.6)",
           textAlign: "center",
           letterSpacing: "0.04em",
         }}
@@ -237,11 +237,11 @@ function TableTentLayout({
           fontWeight: 900,
           fontStyle: "italic",
           fontSize: 14,
-          color: "#f5f2ec",
-          letterSpacing: "-0.04em",
+          color: "var(--surface)",
+          letterSpacing: "-0.02em",
         }}
       >
-        Push<span style={{ color: "#c1121f" }}>.</span>
+        Push<span style={{ color: "var(--primary)" }}>.</span>
       </div>
     </div>
   );
@@ -258,14 +258,14 @@ function WindowStickerLayout({
       style={{
         width: "100%",
         aspectRatio: "1/1",
-        background: "#ffffff",
+        background: "var(--surface-elevated)",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
         padding: 24,
         gap: 12,
-        border: "2px solid #003049",
+        border: "2px solid var(--dark)",
         boxSizing: "border-box",
       }}
     >
@@ -273,10 +273,10 @@ function WindowStickerLayout({
         style={{
           fontFamily: "var(--font-display,'Darky',sans-serif)",
           fontWeight: 900,
-          fontSize: "clamp(14px,3vw,22px)",
-          color: "#003049",
+          fontSize: "clamp(14px,3vw,24px)",
+          color: "var(--dark)",
           textAlign: "center",
-          letterSpacing: "-0.04em",
+          letterSpacing: "-0.03em",
           lineHeight: 1.05,
         }}
       >
@@ -284,9 +284,9 @@ function WindowStickerLayout({
       </div>
       <div
         style={{
-          background: "#f5f2ec",
+          background: "var(--surface)",
           padding: 12,
-          border: "1px solid rgba(0,48,73,0.15)",
+          border: "1px solid var(--line)",
         }}
       >
         {qrId ? (
@@ -298,8 +298,8 @@ function WindowStickerLayout({
       <div
         style={{
           fontFamily: "var(--font-body,'CSGenioMono',monospace)",
-          fontSize: 9,
-          color: "rgba(0,48,73,0.55)",
+          fontSize: 11,
+          color: "var(--text-muted)",
           textAlign: "center",
           letterSpacing: "0.05em",
         }}
@@ -312,11 +312,11 @@ function WindowStickerLayout({
           fontWeight: 900,
           fontStyle: "italic",
           fontSize: 13,
-          color: "#003049",
-          letterSpacing: "-0.04em",
+          color: "var(--dark)",
+          letterSpacing: "-0.02em",
         }}
       >
-        Push<span style={{ color: "#c1121f" }}>.</span>
+        Push<span style={{ color: "var(--primary)" }}>.</span>
       </div>
     </div>
   );
@@ -329,14 +329,14 @@ function CashRegisterLayout({ qrId }: { qrId?: string }) {
       style={{
         width: "100%",
         aspectRatio: "1/1",
-        background: "#ffffff",
+        background: "var(--surface-elevated)",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
         padding: 16,
-        gap: 10,
-        border: "1px solid rgba(0,48,73,0.2)",
+        gap: 12,
+        border: "1px solid var(--line-strong)",
         boxSizing: "border-box",
       }}
     >
@@ -344,9 +344,9 @@ function CashRegisterLayout({ qrId }: { qrId?: string }) {
       <div
         style={{
           fontFamily: "var(--font-body,'CSGenioMono',monospace)",
-          fontSize: 10,
+          fontSize: 11,
           fontWeight: 700,
-          color: "#003049",
+          color: "var(--dark)",
           letterSpacing: "0.08em",
           textTransform: "uppercase",
         }}

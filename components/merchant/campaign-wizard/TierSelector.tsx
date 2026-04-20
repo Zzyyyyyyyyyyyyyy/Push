@@ -90,8 +90,8 @@ export function TierSelector({ value, onChange, error }: TierSelectorProps) {
                       borderColor: tier.color,
                       background:
                         tier.id === "partner"
-                          ? "rgba(201,169,110,0.08)"
-                          : "rgba(0,48,73,0.04)",
+                          ? "var(--champagne-light)"
+                          : "var(--surface-muted)",
                     }
                   : undefined
               }

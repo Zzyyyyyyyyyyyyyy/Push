@@ -1,0 +1,97 @@
+.ms-modal-backdrop {
+  animation: ms-modal-fade-in 300ms ease both;
+  background: rgba(0, 48, 73, 0.65);
+  inset: 0;
+  padding: 24px;
+  position: fixed;
+  z-index: 200;
+}
+
+.ms-modal-dialog {
+  animation: ms-modal-enter 200ms ease both;
+  background: var(--surface-elevated);
+  border: 1px solid var(--line);
+  margin: 64px auto 0;
+  max-height: 88svh;
+  overflow: auto;
+}
+
+.ms-modal-dialog--sm {
+  max-width: 480px;
+}
+
+.ms-modal-dialog--md {
+  max-width: 640px;
+}
+
+.ms-modal-dialog--lg {
+  max-width: 840px;
+}
+
+.ms-modal-header {
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  padding: 32px;
+}
+
+.ms-modal-title {
+  color: var(--dark);
+  font-family: 'Darky', sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.ms-modal-close {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: var(--dark);
+  display: inline-flex;
+  height: 24px;
+  justify-content: center;
+  transition: color 150ms ease;
+  width: 24px;
+}
+
+.ms-modal-close:hover {
+  color: var(--primary);
+}
+
+.ms-modal-close svg {
+  height: 20px;
+  width: 20px;
+}
+
+.ms-modal-body {
+  padding: 32px;
+}
+
+.ms-modal-footer {
+  border-top: 1px solid var(--line);
+  padding: 24px 32px;
+}
+
+@keyframes ms-modal-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ms-modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
