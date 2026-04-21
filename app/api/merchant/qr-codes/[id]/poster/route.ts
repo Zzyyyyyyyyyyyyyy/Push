@@ -4,6 +4,27 @@ import { getMerchantQrCodeDetail } from "@/lib/attribution/queries";
 import { renderPosterPdf } from "@/lib/pdf/poster";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
 
+function summarizeHeroOffer(heroOffer: {
+  type: "percent_off" | "fixed_amount" | "free_item" | "bogo";
+  value_numeric: number | string | null;
+  value_text: string | null;
+} | null) {
+  if (!heroOffer) {
+    return null;
+  }
+
+  switch (heroOffer.type) {
+    case "percent_off":
+      return heroOffer.value_numeric === null ? null : `${Number(heroOffer.value_numeric)}% off`;
+    case "fixed_amount":
+      return heroOffer.value_numeric === null ? null : `$${Number(heroOffer.value_numeric)} off`;
+    case "free_item":
+      return heroOffer.value_text;
+    case "bogo":
+      return heroOffer.value_text ?? "Buy one, get one";
+  }
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -28,7 +49,7 @@ export async function GET(
     const buffer = await renderPosterPdf({
       qr: detail.qr,
       campaign: { title: detail.campaign.title },
-      hero_offer: detail.campaign.hero_offer_text,
+      hero_offer: summarizeHeroOffer(detail.campaign.hero_offer),
       applicable_locations: detail.applicable_locations,
       size,
     });

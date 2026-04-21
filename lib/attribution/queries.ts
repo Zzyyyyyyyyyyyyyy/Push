@@ -4,11 +4,21 @@ import { randomBytes } from "node:crypto";
 
 import type { PosterType, QRCodeRecord } from "@/lib/attribution/mock-qr-codes-extended";
 
+type SupabaseError = {
+  code?: string;
+  message: string;
+};
+
+type QueryResult<T> = Promise<{
+  data: T | null;
+  error: SupabaseError | null;
+}>;
+
 type SupabaseLike = {
   auth?: {
     getUser: () => Promise<{
       data: { user: { id: string } | null };
-      error: { message: string } | null;
+      error: SupabaseError | null;
     }>;
   };
   from: (table: string) => any;
@@ -17,6 +27,7 @@ type SupabaseLike = {
 export type AttributionLocation = {
   id: string;
   name: string;
+  business_name: string | null;
   address: string;
   city: string | null;
   state: string | null;
@@ -26,58 +37,107 @@ export type AttributionLocation = {
   distance_meters: number | null;
 };
 
+export type HeroOfferRow = {
+  id: string;
+  campaign_id: string;
+  type: "percent_off" | "fixed_amount" | "free_item" | "bogo";
+  value_numeric: number | string | null;
+  value_text: string | null;
+  max_redemptions_per_customer: number;
+  max_redemptions_total: number | null;
+  valid_from: string | null;
+  valid_until: string | null;
+  redeemed_count: number;
+};
+
 type CampaignRow = {
   id: string;
+  tenant_id: string;
   merchant_id: string;
   title: string;
   description: string | null;
-  hero_offer_text: string | null;
-  applicable_location_ids: string[] | null;
+  category: string | null;
+  budget_total: number | null;
+  commission_split: number | null;
+  tier_target: string | null;
+  content_type: string | null;
+  platform: string | null;
+  due_date: string | null;
+  status: string | null;
+  image_url: string | null;
+  tags: string[] | null;
+  location: string | null;
+  lat: number | null;
+  lng: number | null;
+  budget_remaining: number | null;
+  reward_per_visit: number | null;
+  max_creators: number | null;
+  accepted_creators: number | null;
+  start_date: string | null;
+  end_date: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+};
+
+type CampaignWithHeroOffer = CampaignRow & {
+  hero_offer: HeroOfferRow | null;
 };
 
 type CreatorRow = {
   id: string;
-  name: string;
+  user_id: string;
+  handle: string | null;
+  tier: string | null;
   instagram_handle: string | null;
-  avatar_url?: string | null;
+  tiktok_handle: string | null;
+  // TODO: creators.name does not exist in the live schema; return an empty string
+  // until display-name data is modeled explicitly.
+  name: string;
+  // TODO: creators.avatar_url does not exist in the live schema; return null
+  // until avatar assets are stored separately.
+  avatar_url: string | null;
 };
 
 type MerchantRow = {
   id: string;
+  tenant_id: string;
+  owner_user_id: string;
   business_name: string;
-  address: string;
 };
 
-type QRRow = {
+type QRCodeRow = {
   id: string;
-  short_code: string;
-  campaign_id: string;
   creator_id: string | null;
+  campaign_id: string;
+  merchant_id: string;
+  short_code: string;
   poster_type: PosterType;
   hero_message: string;
   sub_message: string;
-  scan_url: string;
-  scan_count: number;
-  verified_customers: number;
-  creator_name?: string | null;
-  creator_handle?: string | null;
   disabled: boolean;
-  created_at: string;
-  last_active_at: string;
-  attributed_revenue?: number;
+  scan_count: number;
+  conversion_count: number;
+  verified_customers: number;
+  attributed_revenue: number | null;
+  scan_url: string;
+  last_active_at: string | null;
+  created_at: string | null;
 };
 
-type LocationRow = {
-  id: string;
-  merchant_id: string;
-  name: string;
-  address: string;
-  city: string | null;
-  state: string | null;
-  zip: string | null;
-  lat: number | null;
-  lng: number | null;
+type CampaignLocationRow = {
+  campaign_id: string;
+  location_id: string;
 };
+
+type LocationRow = Omit<AttributionLocation, "distance_meters"> & {
+  tenant_id: string;
+  neighborhood: string | null;
+  phone: string | null;
+};
+
+function isMissingRowError(error: SupabaseError | null) {
+  return error?.code === "PGRST116";
+}
 
 export function buildShortCode() {
   return randomBytes(4).toString("base64url").slice(0, 8).toLowerCase();
@@ -107,8 +167,16 @@ function haversineMeters(
   return earthRadiusMeters * c;
 }
 
+function toCreatorRow(row: Omit<CreatorRow, "name" | "avatar_url">): CreatorRow {
+  return {
+    ...row,
+    name: "",
+    avatar_url: null,
+  };
+}
+
 function toQrCodeRecord(
-  row: QRRow,
+  row: QRCodeRow,
   campaignName: string,
   creator?: CreatorRow | null,
 ): QRCodeRecord {
@@ -117,21 +185,59 @@ function toQrCodeRecord(
     campaign_id: row.campaign_id,
     campaign_name: campaignName,
     creator_id: row.creator_id ?? "",
-    creator_name: creator?.name ?? row.creator_name ?? "Unknown creator",
-    creator_handle:
-      creator?.instagram_handle ?? row.creator_handle ?? "",
+    creator_name: creator?.name ?? "",
+    creator_handle: creator?.instagram_handle ?? creator?.handle ?? "",
     poster_type: row.poster_type,
     hero_message: row.hero_message,
     sub_message: row.sub_message,
     scan_url: row.scan_url,
     scan_count: row.scan_count,
-    conversion_count: row.verified_customers,
+    conversion_count: row.conversion_count,
     verified_customers: row.verified_customers,
     attributed_revenue: row.attributed_revenue ?? 0,
-    created_at: row.created_at,
-    last_active_at: row.last_active_at,
+    created_at: row.created_at ?? "",
+    last_active_at: row.last_active_at ?? "",
     disabled: row.disabled,
   };
+}
+
+function withDistance(
+  locations: LocationRow[],
+  coords?: { lat?: number | null; lng?: number | null } | null,
+) {
+  const canMeasure =
+    typeof coords?.lat === "number" && typeof coords?.lng === "number";
+
+  return locations
+    .map<AttributionLocation>((location) => ({
+      id: location.id,
+      name: location.name,
+      business_name: location.business_name,
+      address: location.address,
+      city: location.city,
+      state: location.state,
+      zip: location.zip,
+      lat: location.lat,
+      lng: location.lng,
+      distance_meters:
+        canMeasure &&
+        typeof location.lat === "number" &&
+        typeof location.lng === "number"
+          ? Math.round(
+              haversineMeters(
+                coords.lat as number,
+                coords.lng as number,
+                location.lat,
+                location.lng,
+              ),
+            )
+          : null,
+    }))
+    .sort((left, right) => {
+      if (left.distance_meters === null) return 1;
+      if (right.distance_meters === null) return -1;
+      return left.distance_meters - right.distance_meters;
+    });
 }
 
 export async function getCurrentMerchantId(supabase: SupabaseLike) {
@@ -151,87 +257,160 @@ export async function getCurrentMerchantId(supabase: SupabaseLike) {
     throw new Error("Authentication required.");
   }
 
-  const { data, error: merchantError } = await supabase
+  const { data, error: merchantError } = (await supabase
     .from("merchants")
     .select("id")
-    .eq("user_id", user.id)
-    .single();
+    .eq("owner_user_id", user.id)
+    .single()) as Awaited<QueryResult<{ id: string }>>;
 
   if (merchantError) {
     throw new Error(`Failed to load merchant: ${merchantError.message}`);
   }
+  if (!data) {
+    throw new Error("Merchant not found.");
+  }
 
-  return data.id as string;
+  return data.id;
 }
 
 async function getCampaignMap(supabase: SupabaseLike, campaignIds: string[]) {
   if (campaignIds.length === 0) {
-    return new Map<string, CampaignRow>();
+    return new Map<string, CampaignWithHeroOffer>();
   }
 
-  const { data, error } = await supabase
+  const { data, error } = (await supabase
     .from("campaigns")
-    .select("id, merchant_id, title, description, hero_offer_text, applicable_location_ids")
-    .in("id", campaignIds);
+    .select(
+      "id, tenant_id, merchant_id, title, description, category, budget_total, commission_split, tier_target, content_type, platform, due_date, status, image_url, tags, location, lat, lng, budget_remaining, reward_per_visit, max_creators, accepted_creators, start_date, end_date, created_at, updated_at",
+    )
+    .in("id", campaignIds)) as Awaited<QueryResult<CampaignRow[]>>;
 
   if (error) {
     throw new Error(`Failed to load campaigns: ${error.message}`);
   }
 
-  return new Map<string, CampaignRow>(
-    ((data ?? []) as CampaignRow[]).map((campaign) => [campaign.id, campaign]),
+  const campaigns = (data ?? []) as CampaignRow[];
+  const heroOfferMap = await getHeroOfferMap(supabase, campaigns.map((campaign) => campaign.id));
+
+  return new Map<string, CampaignWithHeroOffer>(
+    campaigns.map((campaign) => [
+      campaign.id,
+      {
+        ...campaign,
+        hero_offer: heroOfferMap.get(campaign.id) ?? null,
+      },
+    ]),
   );
 }
 
-async function getLocationsByIds(
-  supabase: SupabaseLike,
-  locationIds: string[],
-  merchantId?: string,
-) {
-  let query = supabase
-    .from("locations")
-    .select("id, merchant_id, name, address, city, state, zip, lat, lng");
-
-  if (locationIds.length > 0) {
-    query = query.in("id", locationIds);
-  } else if (merchantId) {
-    query = query.eq("merchant_id", merchantId);
-  } else {
-    return [] as LocationRow[];
+async function getHeroOfferMap(supabase: SupabaseLike, campaignIds: string[]) {
+  if (campaignIds.length === 0) {
+    return new Map<string, HeroOfferRow>();
   }
 
-  const { data, error } = await query;
+  const { data, error } = (await supabase
+    .from("hero_offers")
+    .select(
+      "id, campaign_id, type, value_numeric, value_text, max_redemptions_per_customer, max_redemptions_total, valid_from, valid_until, redeemed_count",
+    )
+    .in("campaign_id", campaignIds)) as Awaited<QueryResult<HeroOfferRow[]>>;
+
   if (error) {
-    throw new Error(`Failed to load locations: ${error.message}`);
+    throw new Error(`Failed to load hero offers: ${error.message}`);
   }
 
-  return (data ?? []) as LocationRow[];
+  return new Map<string, HeroOfferRow>(
+    ((data ?? []) as HeroOfferRow[]).map((heroOffer) => [heroOffer.campaign_id, heroOffer]),
+  );
 }
 
-export function withDistance(
-  locations: LocationRow[],
-  coords?: { lat?: number | null; lng?: number | null } | null,
-) {
-  const canMeasure =
-    typeof coords?.lat === "number" && typeof coords?.lng === "number";
+async function getCreatorMap(supabase: SupabaseLike, creatorIds: string[]) {
+  if (creatorIds.length === 0) {
+    return new Map<string, CreatorRow>();
+  }
 
-  return locations
-    .map<AttributionLocation>((location) => ({
-      ...location,
-      distance_meters:
-        canMeasure &&
-        typeof location.lat === "number" &&
-        typeof location.lng === "number"
-          ? Math.round(
-              haversineMeters(coords.lat as number, coords.lng as number, location.lat, location.lng),
-            )
-          : null,
-    }))
-    .sort((left, right) => {
-      if (left.distance_meters === null) return 1;
-      if (right.distance_meters === null) return -1;
-      return left.distance_meters - right.distance_meters;
-    });
+  const { data, error } = (await supabase
+    .from("creators")
+    .select("id, user_id, handle, tier, instagram_handle, tiktok_handle")
+    .in("id", creatorIds)) as Awaited<
+    QueryResult<
+      Array<Omit<CreatorRow, "name" | "avatar_url">>
+    >
+  >;
+
+  if (error) {
+    throw new Error(`Failed to load creators: ${error.message}`);
+  }
+
+  return new Map<string, CreatorRow>(
+    ((data ?? []) as Array<Omit<CreatorRow, "name" | "avatar_url">>).map((creator) => [
+      creator.id,
+      toCreatorRow(creator),
+    ]),
+  );
+}
+
+async function getApplicableLocationsByCampaignIds(
+  supabase: SupabaseLike,
+  campaigns: CampaignRow[],
+) {
+  if (campaigns.length === 0) {
+    return new Map<string, LocationRow[]>();
+  }
+
+  const { data: junctionRows, error: junctionError } = (await supabase
+    .from("campaign_locations")
+    .select("campaign_id, location_id")
+    .in(
+      "campaign_id",
+      campaigns.map((campaign) => campaign.id),
+    )) as Awaited<QueryResult<CampaignLocationRow[]>>;
+
+  if (junctionError) {
+    throw new Error(`Failed to load campaign locations: ${junctionError.message}`);
+  }
+
+  const rows = (junctionRows ?? []) as CampaignLocationRow[];
+  const locationIds = [...new Set(rows.map((row) => row.location_id))];
+
+  if (locationIds.length === 0) {
+    return new Map<string, LocationRow[]>();
+  }
+
+  const tenantIds = [...new Set(campaigns.map((campaign) => campaign.tenant_id))];
+  const { data: locationRows, error: locationError } = (await supabase
+    .from("locations")
+    .select(
+      "id, tenant_id, name, business_name, neighborhood, address, city, state, zip, lat, lng, phone",
+    )
+    .in("id", locationIds)
+    .in("tenant_id", tenantIds)) as Awaited<QueryResult<LocationRow[]>>;
+
+  if (locationError) {
+    throw new Error(`Failed to load locations: ${locationError.message}`);
+  }
+
+  const campaignTenantMap = new Map<string, string>(
+    campaigns.map((campaign) => [campaign.id, campaign.tenant_id]),
+  );
+  const locationMap = new Map<string, LocationRow>(
+    ((locationRows ?? []) as LocationRow[]).map((location) => [location.id, location]),
+  );
+  const grouped = new Map<string, LocationRow[]>();
+
+  for (const row of rows) {
+    const location = locationMap.get(row.location_id);
+    const tenantId = campaignTenantMap.get(row.campaign_id);
+    if (!location || !tenantId || location.tenant_id !== tenantId) {
+      continue;
+    }
+
+    const list = grouped.get(row.campaign_id) ?? [];
+    list.push(location);
+    grouped.set(row.campaign_id, list);
+  }
+
+  return grouped;
 }
 
 export async function listMerchantQrCodes(
@@ -240,27 +419,12 @@ export async function listMerchantQrCodes(
 ) {
   const merchantId = await getCurrentMerchantId(supabase);
 
-  const { data: campaigns, error: campaignError } = await supabase
-    .from("campaigns")
-    .select("id, title")
-    .eq("merchant_id", merchantId);
-
-  if (campaignError) {
-    throw new Error(`Failed to load merchant campaigns: ${campaignError.message}`);
-  }
-
-  const campaignRows = (campaigns ?? []) as { id: string; title: string }[];
-  const campaignIds = campaignRows.map((campaign) => campaign.id);
-  if (campaignIds.length === 0) {
-    return [];
-  }
-
   let query = supabase
     .from("qr_codes")
     .select(
-      "id, short_code, campaign_id, creator_id, poster_type, hero_message, sub_message, scan_url, scan_count, verified_customers, attributed_revenue, disabled, created_at, last_active_at",
+      "id, creator_id, campaign_id, merchant_id, short_code, poster_type, hero_message, sub_message, disabled, scan_count, conversion_count, verified_customers, attributed_revenue, scan_url, last_active_at, created_at",
     )
-    .in("campaign_id", campaignIds);
+    .eq("merchant_id", merchantId);
 
   if (filters.campaignId) {
     query = query.eq("campaign_id", filters.campaignId);
@@ -275,44 +439,34 @@ export async function listMerchantQrCodes(
     query = query.eq("disabled", true);
   }
 
-  const { data, error } = await query.order("created_at", { ascending: false });
+  const { data, error } = (await query.order("created_at", {
+    ascending: false,
+  })) as Awaited<QueryResult<QRCodeRow[]>>;
+
   if (error) {
     throw new Error(`Failed to load QR codes: ${error.message}`);
   }
 
-  const campaignTitleMap = new Map<string, string>(
-    campaignRows.map((campaign) => [campaign.id, campaign.title]),
+  const qrRows = (data ?? []) as QRCodeRow[];
+  const campaignMap = await getCampaignMap(
+    supabase,
+    [...new Set(qrRows.map((row) => row.campaign_id))],
   );
-
-  const qrRows = (data ?? []) as QRRow[];
-  const creatorIds = [
-    ...new Set(
-      qrRows
-        .map((row) => row.creator_id)
-        .filter((value): value is string => typeof value === "string" && value.length > 0),
-    ),
-  ];
-
-  const creatorMap = new Map<string, CreatorRow>();
-  if (creatorIds.length > 0) {
-    const { data: creators, error: creatorError } = await supabase
-      .from("creators")
-      .select("id, name, instagram_handle, avatar_url")
-      .in("id", creatorIds);
-
-    if (creatorError) {
-      throw new Error(`Failed to load creators: ${creatorError.message}`);
-    }
-
-    for (const creator of (creators ?? []) as CreatorRow[]) {
-      creatorMap.set(creator.id, creator);
-    }
-  }
+  const creatorMap = await getCreatorMap(
+    supabase,
+    [
+      ...new Set(
+        qrRows
+          .map((row) => row.creator_id)
+          .filter((value): value is string => typeof value === "string" && value.length > 0),
+      ),
+    ],
+  );
 
   return qrRows.map<QRCodeRecord>((row) =>
     toQrCodeRecord(
       row,
-      campaignTitleMap.get(row.campaign_id) ?? "Campaign",
+      campaignMap.get(row.campaign_id)?.title ?? "Campaign",
       row.creator_id ? creatorMap.get(row.creator_id) ?? null : null,
     ),
   );
@@ -321,44 +475,40 @@ export async function listMerchantQrCodes(
 export async function getMerchantQrCodeDetail(supabase: SupabaseLike, id: string) {
   const merchantId = await getCurrentMerchantId(supabase);
 
-  const { data: qr, error } = await supabase
+  const { data: qr, error } = (await supabase
     .from("qr_codes")
     .select(
-      "id, short_code, campaign_id, creator_id, poster_type, hero_message, sub_message, scan_url, scan_count, verified_customers, disabled, created_at, last_active_at, attributed_revenue",
+      "id, creator_id, campaign_id, merchant_id, short_code, poster_type, hero_message, sub_message, disabled, scan_count, conversion_count, verified_customers, attributed_revenue, scan_url, last_active_at, created_at",
     )
     .eq("id", id)
-    .single();
+    .eq("merchant_id", merchantId)
+    .single()) as Awaited<QueryResult<QRCodeRow>>;
 
   if (error) {
-    if (error.code === "PGRST116") return null;
+    if (isMissingRowError(error)) return null;
     throw new Error(`Failed to load QR code: ${error.message}`);
   }
-
-  const { data: campaign, error: campaignError } = await supabase
-    .from("campaigns")
-    .select("id, merchant_id, title, description, hero_offer_text, applicable_location_ids")
-    .eq("id", (qr as QRRow).campaign_id)
-    .eq("merchant_id", merchantId)
-    .single();
-
-  if (campaignError) {
-    if (campaignError.code === "PGRST116") return null;
-    throw new Error(`Failed to load campaign: ${campaignError.message}`);
+  if (!qr) {
+    return null;
   }
 
-  const campaignRow = campaign as CampaignRow;
-  const locations = withDistance(
-    await getLocationsByIds(
-      supabase,
-      campaignRow.applicable_location_ids ?? [],
-      campaignRow.merchant_id,
-    ),
+  const campaignMap = await getCampaignMap(supabase, [qr.campaign_id]);
+  const campaign = campaignMap.get(qr.campaign_id);
+  if (!campaign || campaign.merchant_id !== merchantId) {
+    return null;
+  }
+
+  const locationMap = await getApplicableLocationsByCampaignIds(supabase, [campaign]);
+  const creatorMap = await getCreatorMap(
+    supabase,
+    qr.creator_id ? [qr.creator_id] : [],
   );
+  const creator = qr.creator_id ? creatorMap.get(qr.creator_id) ?? null : null;
 
   return {
-    qr: toQrCodeRecord(qr as QRRow, campaignRow.title, null),
-    campaign: campaignRow,
-    applicable_locations: locations,
+    qr: toQrCodeRecord(qr, campaign.title, creator),
+    campaign,
+    applicable_locations: withDistance(locationMap.get(campaign.id) ?? []),
   };
 }
 
@@ -367,64 +517,53 @@ export async function getPublicQrContext(
   shortCode: string,
   coords?: { lat?: number | null; lng?: number | null } | null,
 ) {
-  const { data: qr, error } = await supabase
+  const { data: qr, error } = (await supabase
     .from("qr_codes")
     .select(
-      "id, short_code, campaign_id, creator_id, poster_type, hero_message, sub_message, scan_url, scan_count, verified_customers, disabled, created_at, last_active_at, attributed_revenue",
+      "id, creator_id, campaign_id, merchant_id, short_code, poster_type, hero_message, sub_message, disabled, scan_count, conversion_count, verified_customers, attributed_revenue, scan_url, last_active_at, created_at",
     )
     .eq("short_code", shortCode)
-    .single();
+    .single()) as Awaited<QueryResult<QRCodeRow>>;
 
   if (error) {
-    if (error.code === "PGRST116") return null;
+    if (isMissingRowError(error)) return null;
     throw new Error(`Failed to load QR code by short code: ${error.message}`);
   }
-
-  const qrRow = qr as QRRow;
-  const campaignMap = await getCampaignMap(supabase, [qrRow.campaign_id]);
-  const campaign = campaignMap.get(qrRow.campaign_id);
-  if (!campaign) {
-    throw new Error(`Campaign ${qrRow.campaign_id} not found for QR code ${qrRow.id}.`);
+  if (!qr) {
+    return null;
   }
 
-  const { data: merchant, error: merchantError } = await supabase
+  const campaignMap = await getCampaignMap(supabase, [qr.campaign_id]);
+  const campaign = campaignMap.get(qr.campaign_id);
+  if (!campaign) {
+    throw new Error(`Campaign ${qr.campaign_id} not found for QR code ${qr.id}.`);
+  }
+
+  const { data: merchant, error: merchantError } = (await supabase
     .from("merchants")
-    .select("id, business_name, address")
+    .select("id, tenant_id, owner_user_id, business_name")
     .eq("id", campaign.merchant_id)
-    .single();
+    .single()) as Awaited<QueryResult<MerchantRow>>;
 
   if (merchantError) {
     throw new Error(`Failed to load merchant: ${merchantError.message}`);
   }
-
-  let creator: CreatorRow | null = null;
-  if (qrRow.creator_id) {
-    const { data: creatorRow, error: creatorError } = await supabase
-      .from("creators")
-      .select("id, name, instagram_handle, avatar_url")
-      .eq("id", qrRow.creator_id)
-      .single();
-
-    if (creatorError && creatorError.code !== "PGRST116") {
-      throw new Error(`Failed to load creator: ${creatorError.message}`);
-    }
-    creator = (creatorRow ?? null) as CreatorRow | null;
+  if (!merchant) {
+    throw new Error(`Merchant ${campaign.merchant_id} not found.`);
   }
 
-  const locations = withDistance(
-    await getLocationsByIds(
-      supabase,
-      campaign.applicable_location_ids ?? [],
-      campaign.merchant_id,
-    ),
-    coords,
+  const creatorMap = await getCreatorMap(
+    supabase,
+    qr.creator_id ? [qr.creator_id] : [],
   );
+  const locationMap = await getApplicableLocationsByCampaignIds(supabase, [campaign]);
 
   return {
-    qr: qrRow,
+    qr,
     campaign,
-    merchant: merchant as MerchantRow,
-    creator,
-    applicable_locations: locations,
+    merchant,
+    creator: qr.creator_id ? creatorMap.get(qr.creator_id) ?? null : null,
+    hero_offer: campaign.hero_offer,
+    applicable_locations: withDistance(locationMap.get(campaign.id) ?? [], coords),
   };
 }
