@@ -199,17 +199,32 @@ async function exploreFn(filters: ExploreFilters = {}): Promise<ExploreResult> {
   };
 }
 
+// Mock vs real API selection:
+// - Explicit opt-in: NEXT_PUBLIC_USE_MOCK=1 → always mock (useful for offline dev)
+// - Server Components (typeof window === 'undefined'): always mock for now.
+//   Reason: Next dev server calling its own /api/* over HTTP deadlocks; proper
+//   fix is to call lib/api helpers directly from server components once
+//   Supabase Auth is wired (goal.md 后续待办). Until then, mock keeps SSR alive.
+// - Browser (client components / useEffect): hits real /api/* routes.
 const USE_MOCK =
-  typeof process !== "undefined"
-    ? process.env.NEXT_PUBLIC_USE_MOCK === "1"
-    : false;
+  (typeof process !== "undefined" &&
+    process.env.NEXT_PUBLIC_USE_MOCK === "1") ||
+  typeof window === "undefined";
+
+function apiBaseUrl(): string {
+  if (typeof window !== "undefined") return "";
+  if (process.env.NEXT_PUBLIC_APP_URL) return process.env.NEXT_PUBLIC_APP_URL;
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  const port = process.env.PORT ?? "3931";
+  return `http://localhost:${port}`;
+}
 
 async function apiFetch<T>(
   path: string,
   options?: RequestInit,
 ): Promise<ApiResult<T>> {
   try {
-    const res = await fetch(`/api${path}`, {
+    const res = await fetch(`${apiBaseUrl()}/api${path}`, {
       headers: { "Content-Type": "application/json" },
       ...options,
     });

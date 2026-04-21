@@ -32,6 +32,12 @@ export async function requireTenantId(): Promise<string> {
   } = await supabase.auth.getUser();
 
   if (!user) {
+    // Dev/demo fallback: Supabase Auth frontend is not wired yet (goal.md
+    // 后续待办). Until it is, let unauthenticated traffic fall through to
+    // the demo tenant so the merchant dashboard stays usable.
+    if (process.env.NODE_ENV !== "production") {
+      return DEMO_TENANT_ID;
+    }
     throw new Error("Authenticated session required");
   }
 
