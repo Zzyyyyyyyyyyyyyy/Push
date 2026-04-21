@@ -7,6 +7,82 @@
 >
 > ---
 
+## 📌 v2 产品方向调整（2026-04-20）
+
+原 §4 归因系统用的是"客人扫 creator 的 QR → 拍收据上传 → Claude Vision OCR"流程。
+产品方向调整后，改为**四层无摩擦归因 + 客户 credit 系统**：
+
+### 新流程
+
+```
+1. Creator 发 IG 视频 + 链接 (push.to/s/ABC123)
+        ↓
+2. 客人点链接 → 写 click_events（归因立即建立，不依赖后续动作）
+        ↓
+3. Landing 显示：creator 推荐 / offer 信息 / 限量 10 / 有效 2 天 / 门店地址
+   + 大按钮"领取"（可选留手机号）
+        ↓
+4. 点领取 → 写 offer_claims（留了手机号的升级为永久身份）
+        ↓
+5. 客人到店 → 告诉店员"我叫 X，手机后四位 ****"
+   店员在 /merchant/redeem 输 4 位数字搜 → tap claim → 原子核销
+        ↓
+6. 写 visit_events + offer_redemptions + credit_ledger
+   + 归因 creator 再次确认
+```
+
+### 五个定稿决定
+
+| 决定点 | 选择 | 理由 |
+|---|---|---|
+| **身份机制** | 混合 — 默认匿名 cookie，到一定积分提示留手机号升级 | 零摩擦进入 + 可选永久绑定 |
+| **到店 track** | 手机号后四位（店员在 merchant app 搜） | 比扫码 / code / NFC 都轻；客人永远记得自己手机号 |
+| **Landing 展示余量** | 只显 "限量 10 / 有效 2 天"，**不显实时剩余** | 避免恐慌抢购；兑完再按实际拒绝 |
+| **Claude Vision OCR** | **砍掉** | 归因早在点链接时建立，事后证明是绕远路 |
+| **Credit 兑换什么** | **先占位，数据先攒**（方向 D）| 建 credit_ledger 表装数据，具体兑换 reward 以后再定 |
+
+### 数据模型（四张核心表 + ledger）
+
+```
+click_events        — 点链接（归因 101）
+  {click_id, short_code, creator_id, campaign_id, merchant_id,
+   customer_session_id (cookie), push_user_id (null until phone linked),
+   ip_hash, user_agent, referrer, clicked_at}
+
+offer_claims        — 客人"声明想领"（可选）
+  {claim_id, click_id, hero_offer_id, customer_session_id,
+   phone_hash (nullable), claimed_at, status ('claimed'|'redeemed'|'expired')}
+
+visit_events        — 客人到店（店员 manual 确认 / 未来 GPS）
+  {visit_id, customer_session_id, push_user_id, merchant_id, location_id,
+   source ('staff'|'gps'|'manual'), confirmed_at, confirmed_by_user_id}
+
+offer_redemptions   — 兑换（已有表，改为绑 claim 而不是 ai_verification）
+  {redemption_id, claim_id, visit_id, hero_offer_id,
+   redeemed_by_merchant_id, redeemed_at}
+
+credit_ledger       — Credit 账本（未来兑 reward 用）
+  {id, push_user_id, merchant_id (nullable = platform-wide),
+   amount (signed), reason, linked_entity_id, created_at}
+  
+  规则：click +1, visit +5, redemption +10
+
+customer_users      — 统一客人身份（cookie 升级版）
+  {push_user_id, cookie_ids[], phone_hash (nullable), email (nullable),
+   total_credit, first_seen_at}
+```
+
+### 原 §4 归因设计（v1）状态
+
+§4 描述的 "QR 扫码 → OCR 收据" 流程在 Wave 2 backend 已实现并提交（`lib/attribution/verify/*` + `ai_verifications` 表 + `/api/attribution/verify`）。v2 调整后这部分**全部砍掉**，相关代码在 `feat(api): v2 attribution rework` 那次 commit 删除。归因数据源改为 `click_events`，不再依赖 OCR 决策。
+
+### 实施进度
+- 🟡 v2 migrations + API routes + frontend — 下一轮 codex
+- ⏳ Credit 兑换 reward 系统 — 占位，等产品方向
+- ⏳ Supabase Auth（商家侧登录）— 独立工作
+
+---
+
 ## 🗓️ 进度追踪（最后更新 2026-04-20）
 
 ### ✅ 已完成
