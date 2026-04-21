@@ -7,7 +7,7 @@
 >
 > ---
 
-## 🗓️ 进度追踪（2026-04-20）
+## 🗓️ 进度追踪（最后更新 2026-04-20）
 
 ### ✅ 已完成
 
@@ -16,48 +16,55 @@
 - 27 个 Next.js API routes，覆盖 §5 全部 10 组契约（campaigns / applicants / qr-codes / locations / attribution scan & verify / analytics / messages / billing / notifications / settings / payments）
 - 归因核心链：Claude Vision OCR、Jaccard+Levenshtein 名称匹配、Haversine 地理匹配、4 条 MVP fraud 规则、last-click 30d 窗口、OCR 缓存
 - 服务端 helpers：`lib/supabase/{service,tenant}.ts`、`lib/api/*.ts`（8 模块）、`lib/attribution/verify/*.ts`（6 模块）、`lib/pdf/poster.ts`
-- 前端接缝：`lib/data/api-client.ts` mock→real fetch 翻好，保留 `NEXT_PUBLIC_USE_MOCK=1` 本地回退
+- 前端接缝：`lib/data/api-client.ts` mock→real fetch 全翻好，保留 `NEXT_PUBLIC_USE_MOCK=1` 本地回退
 
-**Wave 2 UI（2026-04-20 之前）** — 已融合进本分支：
+**Wave 2 UI（前期）** — 已融合进本分支：
 - Campaign 发布 5 步 wizard（新增"适用门店"+"优惠内容"2 步）
 - Campaign 详情 per-location 归因拆分显示
 - QR codes 页显示每个 QR 的 creator 归属 + 归因营收
 - Analytics 页 per-location / per-creator 视图
 - `/scan/[shortCode]/{page,verify/page}.tsx` 公开扫码 landing + 收据上传（740 + 995 行）
 
+**Wave 3 UI（本轮 2026-04-20 完成）** — 11 个商家页面全部接通真实后端：
+
+| 页面 | 数据源 |
+|---|---|
+| `/merchant/dashboard` | `getAttributionSummary()` + `api.merchant.getCampaigns/Applicants()` |
+| `/merchant/campaigns` 列表 | `api.merchant.getCampaigns()`（async server component） |
+| `/merchant/campaigns/[id]` | `getAttributionSummary({campaignId})` |
+| `/merchant/campaigns/new` | `createCampaign(payload)` |
+| `/merchant/applicants` | `api.merchant.getApplicants(filters)` |
+| `/merchant/analytics` | `getAttributionSummary()` |
+| `/merchant/qr-codes` | `api.merchant.qrCodes.list()`（server fetch, initialQRs prop） |
+| `/merchant/locations` 列表 + map + [id] | `api.merchant.getLocations()` / `getLocation(id)` |
+| `/merchant/messages` | `api.merchant.messages.*` |
+| `/merchant/settings` | `fetch /api/merchant/settings` GET on mount + section-scoped PATCH |
+| `/merchant/payments` | `api.merchant.payments()` |
+| `/merchant/billing` | **新建** — invoice 表、topup、payment methods（Stripe TODO） |
+| `/merchant/notifications` | **新建** — 列表 + mark-read + 按日期分组 |
+
 **目录文档**：
-- [ARCHITECTURE.md](ARCHITECTURE.md) — 全目录结构 + 每文件职责
-- [BACKEND.md](BACKEND.md) — 后端接入手册
+- [ARCHITECTURE.md](ARCHITECTURE.md) — 全目录结构 + 每文件职责 + 数据流图
+- [BACKEND.md](BACKEND.md) — 27 API endpoints 完整接入手册
 - [.claude/plan.md](.claude/plan.md) — Wave 1/2 实施计划过程产物
 
 **移除**：
-- Disputes 整块（前后端均无后续计划）— `app/merchant/disputes/**`、`lib/disputes/**`、`components/disputes/**`、MerchantShell 导航项已删
+- Disputes 整块（前后端均无计划）— `app/merchant/disputes/**`、`lib/disputes/**`、`components/disputes/**`、MerchantShell 导航项已删
 
-### 🟡 进行中（本轮开工）
+### ⏳ 后续待办（本仓库范围内）
 
-**前端对接后端**：5 个页面已接上 api-client（analytics / applicants / campaigns[id] / campaigns/new / messages），下列 4 个仍读 mock 文件，本轮 codex 批量换 import：
-- `/merchant/dashboard` — 换成 `getAttributionSummary()`
-- `/merchant/campaigns` 列表 — 换成 `api.merchant.getCampaigns()`
-- `/merchant/qr-codes` — 换成 `api.merchant.qrCodes.list()`
-- `/merchant/locations` 列表 + map + `[id]` — 换成 `api.merchant.getLocations()`
-
-**硬编码页面接数据**（本轮 codex）：
-- `/merchant/settings`（1188 行硬编码）— 接 `api.merchant.settings.*`
-- `/merchant/payments`（459 行硬编码）— 接 `api.merchant.payments()`
-
-**空 stub 页补建**（本轮 codex）：
-- `/merchant/billing` — 5 行 stub → invoice 列表 + topup UI + payment methods
-- `/merchant/notifications` — 5 行 stub → 通知列表 + mark-read
-
-### ⏳ 后续待办
-
-- **Supabase Auth 前端接入**（signup / login）— 所有写端点需要它；goal.md §"不做什么"第 7 条曾暂缓，现在要接
-- **Stripe 集成** — billing/topup 目前只写 metadata，`// TODO: integrate Stripe`
-- **邮件/短信通知发送** — `notifications` 表只写行，没 worker
-- **push_score / tier 重算 job** — schema 有列，逻辑缺；建议 Supabase Edge Function + pg_cron
+- **Supabase Auth 前端接入**（signup / login）— **P0 阻塞**：所有写端点需要 session，目前 `requireTenantId()` 抛错时所有商家 API 返回 500。需要建 `/auth/login`, `/auth/signup`, 以及 `app_metadata.tenant_id` 写入逻辑。
+- **Stripe 集成** — `app/api/merchant/billing/{payment-methods,topup}/route.ts` 和 `billing/page.tsx` 都有 `// TODO: Stripe integration` — 目前只写 metadata，不实际收款
+- **邮件/短信通知发送 worker** — `notifications` 表只写行，没消费者
+- **push_score / tier 重算 job** — `creators.push_score` / `tier` schema 有列，逻辑缺；建议 Supabase Edge Function + pg_cron 每日跑
 - **Fraud 规则扩展** — 当前 MVP 4 条；完整 10 条见 `网页背景资料/06_ATTRIBUTION_VERIFICATION.md` §7
-- **Creator 端**（合作者 B 负责，非本仓库）
-- **`requireTenantId()` 错误时返 500 → 401** — 小语义修复
+- **人工反馈回路** — `manual_review` 后的决策没回写 `agent_runs`，无法用于 OCR + 名称匹配器的持续优化
+- **`requireTenantId()` 500 → 401 语义** — 小修复，一次性改所有 `app/api/merchant/**/route.ts` 的 catch 分支
+
+### 🚫 非本仓库范围（不做）
+
+- Creator 端（`/creator/*`、`/api/creator/*`）— **合作者 B 负责**
+- 合并到公共 monorepo / 共享组件包 — 合并时再决定（见 §2 合并清单）
 
 ---
 >
