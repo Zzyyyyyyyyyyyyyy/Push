@@ -330,9 +330,7 @@ create policy merchant_read_clicks on public.click_events
   for select using (
     merchant_id in (
       select m.id from public.merchants m
-        join public.tenants t on t.id = m.tenant_id
-        join public.merchant_members mm on mm.tenant_id = t.id
-       where mm.user_id = auth.uid()
+       where m.owner_user_id = auth.uid()
     )
   );
 
@@ -341,9 +339,7 @@ create policy merchant_read_claims on public.offer_claims
   for select using (
     merchant_id in (
       select m.id from public.merchants m
-        join public.tenants t on t.id = m.tenant_id
-        join public.merchant_members mm on mm.tenant_id = t.id
-       where mm.user_id = auth.uid()
+       where m.owner_user_id = auth.uid()
     )
   );
 
@@ -352,9 +348,7 @@ create policy merchant_read_visits on public.visit_events
   for select using (
     merchant_id in (
       select m.id from public.merchants m
-        join public.tenants t on t.id = m.tenant_id
-        join public.merchant_members mm on mm.tenant_id = t.id
-       where mm.user_id = auth.uid()
+       where m.owner_user_id = auth.uid()
     )
   );
 
@@ -364,9 +358,7 @@ create policy merchant_read_credit on public.credit_ledger
   for select using (
     merchant_id in (
       select m.id from public.merchants m
-        join public.tenants t on t.id = m.tenant_id
-        join public.merchant_members mm on mm.tenant_id = t.id
-       where mm.user_id = auth.uid()
+       where m.owner_user_id = auth.uid()
     )
   );
 
