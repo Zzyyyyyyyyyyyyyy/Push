@@ -66,7 +66,7 @@ function formatRelativeTime(value: string) {
   const minuteMs = 60 * 1000;
   const hourMs = 60 * minuteMs;
   const dayMs = 24 * hourMs;
-  const rtf = new Intl.RelativeTimeFormat("zh-CN", { numeric: "auto" });
+  const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 
   if (Math.abs(diffMs) < hourMs) {
     return rtf.format(Math.round(diffMs / minuteMs), "minute");
@@ -90,15 +90,15 @@ function formatMetaLine(result: RedeemResult) {
 function normalizeErrorMessage(error?: string) {
   switch (error) {
     case "claim_already_redeemed":
-      return "已经兑过了";
+      return "ALREADY REDEEMED";
     case "offer_expired":
-      return "活动已过期";
+      return "OFFER EXPIRED";
     case "offer_sold_out":
-      return "份数已抢完";
+      return "SOLD OUT";
     case "wrong_merchant":
-      return "这个码不是本店的";
+      return "WRONG STORE";
     default:
-      return error ?? "兑换失败";
+      return error ?? "REDEEM FAILED";
   }
 }
 
@@ -174,7 +174,7 @@ export default function RedeemTerminalPage() {
 
         if (!response.ok) {
           throw new Error(
-            !Array.isArray(payload) && payload.error ? payload.error : "搜索失败",
+            !Array.isArray(payload) && payload.error ? payload.error : "SEARCH FAILED",
           );
         }
 
@@ -185,7 +185,7 @@ export default function RedeemTerminalPage() {
         }
 
         setResults([]);
-        setSearchError(error instanceof Error ? error.message : "搜索失败");
+        setSearchError(error instanceof Error ? error.message : "SEARCH FAILED");
       } finally {
         setIsSearching(false);
       }
@@ -232,7 +232,7 @@ export default function RedeemTerminalPage() {
         const message =
           "error" in payload
             ? normalizeErrorMessage(payload.error)
-            : "兑换失败";
+            : "REDEEM FAILED";
         showToast(message);
         return;
       }
@@ -255,7 +255,7 @@ export default function RedeemTerminalPage() {
         inputRef.current?.focus();
       }, 1500);
     } catch {
-      showToast("网络异常，请稍后再试");
+      showToast("NETWORK ERROR. TRY AGAIN.");
     } finally {
       setActiveClaimId(null);
     }
@@ -272,10 +272,10 @@ export default function RedeemTerminalPage() {
       {successState ? (
         <div className="rt-success-flash" role="status" aria-live="assertive">
           <div className="rt-success-mark">✓</div>
-          <div className="rt-success-title">REDEEMED ✓ / 已兑换</div>
-          <div className="rt-success-credit">+15 CREDIT</div>
+          <div className="rt-success-title">REDEEMED ✓</div>
+          <div className="rt-success-credit">+15 CREDIT TO CUSTOMER</div>
           <div className="rt-success-remaining">
-            还剩 {successState.offerRemaining ?? "--"} 份
+            {successState.offerRemaining ?? "--"} REMAINING
           </div>
         </div>
       ) : null}
@@ -287,7 +287,7 @@ export default function RedeemTerminalPage() {
         </div>
 
         <label className="rt-search-label" htmlFor="redeem-terminal-query">
-          INPUT PHONE LAST 4 OR CODE / 输入手机后四位 或 6 位兑换码
+          INPUT PHONE LAST 4 OR CODE
         </label>
 
         <div className="rt-search-input-row">
@@ -298,7 +298,7 @@ export default function RedeemTerminalPage() {
             type="text"
             value={query}
             onChange={handleQueryChange}
-            placeholder="INPUT PHONE LAST 4 OR CODE / 输入手机后四位 或 6 位兑换码"
+            placeholder="INPUT PHONE LAST 4 OR CODE"
             autoComplete="off"
             autoCapitalize="characters"
             inputMode="numeric"
@@ -325,14 +325,14 @@ export default function RedeemTerminalPage() {
 
       {showIdleState ? (
         <section className="rt-empty-state">
-          <h1 className="rt-empty-title">输入手机后 4 位开始 / TAP NUMPAD TO SEARCH</h1>
+          <h1 className="rt-empty-title">TAP NUMPAD TO SEARCH</h1>
         </section>
       ) : null}
 
       {!showIdleState && !isSearching && hasSearched && !searchError && results.length === 0 ? (
         <section className="rt-empty-state rt-empty-state--results">
           <p className="rt-empty-copy">
-            没找到匹配的客人. 让他们再扫一下 creator 的链接领取.
+            NO MATCH. HAVE THEM SCAN THE CREATOR LINK AGAIN.
           </p>
         </section>
       ) : null}

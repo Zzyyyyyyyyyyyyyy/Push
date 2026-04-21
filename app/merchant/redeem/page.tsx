@@ -66,19 +66,19 @@ function formatOffer(offer: RedeemResult["hero_offer"]) {
 function normalizeErrorMessage(error?: string) {
   switch (error) {
     case "claim_not_found":
-      return "未找到可兑换记录";
+      return "CLAIM NOT FOUND";
     case "wrong_merchant":
-      return "该兑换记录不属于当前商家";
+      return "WRONG STORE";
     case "offer_expired":
-      return "该优惠已过期";
+      return "OFFER EXPIRED";
     case "offer_sold_out":
-      return "该优惠已兑完";
+      return "SOLD OUT";
     case "claim_already_redeemed":
-      return "该记录已核销";
+      return "ALREADY REDEEMED";
     default:
       return error?.startsWith("claim_already_")
-        ? "该记录状态已变化，无法再次核销"
-        : "兑换失败，请重试";
+        ? "STATUS CHANGED. CAN'T REDEEM."
+        : "REDEEM FAILED. TRY AGAIN.";
   }
 }
 
@@ -183,20 +183,20 @@ export default function MerchantRedeemPage() {
         const message =
           "error" in payload
             ? normalizeErrorMessage(payload.error)
-            : "兑换失败，请重试";
+            : "REDEEM FAILED. TRY AGAIN.";
         setRecentSuccess(null);
         pushToast("error", message);
         return;
       }
 
       const body = payload as RedeemResponse;
-      const successMessage = "兑换成功 +15 credit";
+      const successMessage = "REDEEMED +15 CREDIT";
       setResults((current) => current.filter((item) => item.claim_id !== claimId));
       setRecentSuccess({ claimId, message: successMessage });
       pushToast("success", successMessage);
     } catch {
       setRecentSuccess(null);
-      pushToast("error", "网络异常，稍后再试");
+      pushToast("error", "NETWORK ERROR. TRY AGAIN.");
     } finally {
       setActiveClaimId(null);
     }
@@ -213,7 +213,7 @@ export default function MerchantRedeemPage() {
       <section className="redeem-search-shell">
         <div className="redeem-search-card">
           <label className="redeem-search-label" htmlFor="redeem-query">
-            手机后四位或兑换码
+            PHONE LAST 4 OR CLAIM CODE
           </label>
           <input
             id="redeem-query"
@@ -221,7 +221,7 @@ export default function MerchantRedeemPage() {
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="输入 4 位手机号或兑换码"
+            placeholder="INPUT PHONE LAST 4 OR CODE"
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
@@ -243,11 +243,11 @@ export default function MerchantRedeemPage() {
       </section>
 
       {!hasQuery ? (
-        <EmptyState title="输入手机后四位或兑换码开始" />
+        <EmptyState title="INPUT PHONE LAST 4 OR CODE TO START" />
       ) : results.length === 0 && !isSearching && !searchError ? (
         <EmptyState
           title="No claims ready"
-          description="没有找到状态为 claimed 的匹配记录。"
+          description="No claims found in 'claimed' state matching that input."
         />
       ) : (
         <section className="redeem-results-section" aria-live="polite">
@@ -292,7 +292,7 @@ export default function MerchantRedeemPage() {
                     onClick={() => handleRedeem(result.claim_id)}
                     disabled={activeClaimId === result.claim_id}
                   >
-                    {activeClaimId === result.claim_id ? "处理中" : "兑换"}
+                    {activeClaimId === result.claim_id ? "PROCESSING" : "REDEEM"}
                   </button>
                 </div>
               </article>

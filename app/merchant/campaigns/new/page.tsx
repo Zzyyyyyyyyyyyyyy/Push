@@ -57,38 +57,38 @@ const STEP_META: Record<
   { indicator: string; rail: string; description: string }
 > = {
   1: {
-    indicator: "基础信息",
-    rail: "基础信息 / Basics",
+    indicator: "BASICS",
+    rail: "BASICS",
     description:
       "Name the campaign, choose a category, and define the creator brief.",
   },
   2: {
-    indicator: "预算分成",
-    rail: "预算 & 分成 / Budget",
+    indicator: "BUDGET",
+    rail: "BUDGET",
     description:
       "Set the budget, creator tier, and how campaign value is allocated.",
   },
   3: {
-    indicator: "交付要求",
-    rail: "交付要求 / Deliverables",
+    indicator: "DELIVERABLES",
+    rail: "DELIVERABLES",
     description:
       "Define the content format, target platform, and delivery deadline.",
   },
   4: {
-    indicator: "适用门店",
-    rail: "适用门店 / Locations",
+    indicator: "APPLICABLE LOCATIONS",
+    rail: "APPLICABLE LOCATIONS",
     description:
       "Choose exactly where customers can redeem the offer in-store.",
   },
   5: {
-    indicator: "优惠内容",
-    rail: "优惠内容 / Hero Offer",
+    indicator: "HERO OFFER",
+    rail: "HERO OFFER",
     description:
       "Configure the offer customers receive when they show this campaign.",
   },
   6: {
-    indicator: "预览发布",
-    rail: "预览 / Review",
+    indicator: "REVIEW",
+    rail: "REVIEW",
     description: "Verify all campaign details before publishing.",
   },
 };
@@ -692,7 +692,7 @@ export default function CampaignNewPage() {
               className={`cn-step-section${step === 1 ? " cn-step-section--visible" : ""}`}
               aria-label="Step 1: Basics"
             >
-              <h2 className="cn-section-heading">基础信息 / Basics</h2>
+              <h2 className="cn-section-heading">BASICS</h2>
 
               <div className="cn-field">
                 <label htmlFor="cw-name">Campaign Name</label>
@@ -769,7 +769,7 @@ export default function CampaignNewPage() {
               className={`cn-step-section${step === 2 ? " cn-step-section--visible" : ""}`}
               aria-label="Step 2: Budget and Split"
             >
-              <h2 className="cn-section-heading">预算 &amp; 分成 / Budget</h2>
+              <h2 className="cn-section-heading">BUDGET</h2>
 
               <div className="cn-field">
                 <label htmlFor="cw-budget">Campaign Budget</label>
@@ -882,7 +882,7 @@ export default function CampaignNewPage() {
               className={`cn-step-section${step === 3 ? " cn-step-section--visible" : ""}`}
               aria-label="Step 3: Deliverables"
             >
-              <h2 className="cn-section-heading">交付要求 / Deliverables</h2>
+              <h2 className="cn-section-heading">DELIVERABLES</h2>
 
               <div className="cn-field">
                 <label>Content Type</label>
@@ -978,7 +978,7 @@ export default function CampaignNewPage() {
               aria-label="Step 4: Applicable Locations"
             >
               <h2 className="cn-section-heading">
-                适用门店 / Applicable Locations
+                APPLICABLE LOCATIONS
               </h2>
               <p className="cn-section-copy">
                 Select which locations accept this offer. At least one required.
@@ -990,14 +990,14 @@ export default function CampaignNewPage() {
                   className="cn-btn cn-btn--outline"
                   onClick={setAllLocations}
                 >
-                  全选
+                  SELECT ALL
                 </button>
                 <button
                   type="button"
                   className="cn-btn cn-btn--outline"
                   onClick={clearLocations}
                 >
-                  清空
+                  CLEAR
                 </button>
               </div>
 
@@ -1078,7 +1078,7 @@ export default function CampaignNewPage() {
               className={`cn-step-section${step === 5 ? " cn-step-section--visible" : ""}`}
               aria-label="Step 5: Hero Offer"
             >
-              <h2 className="cn-section-heading">优惠内容 / Hero Offer</h2>
+              <h2 className="cn-section-heading">HERO OFFER</h2>
               <p className="cn-section-copy">
                 What discount will customers get when they show this campaign?
               </p>
@@ -1325,7 +1325,7 @@ export default function CampaignNewPage() {
                     </span>
                   ) : (
                     <span className="cn-field-hint">
-                      优惠多久内有效（到店必须在这个时间内兑换）
+                      HOW LONG THE OFFER IS VALID (CUSTOMER MUST REDEEM IN-STORE WITHIN THIS WINDOW)
                     </span>
                   )}
                 </div>
@@ -1428,7 +1428,7 @@ export default function CampaignNewPage() {
               className={`cn-step-section${step === 6 ? " cn-step-section--visible" : ""}`}
               aria-label="Step 6: Review and Launch"
             >
-              <h2 className="cn-section-heading">预览 / Review</h2>
+              <h2 className="cn-section-heading">REVIEW</h2>
 
               <div className="cn-summary">
                 <p className="cn-summary-heading">Campaign Summary</p>

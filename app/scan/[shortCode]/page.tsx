@@ -88,7 +88,7 @@ function formatClaimCode(raw: string) {
 
 function formatDateTime(value: string | null) {
   if (!value) {
-    return "未设置";
+    return "NOT SET";
   }
 
   const date = new Date(value);
@@ -144,7 +144,7 @@ export default function ScanLandingPage() {
         setClickData(payload);
         setStatus("ready");
       } catch (clickError) {
-        setError(clickError instanceof Error ? clickError.message : "加载失败");
+        setError(clickError instanceof Error ? clickError.message : "LOAD FAILED");
         setStatus("error");
       }
     };
@@ -179,7 +179,7 @@ export default function ScanLandingPage() {
       const payload = await parseJson<ClaimPayload>(response);
       setClaimData(payload);
     } catch (claimError) {
-      setError(claimError instanceof Error ? claimError.message : "领取失败");
+      setError(claimError instanceof Error ? claimError.message : "CLAIM FAILED");
     } finally {
       setClaimStatus("idle");
     }
@@ -203,8 +203,8 @@ export default function ScanLandingPage() {
         <section style={shellStyle}>
           <div style={panelStyle}>
             <p style={eyebrowStyle}>SCAN ERROR</p>
-            <h1 style={headingStyle}>二维码暂时不可用</h1>
-            <p style={bodyStyle}>{error ?? "请稍后再试。"}</p>
+            <h1 style={headingStyle}>CODE UNAVAILABLE</h1>
+            <p style={bodyStyle}>{error ?? "PLEASE TRY AGAIN LATER."}</p>
           </div>
         </section>
       </main>
@@ -239,7 +239,7 @@ export default function ScanLandingPage() {
                 <div style={avatarFallbackStyle}>{clickData.creator.name.slice(0, 1)}</div>
               )}
               <div>
-                <p style={labelStyle}>由 @{clickData.creator.handle} 推荐</p>
+                <p style={labelStyle}>REFERRED BY @{clickData.creator.handle}</p>
                 <p style={headingStyle}>{clickData.creator.name}</p>
               </div>
             </div>
@@ -249,7 +249,7 @@ export default function ScanLandingPage() {
         <div style={panelStyle}>
           <p style={eyebrowStyle}>MERCHANT</p>
           <h2 style={headingStyle}>{clickData.merchant.name}</h2>
-          <p style={labelStyle}>门店信息 / STORE INFO</p>
+          <p style={labelStyle}>STORE INFO</p>
           <div style={listStyle}>
             {clickData.locations.map((location) => (
               <div key={location.id} style={listItemStyle}>
@@ -270,13 +270,13 @@ export default function ScanLandingPage() {
             <div>
               <p style={labelStyle}>LIMIT</p>
               <p style={valueStyle}>
-                限量 {clickData.hero_offer?.max_redemptions_total ?? "不限"} 份
+                LIMITED {clickData.hero_offer?.max_redemptions_total ?? "UNLIMITED"}
               </p>
             </div>
             <div>
               <p style={labelStyle}>VALIDITY</p>
               <p style={valueStyle}>
-                {remainingDays === null ? "长期有效" : `剩余 ${remainingDays} 天`}
+                {remainingDays === null ? "NO EXPIRY" : `VALID ${remainingDays} DAYS`}
               </p>
             </div>
           </div>
@@ -285,7 +285,7 @@ export default function ScanLandingPage() {
         {!claimData ? (
           <div style={panelStyle}>
             <label htmlFor="phone" style={labelStyle}>
-              留手机号关联你的积分（可跳过）
+              OPTIONAL: LEAVE PHONE TO SAVE CREDITS
             </label>
             <input
               id="phone"
@@ -294,7 +294,7 @@ export default function ScanLandingPage() {
               autoComplete="tel"
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
-              placeholder="例如 9175550123"
+              placeholder="E.G. 9175550123"
               style={inputStyle}
             />
             <button
@@ -307,21 +307,21 @@ export default function ScanLandingPage() {
                 cursor: claimStatus === "submitting" ? "wait" : "pointer",
               }}
             >
-              领取优惠 / CLAIM OFFER
+              CLAIM OFFER
             </button>
             {error ? <p style={{ ...bodyStyle, color: COLORS.rust }}>{error}</p> : null}
           </div>
         ) : (
           <div style={{ ...panelStyle, background: COLORS.moss, color: COLORS.paper }}>
             <p style={{ ...eyebrowStyle, color: COLORS.paper }}>CLAIMED</p>
-            <p style={labelStyle}>你的兑换码：</p>
+            <p style={labelStyle}>YOUR CODE</p>
             <p style={codeStyle}>{formatClaimCode(claimData.claim_code)}</p>
             <p style={bodyStyle}>
               {claimData.phone_last_4
-                ? `到店告诉店员你的手机后四位 ****${claimData.phone_last_4}`
-                : "到店报这个码"}
+                ? `TELL STAFF YOUR PHONE LAST 4 DIGITS ****${claimData.phone_last_4}`
+                : "SHOW STAFF THIS CODE"}
             </p>
-            <p style={bodyStyle}>有效期至 {formatDateTime(claimData.expires_at)}</p>
+            <p style={bodyStyle}>VALID UNTIL {formatDateTime(claimData.expires_at)}</p>
           </div>
         )}
       </section>
