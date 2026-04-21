@@ -1,32 +1,65 @@
-// TODO: wire to Supabase + notify creator via Realtime
 import { NextRequest, NextResponse } from "next/server";
+
 import {
-  MOCK_APPLICATIONS,
-  filterApplications,
-  type ApplicantFilters,
-  type ApplicationStatus,
-  type CreatorTier,
-} from "@/lib/data/mock-applications";
+  ApiError,
+  buildApplicantFilters,
+  listApplicants,
+} from "@/lib/api/applicants";
+import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { requireTenantId } from "@/lib/supabase/tenant";
 
-export async function GET(req: NextRequest) {
-  const { searchParams } = req.nextUrl;
+function normalizeApplicantSearchParams(input: URLSearchParams) {
+  const normalized = new URLSearchParams();
 
-  const filters: ApplicantFilters = {
-    campaignId: searchParams.get("campaignId") ?? undefined,
-    tiers: (searchParams.getAll("tier") as CreatorTier[]) || undefined,
-    status: (searchParams.getAll("status") as ApplicationStatus[]) || undefined,
-    sort: (searchParams.get("sort") as ApplicantFilters["sort"]) ?? "recent",
-    search: searchParams.get("search") ?? undefined,
-    page: Number(searchParams.get("page") ?? 1),
-    limit: Number(searchParams.get("limit") ?? 25),
-  };
+  for (const [key, value] of input.entries()) {
+    if (key === "status") {
+      for (const item of value.split(",")) {
+        const trimmed = item.trim();
+        if (trimmed) {
+          normalized.append("status", trimmed);
+        }
+      }
+      continue;
+    }
 
-  const { data, total } = filterApplications(MOCK_APPLICATIONS, filters);
+    if (key === "tiers") {
+      for (const item of value.split(",")) {
+        const trimmed = item.trim();
+        if (trimmed) {
+          normalized.append("tier", trimmed);
+        }
+      }
+      continue;
+    }
 
-  return NextResponse.json({
-    data,
-    total,
-    page: filters.page,
-    limit: filters.limit,
-  });
+    normalized.append(key, value);
+  }
+
+  return normalized;
+}
+
+function getErrorResponse(error: unknown) {
+  if (error instanceof ApiError) {
+    return NextResponse.json({ error: error.message }, { status: error.status });
+  }
+
+  return NextResponse.json(
+    { error: error instanceof Error ? error.message : "Internal server error" },
+    { status: 500 },
+  );
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    const supabase = await createServerSupabaseClient();
+    const tenantId = await requireTenantId();
+    const filters = buildApplicantFilters(
+      normalizeApplicantSearchParams(new URL(request.url).searchParams),
+    );
+    const { items, total } = await listApplicants(supabase, tenantId, filters);
+
+    return NextResponse.json({ data: items, total });
+  } catch (error) {
+    return getErrorResponse(error);
+  }
 }

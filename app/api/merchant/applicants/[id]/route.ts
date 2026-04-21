@@ -1,29 +1,36 @@
-// TODO: wire to Supabase + notify creator via Realtime
 import { NextRequest, NextResponse } from "next/server";
-import { MOCK_APPLICATIONS } from "@/lib/data/mock-applications";
 
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  const { id } = await params;
-  const app = MOCK_APPLICATIONS.find((a) => a.id === id);
-  if (!app) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json(app);
-}
+import {
+  ApiError,
+  applyApplicantDecision,
+  parseApplicantDecision,
+} from "@/lib/api/applicants";
+import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { requireTenantId } from "@/lib/supabase/tenant";
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  const { id } = await params;
-  const body = await req.json();
-  const { status } = body as { status: string };
-  const validStatuses = ["pending", "accepted", "declined", "shortlisted"];
-  if (!status || !validStatuses.includes(status)) {
-    return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+type Params = { params: Promise<{ id: string }> };
+
+function getErrorResponse(error: unknown) {
+  if (error instanceof ApiError) {
+    return NextResponse.json({ error: error.message }, { status: error.status });
   }
 
-  // TODO: update Supabase + trigger realtime push to creator
-  return NextResponse.json({ id, status });
+  return NextResponse.json(
+    { error: error instanceof Error ? error.message : "Internal server error" },
+    { status: 500 },
+  );
+}
+
+export async function PATCH(request: NextRequest, { params }: Params) {
+  try {
+    const { id } = await params;
+    const supabase = await createServerSupabaseClient();
+    const tenantId = await requireTenantId();
+    const decision = parseApplicantDecision(await request.json());
+    const result = await applyApplicantDecision(supabase, tenantId, id, decision);
+
+    return NextResponse.json(result);
+  } catch (error) {
+    return getErrorResponse(error);
+  }
 }

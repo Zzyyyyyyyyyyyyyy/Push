@@ -1,78 +1,137 @@
 import { NextRequest, NextResponse } from "next/server";
 
-// TODO: wire to Supabase — replace mock with real DB insert
-export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json();
+import type { CampaignCreatePayload } from "@/lib/data/api-client";
+import {
+  ApiError,
+  assertTenantLocationIds,
+  getTenantCampaignOrThrow,
+  getTenantCampaigns,
+  parseCampaignPayload,
+  type CampaignWriteInput,
+} from "@/lib/api/campaigns";
+import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { requireTenantId } from "@/lib/supabase/tenant";
 
-    const {
-      name,
-      category,
-      description,
-      budget,
-      tier,
-      commissionSplit,
-      contentType,
-      platform,
-      dueDate,
-    } = body;
+async function getMerchantId(
+  supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>,
+  tenantId: string,
+) {
+  const { data, error } = await supabase
+    .from("merchants")
+    .select("id")
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
 
-    // Validate required fields
-    if (
-      !name ||
-      !category ||
-      !description ||
-      !budget ||
-      !tier ||
-      !contentType ||
-      !platform ||
-      !dueDate
-    ) {
-      return NextResponse.json(
-        { error: "Missing required fields" },
-        { status: 400 },
-      );
-    }
-
-    if (budget < 50 || budget > 50000) {
-      return NextResponse.json(
-        { error: "Budget must be between $50 and $50,000" },
-        { status: 400 },
-      );
-    }
-
-    // TODO: const supabase = createClient()
-    // TODO: const { data, error } = await supabase.from("campaigns").insert({ ... }).select().single()
-    // TODO: if (error) throw error
-
-    // Mock response
-    const id = `demo-${Date.now()}`;
-    return NextResponse.json(
-      {
-        id,
-        title: name,
-        category,
-        description,
-        budget,
-        tier,
-        commissionSplit,
-        contentType,
-        platform,
-        dueDate,
-        status: "active",
-        createdAt: new Date().toISOString(),
-      },
-      { status: 201 },
-    );
-  } catch {
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+  if (error) {
+    throw new ApiError(500, error.message);
   }
+
+  if (!data?.id) {
+    throw new ApiError(404, "Merchant not found");
+  }
+
+  return data.id as string;
+}
+
+function getErrorResponse(error: unknown) {
+  if (error instanceof ApiError) {
+    return NextResponse.json({ error: error.message }, { status: error.status });
+  }
+
+  return NextResponse.json(
+    { error: error instanceof Error ? error.message : "Internal server error" },
+    { status: 500 },
+  );
 }
 
 export async function GET() {
-  // TODO: wire to Supabase — return campaigns for authenticated merchant
-  return NextResponse.json({ campaigns: [] });
+  try {
+    const supabase = await createServerSupabaseClient();
+    const tenantId = await requireTenantId();
+    const campaigns = await getTenantCampaigns(supabase, tenantId);
+
+    return NextResponse.json(campaigns);
+  } catch (error) {
+    return getErrorResponse(error);
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const supabase = await createServerSupabaseClient();
+    const tenantId = await requireTenantId();
+    const merchantId = await getMerchantId(supabase, tenantId);
+    const payload = parseCampaignPayload(
+      (await request.json()) as CampaignCreatePayload,
+    ) as CampaignWriteInput;
+
+    await assertTenantLocationIds(
+      supabase,
+      tenantId,
+      payload.applicable_location_ids,
+    );
+
+    const { data: campaign, error: campaignError } = await supabase
+      .from("campaigns")
+      .insert({
+        merchant_id: merchantId,
+        tenant_id: tenantId,
+        title: payload.title,
+        description: payload.description,
+        location: payload.location,
+        lat: payload.lat,
+        lng: payload.lng,
+        budget_total: payload.budget_total,
+        budget_remaining: payload.budget_total,
+        reward_per_visit: payload.reward_per_visit,
+        max_creators: payload.max_creators,
+        accepted_creators: 0,
+        status: payload.status,
+        start_date: payload.start_date,
+        end_date: payload.end_date,
+        image_url: payload.image_url ?? null,
+        tags: payload.tags ?? [],
+      })
+      .select("id")
+      .single();
+
+    if (campaignError) {
+      throw new ApiError(500, campaignError.message);
+    }
+
+    const campaignId = campaign.id as string;
+
+    const { error: locationsError } = await supabase
+      .from("campaign_locations")
+      .insert(
+        payload.applicable_location_ids.map((locationId) => ({
+          campaign_id: campaignId,
+          location_id: locationId,
+        })),
+      );
+
+    if (locationsError) {
+      throw new ApiError(500, locationsError.message);
+    }
+
+    const { error: offerError } = await supabase.from("hero_offers").insert({
+      campaign_id: campaignId,
+      type: payload.hero_offer.type,
+      value_json: payload.hero_offer.value,
+    });
+
+    if (offerError) {
+      throw new ApiError(500, offerError.message);
+    }
+
+    const createdCampaign = await getTenantCampaignOrThrow(
+      supabase,
+      tenantId,
+      campaignId,
+    );
+
+    return NextResponse.json(createdCampaign, { status: 201 });
+  } catch (error) {
+    return getErrorResponse(error);
+  }
 }
