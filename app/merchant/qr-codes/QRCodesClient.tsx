@@ -3,7 +3,6 @@
 import { useMemo, useState } from 'react';
 import { EmptyState, FilterTabs, KPICard, PageHeader } from '@/components/merchant/shared';
 import {
-  MOCK_QR_CODES,
   POSTER_TYPE_LABELS,
   type QRCodeRecord,
 } from '@/lib/attribution/mock-qr-codes-extended';
@@ -14,14 +13,6 @@ type PosterFilterType = 'all' | 'a4' | 'table-tent' | 'window-sticker' | 'cash-r
 function slug(value: string) {
   return value.toLowerCase().replace(/\s+/g, '-');
 }
-
-const campaignTabs = [
-  { value: 'all', label: 'All campaigns' },
-  ...Array.from(new Set(MOCK_QR_CODES.map((item) => item.campaign_name))).map((campaign) => ({
-    value: slug(campaign),
-    label: campaign,
-  })),
-];
 
 const typeTabs = [
   { value: 'all', label: 'All types' },
@@ -39,22 +30,38 @@ function renderHandle(handle: string) {
   return handle.startsWith('@') ? handle.slice(1) : handle;
 }
 
-export default function QRCodesClient() {
+export default function QRCodesClient({ initialQRs }: { initialQRs: QRCodeRecord[] }) {
   const [campaignFilter, setCampaignFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState<PosterFilterType>('all');
   const [showEmpty, setShowEmpty] = useState(false);
+  const campaignTabs = useMemo(
+    () => [
+      { value: 'all', label: 'All campaigns' },
+      ...Array.from(new Set(initialQRs.map((item) => item.campaign_name))).map((campaign) => ({
+        value: slug(campaign),
+        label: campaign,
+      })),
+    ],
+    [initialQRs],
+  );
 
   const filtered = useMemo(() => {
     if (showEmpty) {
       return [];
     }
 
-    return MOCK_QR_CODES.filter((item) => {
+    return initialQRs.filter((item) => {
       const campaignMatch = campaignFilter === 'all' || slug(item.campaign_name) === campaignFilter;
       const typeMatch = typeFilter === 'all' || item.poster_type === typeFilter;
       return campaignMatch && typeMatch;
     });
-  }, [campaignFilter, showEmpty, typeFilter]);
+  }, [campaignFilter, initialQRs, showEmpty, typeFilter]);
+
+  const generatedCount = initialQRs.length;
+  const scannedCount = initialQRs.reduce((sum, item) => sum + item.scan_count, 0);
+  const verifiedCount = initialQRs.reduce((sum, item) => sum + item.verified_customers, 0);
+  const conversionRate =
+    scannedCount > 0 ? `${((verifiedCount / scannedCount) * 100).toFixed(1)}%` : '0.0%';
 
   return (
     <section className="qr-page">
@@ -66,9 +73,9 @@ export default function QRCodesClient() {
       />
 
       <div className="qr-kpi-grid">
-        <KPICard label="Generated" value={18} delta="+4 this week" delay={40} />
-        <KPICard label="Scanned" value={1247} delta="+11.4%" delay={100} />
-        <KPICard label="Conversion rate" value="16.2%" delta="+2.1 pts" delay={160} />
+        <KPICard label="Generated" value={generatedCount} delay={40} />
+        <KPICard label="Scanned" value={scannedCount} delay={100} />
+        <KPICard label="Conversion rate" value={conversionRate} delay={160} />
       </div>
 
       <div className="qr-actions">

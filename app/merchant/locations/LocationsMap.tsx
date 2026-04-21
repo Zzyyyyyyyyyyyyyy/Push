@@ -1,22 +1,31 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Location } from "@/lib/merchant/mock-locations";
 
 type LeafletLib = typeof import("leaflet");
 type LeafletMap = import("leaflet").Map;
 type LeafletMarker = import("leaflet").Marker;
 type DivIcon = import("leaflet").DivIcon;
 
+type LocationRecord = {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  lat: number;
+  lng: number;
+  status: "open" | "closed";
+};
+
 type Props = {
-  locations: Location[];
+  locations: LocationRecord[];
   selectedId?: string | null;
   onSelect?: (id: string) => void;
 };
 
 function getPinIcon(
   leaflet: LeafletLib,
-  status: Location["status"],
+  status: LocationRecord["status"],
   isSelected: boolean,
 ): DivIcon {
   const selectedClass = isSelected ? " loc-map-pin--selected" : "";

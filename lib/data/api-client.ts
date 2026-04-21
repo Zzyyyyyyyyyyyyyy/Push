@@ -47,6 +47,10 @@ import {
   type PosterType,
 } from "@/lib/attribution/mock-qr-codes-extended";
 import { MOCK_CAMPAIGNS } from "@/app/merchant/campaigns/mock";
+import {
+  MOCK_LOCATIONS,
+  type Location as MerchantLocation,
+} from "@/lib/merchant/mock-locations";
 
 import {
   MOCK_PAYOUT_METHODS,
@@ -229,6 +233,21 @@ function mockOk<T>(data: T): ApiResult<T> {
   return { ok: true, data };
 }
 
+function qs(params: Record<string, string | number | boolean | null | undefined>): string {
+  const search = new URLSearchParams();
+
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === "") {
+      continue;
+    }
+
+    search.set(key, String(value));
+  }
+
+  const value = search.toString();
+  return value ? `?${value}` : "";
+}
+
 export type SubmitContentPayload = {
   contentType: ContentType;
   platform: Platform;
@@ -302,6 +321,75 @@ export type AttributionSummary = {
     scans: number;
     verified: number;
   }>;
+};
+
+export type InvoiceLineItem = {
+  id: string;
+  invoice_id: string;
+  description: string;
+  quantity: number;
+  unit_amount_cents: number;
+  total_amount_cents: number;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+};
+
+export type Invoice = {
+  id: string;
+  tenant_id: string;
+  merchant_id: string;
+  status: string;
+  subtotal_cents: number;
+  fees_cents: number;
+  total_cents: number;
+  issued_at: string;
+  due_at: string | null;
+  paid_at: string | null;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+  updated_at: string;
+  line_items?: InvoiceLineItem[];
+};
+
+export type PaymentMethod = {
+  id: string;
+  merchant_id: string;
+  provider: string;
+  provider_ref: string;
+  brand: string;
+  last4: string;
+  exp_month: number | null;
+  exp_year: number | null;
+  is_default: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type WalletTransaction = {
+  amount_cents: number;
+  id?: string;
+  wallet_id?: string;
+  merchant_id?: string;
+  tenant_id?: string;
+  type?: string;
+  balance_after_cents?: number | null;
+  reference?: string | null;
+  metadata?: Record<string, unknown> | null;
+  created_at?: string;
+  updated_at?: string;
+  [key: string]: unknown;
+};
+
+export type Notification = {
+  id: string;
+  recipient_user_id: string;
+  kind: string;
+  title: string;
+  body: string;
+  link: string | null;
+  read_at: string | null;
+  created_at: string;
+  updated_at: string;
 };
 
 function roundMetric(value: number): number {
@@ -662,6 +750,14 @@ const merchantMock = {
     return mockOk(mockStore.read<Payment[]>("merchant-payments", []));
   },
 
+  async getLocations(): Promise<MerchantLocation[]> {
+    return MOCK_LOCATIONS;
+  },
+
+  async getLocation(id: string): Promise<MerchantLocation | undefined> {
+    return MOCK_LOCATIONS.find((location) => location.id === id);
+  },
+
   getApplicants(filters: ApplicantFilters = {}): {
     data: MockApplication[];
     total: number;
@@ -755,6 +851,65 @@ const merchantMock = {
       return _qrStore.length < before;
     },
   },
+  billing: {
+    async listInvoices(_params: { from?: string; to?: string } = {}): Promise<ApiResult<Invoice[]>> {
+      return mockOk([]);
+    },
+    async getInvoice(id: string): Promise<ApiResult<Invoice>> {
+      return mockOk({
+        id,
+        tenant_id: "",
+        merchant_id: "",
+        status: "pending",
+        subtotal_cents: 0,
+        fees_cents: 0,
+        total_cents: 0,
+        issued_at: new Date().toISOString(),
+        due_at: null,
+        paid_at: null,
+        metadata: null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        line_items: [],
+      });
+    },
+    async addPaymentMethod(data: {
+      brand: string;
+      last_four: string;
+      external_provider?: string;
+      external_id?: string;
+    }): Promise<ApiResult<PaymentMethod>> {
+      return mockOk({
+        id: `pm-${Date.now()}`,
+        merchant_id: "demo-merchant-001",
+        provider: data.external_provider ?? "manual",
+        provider_ref: data.external_id ?? `manual:${Date.now()}`,
+        brand: data.brand,
+        last4: data.last_four,
+        exp_month: null,
+        exp_year: null,
+        is_default: false,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+    },
+    async topup(amount_cents: number): Promise<ApiResult<WalletTransaction>> {
+      return mockOk({
+        id: `txn-${Date.now()}`,
+        type: "topup",
+        amount_cents,
+        created_at: new Date().toISOString(),
+      });
+    },
+  },
+  notifications: {
+    async list(): Promise<ApiResult<Notification[]>> {
+      return mockOk([]);
+    },
+    async markRead(_id: string): Promise<ApiResult<{ read_at: string }>> {
+      return mockOk({ read_at: new Date().toISOString() });
+    },
+  },
 };
 
 async function unwrap<T>(result: Promise<ApiResult<T>>): Promise<T> {
@@ -771,6 +926,16 @@ const merchantReal = {
       body: JSON.stringify(data),
     }),
   payments: () => apiFetch<Payment[]>("/merchant/payments"),
+  async getLocations(): Promise<MerchantLocation[]> {
+    return unwrap(apiFetch<MerchantLocation[]>("/merchant/locations"));
+  },
+  async getLocation(id: string): Promise<MerchantLocation | undefined> {
+    try {
+      return await unwrap(apiFetch<MerchantLocation>(`/merchant/locations/${id}`));
+    } catch {
+      return undefined;
+    }
+  },
 
   async getApplicants(
     filters: ApplicantFilters = {},
@@ -872,6 +1037,33 @@ const merchantReal = {
       }
     },
   },
+  billing: {
+    listInvoices: (params: { from?: string; to?: string } = {}) =>
+      apiFetch<Invoice[]>(`/merchant/billing/invoices${qs(params)}`),
+    getInvoice: (id: string) => apiFetch<Invoice>(`/merchant/billing/invoices/${id}`),
+    addPaymentMethod: (data: {
+      brand: string;
+      last_four: string;
+      external_provider?: string;
+      external_id?: string;
+    }) =>
+      apiFetch<PaymentMethod>(`/merchant/billing/payment-methods`, {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    topup: (amount_cents: number) =>
+      apiFetch<WalletTransaction>(`/merchant/billing/topup`, {
+        method: "POST",
+        body: JSON.stringify({ amount_cents }),
+      }),
+  },
+  notifications: {
+    list: () => apiFetch<Notification[]>(`/merchant/notifications`),
+    markRead: (id: string) =>
+      apiFetch<{ read_at: string }>(`/merchant/notifications/${id}/read`, {
+        method: "PATCH",
+      }),
+  },
 };
 
 // ── Attribution endpoints ─────────────────────────────────────────────────────
@@ -959,6 +1151,16 @@ export async function createCampaign(
     return result.data;
   }
   return unwrap(merchantReal.createCampaign(payload));
+}
+
+export async function getLocations(): Promise<MerchantLocation[]> {
+  return USE_MOCK ? merchantMock.getLocations() : merchantReal.getLocations();
+}
+
+export async function getLocation(
+  id: string,
+): Promise<MerchantLocation | undefined> {
+  return USE_MOCK ? merchantMock.getLocation(id) : merchantReal.getLocation(id);
 }
 
 // ── Public API surface ────────────────────────────────────────────────────────

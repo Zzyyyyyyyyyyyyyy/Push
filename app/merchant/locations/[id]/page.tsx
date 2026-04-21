@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { EmptyState, KPICard, PageHeader, StatusBadge } from "@/components/merchant/shared";
-import { MOCK_LOCATIONS } from "@/lib/merchant/mock-locations";
+import { api } from "@/lib/data/api-client";
 import LocationsMap from "../LocationsMap";
 import "../locations.css";
 
@@ -21,14 +21,14 @@ export default async function LocationDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const location = MOCK_LOCATIONS.find((item) => item.id === id);
+  const location = await api.merchant.getLocation(id);
 
   if (!location) {
     return (
       <section className="location-detail-page">
         <EmptyState
           title="Location not found"
-          description="The location ID does not exist in mock data yet."
+          description="The location ID does not exist yet."
           ctaLabel="Back to locations"
           ctaHref="/merchant/locations"
         />
