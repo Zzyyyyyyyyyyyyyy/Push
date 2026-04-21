@@ -201,6 +201,27 @@ function NavItem({ href, icon, label, badge }: NavItemProps) {
   );
 }
 
+function RedeemTerminalLink() {
+  return (
+    <Link
+      href="/redeem-terminal"
+      style={{
+        color: "rgba(245, 242, 236, 0.76)",
+        display: "inline-flex",
+        fontFamily: "'CSGenioMono', sans-serif",
+        fontSize: "10px",
+        fontWeight: 700,
+        letterSpacing: "0.1em",
+        marginLeft: "48px",
+        marginTop: "4px",
+        textTransform: "uppercase",
+      }}
+    >
+      OPEN TERMINAL →
+    </Link>
+  );
+}
+
 export function MerchantShell({ children }: MerchantShellProps) {
   const router = useRouter();
   const [supabase] = useState(() => createClient());
@@ -263,7 +284,10 @@ export function MerchantShell({ children }: MerchantShellProps) {
                 <h2 className="ms-nav-section-label">{section.label}</h2>
                 <div className="ms-nav-items">
                   {section.items.map((item) => (
-                    <NavItem key={item.href} {...item} />
+                    <div key={item.href}>
+                      <NavItem {...item} />
+                      {item.href === "/merchant/redeem" ? <RedeemTerminalLink /> : null}
+                    </div>
                   ))}
                 </div>
               </section>
