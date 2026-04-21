@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   ApiError,
   assertTenantLocationIds,
+  getHeroOfferColumns,
   getTenantCampaignOrThrow,
   parseCampaignPayload,
   type CampaignPatchInput,
@@ -135,8 +136,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       const { error: offerError } = await supabase.from("hero_offers").upsert(
         {
           campaign_id: id,
-          type: payload.hero_offer.type,
-          value_json: payload.hero_offer.value,
+          ...getHeroOfferColumns(payload.hero_offer),
         },
         { onConflict: "campaign_id" },
       );

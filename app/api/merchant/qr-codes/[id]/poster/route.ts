@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { getMerchantQrCodeDetail } from "@/lib/attribution/queries";
 import { renderPosterPdf } from "@/lib/pdf/poster";
-import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { supabaseService } from "@/lib/supabase/service";
 
 function summarizeHeroOffer(heroOffer: {
   type: "percent_off" | "fixed_amount" | "free_item" | "bogo";
@@ -38,7 +38,7 @@ export async function GET(
         ? sizeParam
         : "a4";
 
-    const supabase = await createServerSupabaseClient();
+    const supabase = supabaseService();
     const { id } = await params;
     const detail = await getMerchantQrCodeDetail(supabase, id);
 

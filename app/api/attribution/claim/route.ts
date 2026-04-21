@@ -342,6 +342,7 @@ export async function POST(request: Request) {
           customer_cookie_id: cookieId,
           push_user_id: pushUserId,
           phone_hash: linkedIdentity.phoneHash,
+          phone_last_four: linkedIdentity.phoneLast4,
           claim_code: randomClaimCode(),
           // Migration 020 defines enum values as claimed/redeemed/expired/void.
           status: "claimed",

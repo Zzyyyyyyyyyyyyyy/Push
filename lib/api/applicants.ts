@@ -9,6 +9,7 @@ type ApplicationRow = {
   id: string;
   campaign_id: string;
   creator_id: string;
+  merchant_id: string;
   status: StoredApplicationStatus;
   applied_at: string;
   reviewed_at: string | null;
@@ -23,6 +24,7 @@ type ApplicationRow = {
 type CreatorRow = {
   id: string;
   name: string | null;
+  handle: string | null;
   instagram_handle: string | null;
   avatar_url: string | null;
   bio: string | null;
@@ -36,6 +38,7 @@ type CreatorRow = {
 type CampaignRow = {
   id: string;
   title: string | null;
+  tenant_id: string;
 };
 
 type QrCodeRow = {
@@ -46,7 +49,7 @@ type QrCodeRow = {
   short_code: string;
   poster_type: string;
   scan_count: number | null;
-  verified_count: number | null;
+  verified_customers: number | null;
   created_at: string;
 };
 
@@ -58,6 +61,12 @@ export class ApiError extends Error {
     this.status = status;
   }
 }
+
+type ApplicantDetail = {
+  application: ApplicationRow;
+  campaign: CampaignRow;
+  creator?: CreatorRow;
+};
 
 const BASE62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 const DB_TO_FILTER_STATUS: Record<StoredApplicationStatus, MockApplication["status"]> = {
@@ -191,7 +200,7 @@ function sanitizeApplicant(
     creator: {
       id: application.creator_id,
       name: creator?.name ?? "Unknown Creator",
-      handle: creator?.instagram_handle ?? "",
+      handle: creator?.instagram_handle ?? creator?.handle ?? "",
       avatar: creator?.avatar_url ?? "",
       bio: creator?.bio ?? "",
       tier: creator?.tier ?? "seed",
@@ -211,8 +220,8 @@ export async function listApplicants(
 ): Promise<{ items: MockApplication[]; total: number; page: number; limit: number }> {
   let campaignQuery = supabase
     .from("campaigns")
-    .select("id, title")
-    .eq("merchant_id", tenantId);
+    .select("id, title, tenant_id")
+    .eq("tenant_id", tenantId);
 
   if (filters.campaignId) {
     campaignQuery = campaignQuery.eq("id", filters.campaignId);
@@ -238,7 +247,7 @@ export async function listApplicants(
   let applicationsQuery = supabase
     .from("applications")
     .select(
-      "id, campaign_id, creator_id, status, applied_at, reviewed_at, decided_at, decided_by, note, match_score, cover_letter, sample_urls",
+      "id, campaign_id, creator_id, merchant_id, status, applied_at, reviewed_at, decided_at, decided_by, note, match_score, cover_letter, sample_urls",
     )
     .in("campaign_id", campaignIds);
 
@@ -290,7 +299,7 @@ export async function listApplicants(
     supabase
       .from("creators")
       .select(
-        "id, name, instagram_handle, avatar_url, bio, tier, push_score, instagram_followers, campaigns_completed, created_at",
+        "id, name, handle, instagram_handle, avatar_url, bio, tier, push_score, instagram_followers, campaigns_completed, created_at",
       )
       .in("id", creatorIds),
   ]);
@@ -350,15 +359,15 @@ export async function listApplicants(
   };
 }
 
-export async function getApplicantById(
+async function getApplicantDetailOrThrow(
   supabase: SupabaseClient,
   tenantId: string,
   applicationId: string,
-): Promise<ApplicationRow> {
+): Promise<ApplicantDetail> {
   const { data: application, error } = await supabase
     .from("applications")
     .select(
-      "id, campaign_id, creator_id, status, applied_at, reviewed_at, decided_at, decided_by, note, match_score, cover_letter, sample_urls",
+      "id, campaign_id, creator_id, merchant_id, status, applied_at, reviewed_at, decided_at, decided_by, note, match_score, cover_letter, sample_urls",
     )
     .eq("id", applicationId)
     .maybeSingle();
@@ -375,7 +384,7 @@ export async function getApplicantById(
 
   const { data: campaign, error: campaignError } = await supabase
     .from("campaigns")
-    .select("merchant_id")
+    .select("id, title, tenant_id")
     .eq("id", row.campaign_id)
     .maybeSingle();
 
@@ -383,11 +392,89 @@ export async function getApplicantById(
     throw new ApiError(500, campaignError.message);
   }
 
-  if (!campaign || campaign.merchant_id !== tenantId) {
+  if (!campaign || campaign.tenant_id !== tenantId) {
     throw new ApiError(404, "Application not found");
   }
 
-  return row;
+  const { data: creator, error: creatorError } = await supabase
+    .from("creators")
+    .select(
+      "id, name, handle, instagram_handle, avatar_url, bio, tier, push_score, instagram_followers, campaigns_completed, created_at",
+    )
+    .eq("id", row.creator_id)
+    .maybeSingle();
+
+  if (creatorError) {
+    throw new ApiError(500, creatorError.message);
+  }
+
+  return {
+    application: row,
+    campaign: campaign as CampaignRow,
+    creator: (creator as CreatorRow | null) ?? undefined,
+  };
+}
+
+export async function getApplicantById(
+  supabase: SupabaseClient,
+  tenantId: string,
+  applicationId: string,
+): Promise<ApplicationRow> {
+  const { application } = await getApplicantDetailOrThrow(
+    supabase,
+    tenantId,
+    applicationId,
+  );
+  return application;
+}
+
+async function createApplicantQrCode(
+  supabase: SupabaseClient,
+  application: ApplicationRow,
+): Promise<QrCodeRow | null> {
+  const { data: existing, error: existingError } = await supabase
+    .from("qr_codes")
+    .select(
+      "id, creator_id, campaign_id, merchant_id, short_code, poster_type, scan_count, verified_customers, created_at",
+    )
+    .eq("campaign_id", application.campaign_id)
+    .eq("creator_id", application.creator_id)
+    .maybeSingle();
+
+  if (existingError) {
+    throw new ApiError(500, existingError.message);
+  }
+
+  if (existing) {
+    return existing as QrCodeRow;
+  }
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const shortCode = shortCodeGenerator();
+    const { data, error } = await supabase
+      .from("qr_codes")
+      .insert({
+        creator_id: application.creator_id,
+        campaign_id: application.campaign_id,
+        merchant_id: application.merchant_id,
+        short_code: shortCode,
+        poster_type: "a4",
+      })
+      .select(
+        "id, creator_id, campaign_id, merchant_id, short_code, poster_type, scan_count, verified_customers, created_at",
+      )
+      .single();
+
+    if (!error) {
+      return data as QrCodeRow;
+    }
+
+    if (!error.message.toLowerCase().includes("short_code")) {
+      throw new ApiError(500, error.message);
+    }
+  }
+
+  throw new ApiError(500, "Failed to generate unique QR code");
 }
 
 export function assertDecisionTransition(
@@ -407,32 +494,46 @@ export async function applyApplicantDecision(
   tenantId: string,
   applicationId: string,
   decision: ApplicantDecision,
-): Promise<{ application: ApplicationRow; qr_code: QrCodeRow | null }> {
-  const current = await getApplicantById(supabase, tenantId, applicationId);
+): Promise<MockApplication> {
+  const { application: current } = await getApplicantDetailOrThrow(
+    supabase,
+    tenantId,
+    applicationId,
+  );
   assertDecisionTransition(current.status, decision);
 
-  const { data, error } = await supabase.rpc("merchant_decide_application", {
-    p_application_id: applicationId,
-    p_decision: decision,
-  });
+  const status = getStoredStatusForDecision(decision);
+  const timestamp = new Date().toISOString();
+  const updates: Partial<ApplicationRow> = {
+    status,
+    reviewed_at: timestamp,
+    decided_at: timestamp,
+  };
+
+  const { error } = await supabase
+    .from("applications")
+    .update(updates)
+    .eq("id", applicationId);
 
   if (error) {
     throw new ApiError(500, error.message);
   }
 
-  const payload = data as {
-    application?: ApplicationRow;
-    qr_code?: QrCodeRow | null;
-  } | null;
-
-  if (!payload?.application) {
-    throw new ApiError(500, "Failed to update application");
+  if (decision === "accept") {
+    await createApplicantQrCode(supabase, {
+      ...current,
+      status,
+      reviewed_at: timestamp,
+      decided_at: timestamp,
+    });
   }
 
-  return {
-    application: payload.application,
-    qr_code: payload.qr_code ?? null,
-  };
+  const updated = await getApplicantDetailOrThrow(supabase, tenantId, applicationId);
+  return sanitizeApplicant(
+    updated.application,
+    updated.campaign,
+    updated.creator,
+  );
 }
 
 export function getStoredStatusForDecision(

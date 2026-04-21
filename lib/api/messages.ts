@@ -7,19 +7,15 @@ import type {
 
 type CreatorProfile = {
   id: string;
-  name?: string | null;
-  avatar_url?: string | null;
+  handle?: string | null;
+  user_id?: string | null;
   tier?: ThreadParticipant["tier"] | null;
 };
 
 type MerchantProfile = {
   id: string;
   business_name?: string | null;
-};
-
-type UserProfile = {
-  id: string;
-  email?: string | null;
+  owner_user_id?: string | null;
 };
 
 function fallbackAvatar(seed: string): string {
@@ -45,9 +41,7 @@ export function dbRowToThread(row: any, messages?: any[]): Thread {
   const unreadCount =
     typeof row.unread_count === "number"
       ? row.unread_count
-      : typeof row.unread_count_merchant === "number"
-        ? row.unread_count_merchant
-        : 0;
+      : 0;
 
   const messageRows = Array.isArray(messages) ? messages.map(dbRowToMessage) : undefined;
   const thread = {
@@ -77,7 +71,7 @@ export async function buildParticipants(
 ): Promise<ThreadParticipant[]> {
   const { data: thread, error: threadError } = await supabase
     .from("threads")
-    .select("id, merchant_id, creator_id")
+    .select("id, merchant_id, merchant_user_id, creator_id, creator_user_id")
     .eq("id", threadId)
     .single();
 
@@ -85,41 +79,34 @@ export async function buildParticipants(
     throw new Error(threadError?.message ?? "Thread not found");
   }
 
-  const [creatorResult, merchantResult, userResult] = await Promise.all([
+  const [creatorResult, merchantResult] = await Promise.all([
     supabase
       .from("creators")
-      .select("id, name, avatar_url, tier")
+      .select("id, handle, user_id, tier")
       .eq("id", thread.creator_id)
       .maybeSingle(),
     supabase
       .from("merchants")
-      .select("id, business_name")
+      .select("id, business_name, owner_user_id")
       .eq("id", thread.merchant_id)
       .maybeSingle(),
-    supabase.from("users").select("id, email").in("id", [thread.creator_id, thread.merchant_id]),
   ]);
 
   const creator = creatorResult.data as CreatorProfile | null;
   const merchant = merchantResult.data as MerchantProfile | null;
-  const users = (userResult.data ?? []) as UserProfile[];
-  const userById = new Map(users.map((user) => [user.id, user]));
 
   return [
     {
-      userId: thread.creator_id,
+      userId: creator?.user_id ?? thread.creator_user_id ?? thread.creator_id,
       role: "creator",
-      name: creator?.name ?? userById.get(thread.creator_id)?.email ?? thread.creator_id,
-      avatar:
-        creator?.avatar_url ?? fallbackAvatar(creator?.name ?? thread.creator_id),
+      name: creator?.handle ?? thread.creator_id,
+      avatar: fallbackAvatar(creator?.handle ?? thread.creator_id),
       tier: creator?.tier ?? undefined,
     },
     {
-      userId: thread.merchant_id,
+      userId: merchant?.owner_user_id ?? thread.merchant_user_id ?? thread.merchant_id,
       role: "merchant",
-      name:
-        merchant?.business_name ??
-        userById.get(thread.merchant_id)?.email ??
-        thread.merchant_id,
+      name: merchant?.business_name ?? thread.merchant_id,
       avatar: fallbackAvatar(merchant?.business_name ?? thread.merchant_id),
     },
   ];
@@ -132,13 +119,9 @@ export async function getThreads(
 ): Promise<Thread[]> {
   let query = supabase
     .from("threads")
-    .select("id, merchant_id, creator_id, campaign_id, campaign_title, last_message_content, last_message_sender_id, last_message_created_at, last_message_at, unread_count_merchant, updated_at")
+    .select("id, merchant_id, merchant_user_id, creator_id, creator_user_id, campaign_id, last_message_content, last_message_sender_id, last_message_created_at, last_message_at, updated_at, campaigns(title)")
     .eq("merchant_id", merchantId)
     .order("last_message_at", { ascending: false, nullsFirst: false });
-
-  if (filter === "unread") {
-    query = query.gt("unread_count_merchant", 0);
-  }
 
   if (filter === "campaigns") {
     query = query.not("campaign_id", "is", null);
@@ -171,7 +154,7 @@ export async function getThreadWithMessages(
 ): Promise<(Thread & { messages: Message[] }) | null> {
   const { data: threadRow, error: threadError } = await supabase
     .from("threads")
-    .select("id, merchant_id, creator_id, campaign_id, campaign_title, last_message_content, last_message_sender_id, last_message_created_at, last_message_at, unread_count_merchant, updated_at")
+    .select("id, merchant_id, merchant_user_id, creator_id, creator_user_id, campaign_id, last_message_content, last_message_sender_id, last_message_created_at, last_message_at, updated_at, campaigns(title)")
     .eq("id", threadId)
     .eq("merchant_id", merchantId)
     .maybeSingle();
@@ -198,7 +181,7 @@ export async function getThreadWithMessages(
   }
 
   return dbRowToThread(
-    { ...threadRow, participants, unread_count: threadRow.unread_count_merchant },
+    { ...threadRow, participants },
     messageRows ?? [],
   ) as Thread & { messages: Message[] };
 }

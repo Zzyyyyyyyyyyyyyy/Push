@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { dbRowToMessage } from "@/lib/api/messages";
 import type { SendMessagePayload } from "@/lib/messaging/types";
-import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { supabaseService } from "@/lib/supabase/service";
 import { requireTenantId } from "@/lib/supabase/tenant";
 
 type SendMessageInput = Omit<SendMessagePayload, "threadId">;
 
-async function getMerchantId(supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>) {
+async function getMerchantId(supabase: ReturnType<typeof supabaseService>) {
   const tenantId = await requireTenantId();
   const { data: merchant, error } = await supabase
     .from("merchants")
@@ -26,7 +26,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = supabaseService();
     const merchantId = await getMerchantId(supabase);
     const { id } = await params;
 
@@ -47,7 +47,7 @@ export async function POST(
 
     const { data: thread, error: threadError } = await supabase
       .from("threads")
-      .select("id, merchant_id, unread_count_creator")
+      .select("id, merchant_id, merchant_user_id")
       .eq("id", id)
       .eq("merchant_id", merchantId)
       .maybeSingle();
@@ -60,11 +60,18 @@ export async function POST(
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
+    if (!thread.merchant_user_id) {
+      return NextResponse.json(
+        { error: "Thread merchant sender is not configured" },
+        { status: 400 },
+      );
+    }
+
     const { data: insertedRow, error: insertError } = await supabase
       .from("messages")
       .insert({
         thread_id: id,
-        sender_id: merchantId,
+        sender_id: thread.merchant_user_id,
         sender_role: "merchant",
         content: body.content,
         content_type: body.contentType ?? "text",
@@ -74,16 +81,6 @@ export async function POST(
 
     if (insertError || !insertedRow) {
       throw new Error(insertError?.message ?? "Failed to insert message");
-    }
-
-    const { error: updateError } = await supabase
-      .from("threads")
-      .update({ unread_count_creator: (thread.unread_count_creator ?? 0) + 1 })
-      .eq("id", id)
-      .eq("merchant_id", merchantId);
-
-    if (updateError) {
-      throw new Error(updateError.message);
     }
 
     return NextResponse.json(dbRowToMessage(insertedRow), { status: 201 });

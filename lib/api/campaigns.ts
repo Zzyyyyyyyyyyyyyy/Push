@@ -32,6 +32,21 @@ export type CampaignPatchInput = Partial<
   hero_offer?: HeroOffer;
 };
 
+export function getHeroOfferColumns(heroOffer: HeroOffer) {
+  const isNumeric =
+    heroOffer.type === "percent_off" || heroOffer.type === "fixed_amount";
+
+  return {
+    type: heroOffer.type,
+    value_numeric: isNumeric ? Number(heroOffer.value) : null,
+    value_text: isNumeric ? null : String(heroOffer.value),
+    max_redemptions_per_customer: heroOffer.max_redemptions_per_customer,
+    max_redemptions_total: heroOffer.max_redemptions_total,
+    valid_from: heroOffer.valid_from ?? null,
+    valid_until: heroOffer.valid_until ?? null,
+  };
+}
+
 type CampaignRow = {
   id: string;
   merchant_id: string;

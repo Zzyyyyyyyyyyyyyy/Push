@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { getMerchantQrCodeDetail } from "@/lib/attribution/queries";
-import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { supabaseService } from "@/lib/supabase/service";
 
 function startOfDay(value: string) {
   const date = new Date(value);
@@ -22,7 +22,7 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const supabase = await createServerSupabaseClient();
+    const supabase = supabaseService();
     const detail = await getMerchantQrCodeDetail(supabase, id);
 
     if (!detail) {
@@ -35,10 +35,10 @@ export async function GET(
 
     const { data: scans, error: scanError } = await supabase
       .from("qr_scans")
-      .select("id, scanned_at, user_agent, qr_code_id")
-      .eq("qr_code_id", id)
-      .gte("scanned_at", from)
-      .lte("scanned_at", to);
+      .select("scan_id, created_at, user_agent, qr_id")
+      .eq("qr_id", id)
+      .gte("created_at", from)
+      .lte("created_at", to);
 
     if (scanError) {
       return NextResponse.json({ error: scanError.message }, { status: 500 });
@@ -46,8 +46,8 @@ export async function GET(
 
     const { data: verifications, error: verificationError } = await supabase
       .from("ai_verifications")
-      .select("id, created_at, matched_location_id, decision")
-      .eq("qr_code_id", id)
+      .select("verification_id, created_at, matched_location_id, decision")
+      .eq("qr_id", id)
       .gte("created_at", from)
       .lte("created_at", to);
 
@@ -60,8 +60,8 @@ export async function GET(
     );
 
     const scansByDay = new Map<string, number>();
-    for (const scan of (scans ?? []) as { scanned_at: string }[]) {
-      const bucket = startOfDay(scan.scanned_at);
+    for (const scan of (scans ?? []) as { created_at: string }[]) {
+      const bucket = startOfDay(scan.created_at);
       scansByDay.set(bucket, (scansByDay.get(bucket) ?? 0) + 1);
     }
 

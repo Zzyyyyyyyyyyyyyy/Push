@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { supabaseService } from "@/lib/supabase/service";
 import { requireTenantId } from "@/lib/supabase/tenant";
 
-async function getMerchantId(supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>) {
+async function getMerchantId(supabase: ReturnType<typeof supabaseService>) {
   const tenantId = await requireTenantId();
   const { data: merchant, error } = await supabase
     .from("merchants")
@@ -22,7 +22,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = supabaseService();
     const merchantId = await getMerchantId(supabase);
     const { id } = await params;
 
@@ -47,23 +47,13 @@ export async function PATCH(
 
     const { error: messagesError } = await supabase
       .from("messages")
-      .update({ read_by_merchant: true })
+      .update({ read_at: new Date().toISOString() })
       .eq("thread_id", id)
       .eq("sender_role", "creator")
-      .eq("read_by_merchant", false);
+      .is("read_at", null);
 
     if (messagesError) {
       throw new Error(messagesError.message);
-    }
-
-    const { error: updateThreadError } = await supabase
-      .from("threads")
-      .update({ unread_count_merchant: 0 })
-      .eq("id", id)
-      .eq("merchant_id", merchantId);
-
-    if (updateThreadError) {
-      throw new Error(updateThreadError.message);
     }
 
     return NextResponse.json({ ok: true });

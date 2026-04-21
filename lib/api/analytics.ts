@@ -70,7 +70,7 @@ type HeroOfferRow = {
 
 type CreatorRow = {
   id: string;
-  name?: string | null;
+  handle?: string | null;
 };
 
 type LocationRow = {
@@ -298,11 +298,11 @@ async function fetchCreatorNames(
 
   const { data } = await supabase
     .from("creators")
-    .select("id, name")
+    .select("id, handle")
     .in("id", creatorIds);
 
   for (const row of (data ?? []) as CreatorRow[]) {
-    result.set(row.id, row.name ?? row.id);
+    result.set(row.id, row.handle ?? row.id);
   }
 
   return result;

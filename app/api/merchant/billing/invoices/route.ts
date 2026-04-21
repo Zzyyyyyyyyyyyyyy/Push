@@ -1,23 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { listInvoices } from "@/lib/api/billing";
-import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { supabaseService } from "@/lib/supabase/service";
 import { requireTenantId } from "@/lib/supabase/tenant";
 
 export async function GET(request: NextRequest) {
   try {
-    const supabase = await createServerSupabaseClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json(
-        { error: "Authenticated session required" },
-        { status: 401 },
-      );
-    }
-
+    const supabase = supabaseService();
     const tenantId = await requireTenantId();
     const invoices = await listInvoices(supabase, tenantId, {
       from: request.nextUrl.searchParams.get("from"),

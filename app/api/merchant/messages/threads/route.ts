@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getThreads } from "@/lib/api/messages";
 import type { ThreadFilter } from "@/lib/messaging/types";
-import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { supabaseService } from "@/lib/supabase/service";
 import { requireTenantId } from "@/lib/supabase/tenant";
 
 function parseFilter(value: string | null): ThreadFilter {
@@ -11,7 +11,7 @@ function parseFilter(value: string | null): ThreadFilter {
   return "all";
 }
 
-async function getMerchantId(supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>) {
+async function getMerchantId(supabase: ReturnType<typeof supabaseService>) {
   const tenantId = await requireTenantId();
   const { data: merchant, error } = await supabase
     .from("merchants")
@@ -28,7 +28,7 @@ async function getMerchantId(supabase: Awaited<ReturnType<typeof createServerSup
 
 export async function GET(request: NextRequest) {
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = supabaseService();
     const merchantId = await getMerchantId(supabase);
 
     if (!merchantId) {

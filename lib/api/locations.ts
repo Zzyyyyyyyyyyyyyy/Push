@@ -1,5 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Location } from "@/lib/merchant/mock-locations";
+import type {
+  BusinessHours,
+  Location,
+} from "@/lib/merchant/mock-locations";
 
 export type LocationStats = {
   campaigns_participated: number;
@@ -14,7 +17,6 @@ export type MerchantLocation = Location & {
 
 type LocationRow = {
   id: string;
-  merchant_id: string;
   tenant_id: string;
   name: string;
   business_name: string | null;
@@ -29,6 +31,7 @@ type LocationRow = {
   image_url: string | null;
   phone: string | null;
   email: string | null;
+  hours: Record<string, string> | null;
   created_at: string;
 };
 
@@ -45,7 +48,7 @@ type CampaignRevenueRow = {
 type QrCodeRow = {
   campaign_id: string;
   scan_count: number | null;
-  verified_count: number | null;
+  verified_customers: number | null;
 };
 
 export class ApiError extends Error {
@@ -188,10 +191,54 @@ export function parseLocationPayload(
   return parsed;
 }
 
-function sanitizeLocation(row: LocationRow): MerchantLocation {
+async function getTenantMerchantId(
+  supabase: SupabaseClient,
+  tenantId: string,
+): Promise<string> {
+  const { data, error } = await supabase
+    .from("merchants")
+    .select("id")
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
+
+  if (error) {
+    throw new ApiError(500, error.message);
+  }
+
+  if (!data?.id) {
+    throw new ApiError(404, "Merchant not found");
+  }
+
+  return data.id as string;
+}
+
+function formatHours(hours: Record<string, string> | null): BusinessHours[] {
+  const dayNames: Array<[string, string]> = [
+    ["mon", "Monday"],
+    ["tue", "Tuesday"],
+    ["wed", "Wednesday"],
+    ["thu", "Thursday"],
+    ["fri", "Friday"],
+    ["sat", "Saturday"],
+    ["sun", "Sunday"],
+  ];
+
+  return dayNames.map(([key, label]) => {
+    const value = hours?.[key];
+
+    if (!value || !value.includes("-")) {
+      return { day: label, open: "", close: "", closed: true };
+    }
+
+    const [open, close] = value.split("-", 2);
+    return { day: label, open, close, closed: false };
+  });
+}
+
+function sanitizeLocation(row: LocationRow, merchantId: string): MerchantLocation {
   return {
     id: row.id,
-    merchant_id: row.merchant_id,
+    merchant_id: merchantId,
     tenant_id: row.tenant_id,
     name: row.name,
     business_name: row.business_name ?? row.name,
@@ -213,7 +260,7 @@ function sanitizeLocation(row: LocationRow): MerchantLocation {
     primary_campaign_status: null,
     qr_codes: [],
     staff: [],
-    hours: [],
+    hours: formatHours(row.hours),
     campaign_history: [],
     pos_integrations: [],
     created_at: row.created_at,
@@ -224,10 +271,11 @@ export async function listTenantLocations(
   supabase: SupabaseClient,
   tenantId: string,
 ): Promise<MerchantLocation[]> {
+  const merchantId = await getTenantMerchantId(supabase, tenantId);
   const { data, error } = await supabase
     .from("locations")
     .select(
-      "id, merchant_id, tenant_id, name, business_name, neighborhood, address, city, state, zip, lat, lng, status, image_url, phone, email, created_at",
+      "id, tenant_id, name, business_name, neighborhood, address, city, state, zip, lat, lng, status, image_url, phone, email, hours, created_at",
     )
     .eq("tenant_id", tenantId)
     .order("created_at", { ascending: false });
@@ -236,7 +284,9 @@ export async function listTenantLocations(
     throw new ApiError(500, error.message);
   }
 
-  return ((data ?? []) as LocationRow[]).map(sanitizeLocation);
+  return ((data ?? []) as LocationRow[]).map((row) =>
+    sanitizeLocation(row, merchantId),
+  );
 }
 
 export async function getTenantLocation(
@@ -244,10 +294,11 @@ export async function getTenantLocation(
   tenantId: string,
   locationId: string,
 ): Promise<MerchantLocation> {
+  const merchantId = await getTenantMerchantId(supabase, tenantId);
   const { data, error } = await supabase
     .from("locations")
     .select(
-      "id, merchant_id, tenant_id, name, business_name, neighborhood, address, city, state, zip, lat, lng, status, image_url, phone, email, created_at",
+      "id, tenant_id, name, business_name, neighborhood, address, city, state, zip, lat, lng, status, image_url, phone, email, hours, created_at",
     )
     .eq("tenant_id", tenantId)
     .eq("id", locationId)
@@ -261,7 +312,7 @@ export async function getTenantLocation(
     throw new ApiError(404, "Location not found");
   }
 
-  return sanitizeLocation(data as LocationRow);
+  return sanitizeLocation(data as LocationRow, merchantId);
 }
 
 export async function getLocationStats(
@@ -270,6 +321,7 @@ export async function getLocationStats(
   locationId: string,
 ): Promise<LocationStats> {
   await getTenantLocation(supabase, tenantId, locationId);
+  const merchantId = await getTenantMerchantId(supabase, tenantId);
 
   const { data: campaignLinks, error: linksError } = await supabase
     .from("campaign_locations")
@@ -298,12 +350,12 @@ export async function getLocationStats(
         .from("campaigns")
         .select("id, reward_per_visit")
         .in("id", campaignIds)
-        .eq("merchant_id", tenantId),
+        .eq("merchant_id", merchantId),
       supabase
         .from("qr_codes")
-        .select("campaign_id, scan_count, verified_count")
+        .select("campaign_id, scan_count, verified_customers")
         .in("campaign_id", campaignIds)
-        .eq("merchant_id", tenantId),
+        .eq("merchant_id", merchantId),
     ]);
 
   if (campaignsError) {
@@ -328,7 +380,7 @@ export async function getLocationStats(
 
   for (const qrCode of qrRows) {
     const scanCount = qrCode.scan_count ?? 0;
-    const verifiedCount = qrCode.verified_count ?? 0;
+    const verifiedCount = qrCode.verified_customers ?? 0;
     totalScans += scanCount;
     verified += verifiedCount;
     revenue += verifiedCount * (rewardMap.get(qrCode.campaign_id) ?? 0);

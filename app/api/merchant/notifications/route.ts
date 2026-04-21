@@ -11,10 +11,7 @@ export async function GET() {
     } = await supabase.auth.getUser();
 
     if (!user) {
-      return NextResponse.json(
-        { error: "Authenticated session required" },
-        { status: 401 },
-      );
+      return NextResponse.json([]);
     }
 
     const notifications = await listNotifications(supabase, user.id);

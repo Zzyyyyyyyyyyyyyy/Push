@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { supabaseService } from "@/lib/supabase/service";
 import { requireTenantId } from "@/lib/supabase/tenant";
 
 type SearchRow = {
@@ -61,10 +61,7 @@ function getErrorResponse(error: unknown) {
   );
 }
 
-async function getMerchantId(
-  supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>,
-  tenantId: string,
-) {
+async function getMerchantId(supabase: ReturnType<typeof supabaseService>, tenantId: string) {
   const { data, error } = await supabase
     .from("merchants")
     .select("id")
@@ -113,7 +110,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json([]);
     }
 
-    const supabase = await createServerSupabaseClient();
+    const supabase = supabaseService();
     const tenantId = await requireTenantId();
     const merchantId = await getMerchantId(supabase, tenantId);
     const isPhoneLastFour = /^\d{4}$/.test(query);

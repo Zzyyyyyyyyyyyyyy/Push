@@ -1,8 +1,9 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { createClient } from '@/lib/supabase';
 import './merchant-shell.css';
 
 interface MerchantShellProps {
@@ -201,6 +202,39 @@ function NavItem({ href, icon, label, badge }: NavItemProps) {
 }
 
 export function MerchantShell({ children }: MerchantShellProps) {
+  const router = useRouter();
+  const [supabase] = useState(() => createClient());
+  const [userEmail, setUserEmail] = useState('');
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    void supabase.auth.getUser().then(({ data }) => {
+      if (isMounted) {
+        setUserEmail(data.user?.email ?? '');
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_, session) => {
+      setUserEmail(session?.user?.email ?? '');
+    });
+
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
+  }, [supabase]);
+
+  async function handleSignOut() {
+    setIsSigningOut(true);
+    await supabase.auth.signOut();
+    router.push('/auth/login');
+    router.refresh();
+  }
+
   return (
     <div className="ms-shell">
       <header className="ms-top-nav">
@@ -210,12 +244,13 @@ export function MerchantShell({ children }: MerchantShellProps) {
         </div>
         <div className="ms-top-nav-title">PUSH MERCHANT CONSOLE</div>
         <div className="ms-top-nav-right">
+          {userEmail ? <div className="ms-user-email">{userEmail}</div> : null}
           <div className="ms-avatar" aria-hidden="true" />
-          <button type="button" className="ms-signout-btn">
+          <button type="button" className="ms-signout-btn" disabled={isSigningOut} onClick={handleSignOut}>
             <span className="ms-signout-btn-icon">
               <IconSignOut />
             </span>
-            <span>Sign out</span>
+            <span>{isSigningOut ? 'Signing out' : 'Sign out'}</span>
           </button>
         </div>
       </header>

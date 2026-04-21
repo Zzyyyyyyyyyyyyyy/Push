@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { buildShortCode, getMerchantQrCodeDetail } from "@/lib/attribution/queries";
-import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { supabaseService } from "@/lib/supabase/service";
 
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = supabaseService();
     const { id } = await params;
     const detail = await getMerchantQrCodeDetail(supabase, id);
 
@@ -16,7 +16,7 @@ export async function GET(
       return NextResponse.json({ error: "QR code not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ data: detail });
+    return NextResponse.json(detail.qr);
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Failed to load QR code." },
@@ -31,7 +31,7 @@ export async function PATCH(
 ) {
   try {
     const { id } = await params;
-    const supabase = await createServerSupabaseClient();
+    const supabase = supabaseService();
     const body = (await request.json()) as {
       disabled?: boolean;
       regenerate?: boolean;
@@ -60,7 +60,7 @@ export async function PATCH(
       return NextResponse.json({ error: "QR code not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ data: detail });
+    return NextResponse.json(detail.qr);
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Failed to update QR code." },
@@ -75,13 +75,13 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
-    const supabase = await createServerSupabaseClient();
+    const supabase = supabaseService();
     const { error } = await supabase.from("qr_codes").delete().eq("id", id);
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ deleted: true });
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Failed to delete QR code." },

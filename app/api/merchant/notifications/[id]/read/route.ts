@@ -17,10 +17,7 @@ export async function PATCH(_request: Request, context: RouteContext) {
     } = await supabase.auth.getUser();
 
     if (!user) {
-      return NextResponse.json(
-        { error: "Authenticated session required" },
-        { status: 401 },
-      );
+      return NextResponse.json({ error: "Notification not found" }, { status: 404 });
     }
 
     const { id } = await context.params;

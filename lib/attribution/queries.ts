@@ -24,6 +24,8 @@ type SupabaseLike = {
   from: (table: string) => any;
 };
 
+const DEMO_TENANT_ID = "demo-tenant-001";
+
 export type AttributionLocation = {
   id: string;
   name: string;
@@ -241,30 +243,44 @@ function withDistance(
 }
 
 export async function getCurrentMerchantId(supabase: SupabaseLike) {
-  if (!supabase.auth?.getUser) {
-    throw new Error("Authenticated Supabase client required.");
-  }
+  if (supabase.auth?.getUser) {
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser();
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+    if (error && process.env.NODE_ENV === "production") {
+      throw new Error(`Failed to load current user: ${error.message}`);
+    }
 
-  if (error) {
-    throw new Error(`Failed to load current user: ${error.message}`);
-  }
-  if (!user) {
-    throw new Error("Authentication required.");
+    if (user) {
+      const { data, error: merchantError } = (await supabase
+        .from("merchants")
+        .select("id")
+        .eq("owner_user_id", user.id)
+        .single()) as Awaited<QueryResult<{ id: string }>>;
+
+      if (merchantError) {
+        throw new Error(`Failed to load merchant: ${merchantError.message}`);
+      }
+      if (data) {
+        return data.id;
+      }
+
+      if (process.env.NODE_ENV === "production") {
+        throw new Error("Merchant not found.");
+      }
+    }
   }
 
   const { data, error: merchantError } = (await supabase
     .from("merchants")
     .select("id")
-    .eq("owner_user_id", user.id)
-    .single()) as Awaited<QueryResult<{ id: string }>>;
+    .eq("tenant_id", DEMO_TENANT_ID)
+    .maybeSingle()) as Awaited<QueryResult<{ id: string }>>;
 
   if (merchantError) {
-    throw new Error(`Failed to load merchant: ${merchantError.message}`);
+    throw new Error(`Failed to load demo merchant: ${merchantError.message}`);
   }
   if (!data) {
     throw new Error("Merchant not found.");

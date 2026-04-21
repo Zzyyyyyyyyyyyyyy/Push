@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAttributionSummary } from "@/lib/api/analytics";
-import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { supabaseService } from "@/lib/supabase/service";
 import { requireTenantId } from "@/lib/supabase/tenant";
 
 function parseDate(value: string | null): Date | undefined {
@@ -11,7 +11,7 @@ function parseDate(value: string | null): Date | undefined {
 
 export async function GET(request: NextRequest) {
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = supabaseService();
     const tenantId = await requireTenantId();
     const searchParams = new URL(request.url).searchParams;
 

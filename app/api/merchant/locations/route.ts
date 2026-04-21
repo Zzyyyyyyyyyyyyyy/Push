@@ -9,27 +9,6 @@ import {
 import { createServerSupabaseClient } from "@/lib/supabase-server";
 import { requireTenantId } from "@/lib/supabase/tenant";
 
-async function getMerchantId(
-  supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>,
-  tenantId: string,
-) {
-  const { data, error } = await supabase
-    .from("merchants")
-    .select("id")
-    .eq("tenant_id", tenantId)
-    .maybeSingle();
-
-  if (error) {
-    throw new ApiError(500, error.message);
-  }
-
-  if (!data?.id) {
-    throw new ApiError(404, "Merchant not found");
-  }
-
-  return data.id as string;
-}
-
 function asOptionalTrimmedString(value: unknown) {
   return typeof value === "string" && value.trim().length > 0
     ? value.trim()
@@ -70,13 +49,11 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const supabase = await createServerSupabaseClient();
     const tenantId = await requireTenantId();
-    const merchantId = await getMerchantId(supabase, tenantId);
     const payload = parseLocationPayload(body);
 
     const { data, error } = await supabase
       .from("locations")
       .insert({
-        merchant_id: merchantId,
         tenant_id: tenantId,
         name: payload.name,
         business_name:

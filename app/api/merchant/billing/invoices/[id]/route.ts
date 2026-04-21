@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getInvoiceDetail } from "@/lib/api/billing";
-import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { supabaseService } from "@/lib/supabase/service";
 import { requireTenantId } from "@/lib/supabase/tenant";
 
 type RouteContext = {
@@ -12,18 +12,7 @@ type RouteContext = {
 
 export async function GET(_request: Request, context: RouteContext) {
   try {
-    const supabase = await createServerSupabaseClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json(
-        { error: "Authenticated session required" },
-        { status: 401 },
-      );
-    }
-
+    const supabase = supabaseService();
     const tenantId = await requireTenantId();
     const { id } = await context.params;
     const invoice = await getInvoiceDetail(supabase, tenantId, id);

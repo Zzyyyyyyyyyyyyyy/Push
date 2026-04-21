@@ -5,7 +5,7 @@ import {
   isMerchantSettingsSection,
   updateMerchantSettingsSection,
 } from "@/lib/api/settings";
-import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { supabaseService } from "@/lib/supabase/service";
 import { requireTenantId } from "@/lib/supabase/tenant";
 
 type SettingsPatchBody = {
@@ -15,18 +15,7 @@ type SettingsPatchBody = {
 
 export async function GET() {
   try {
-    const supabase = await createServerSupabaseClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json(
-        { error: "Authenticated session required" },
-        { status: 401 },
-      );
-    }
-
+    const supabase = supabaseService();
     const tenantId = await requireTenantId();
     const settings = await getOrCreateMerchantSettings(supabase, tenantId);
     return NextResponse.json(settings);
@@ -42,18 +31,7 @@ export async function GET() {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const supabase = await createServerSupabaseClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json(
-        { error: "Authenticated session required" },
-        { status: 401 },
-      );
-    }
-
+    const supabase = supabaseService();
     const body = (await request.json()) as SettingsPatchBody;
 
     if (typeof body.section !== "string" || !isMerchantSettingsSection(body.section)) {

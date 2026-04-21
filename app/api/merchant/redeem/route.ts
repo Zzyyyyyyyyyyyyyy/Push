@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { supabaseService } from "@/lib/supabase/service";
 import { requireTenantId } from "@/lib/supabase/tenant";
 
 class ApiError extends Error {
@@ -86,13 +87,14 @@ function mapRpcStatus(error: string | null | undefined) {
 
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = supabaseService();
     const tenantId = await requireTenantId();
     const merchantId = await getMerchantId(supabase, tenantId);
+    const authClient = await createServerSupabaseClient();
     const payload = parsePayload(await request.json());
     const {
       data: { user },
-    } = await supabase.auth.getUser();
+    } = await authClient.auth.getUser();
 
     const { data, error } = await supabase.rpc("merchant_redeem_claim", {
       p_claim_id: payload.claim_id,

@@ -6,7 +6,7 @@ import {
   getTopCreators,
   getTopLocations,
 } from "@/lib/api/analytics";
-import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { supabaseService } from "@/lib/supabase/service";
 import { requireTenantId } from "@/lib/supabase/tenant";
 
 const PERIOD_MAP: Record<string, number> = {
@@ -17,7 +17,7 @@ const PERIOD_MAP: Record<string, number> = {
 
 export async function GET(request: NextRequest) {
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = supabaseService();
     const tenantId = await requireTenantId();
     const period = new URL(request.url).searchParams.get("period") ?? "30d";
     const periodDays = PERIOD_MAP[period] ?? 30;

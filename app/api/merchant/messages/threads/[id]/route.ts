@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getThreadWithMessages } from "@/lib/api/messages";
-import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { supabaseService } from "@/lib/supabase/service";
 import { requireTenantId } from "@/lib/supabase/tenant";
 
-async function getMerchantId(supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>) {
+async function getMerchantId(supabase: ReturnType<typeof supabaseService>) {
   const tenantId = await requireTenantId();
   const { data: merchant, error } = await supabase
     .from("merchants")
@@ -23,7 +23,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = supabaseService();
     const merchantId = await getMerchantId(supabase);
     const { id } = await params;
 
