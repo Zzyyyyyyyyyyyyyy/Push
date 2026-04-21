@@ -77,9 +77,19 @@ customer_users      — 统一客人身份（cookie 升级版）
 §4 描述的 "QR 扫码 → OCR 收据" 流程在 Wave 2 backend 已实现并提交（`lib/attribution/verify/*` + `ai_verifications` 表 + `/api/attribution/verify`）。v2 调整后这部分**全部砍掉**，相关代码在 `feat(api): v2 attribution rework` 那次 commit 删除。归因数据源改为 `click_events`，不再依赖 OCR 决策。
 
 ### 实施进度
-- 🟡 v2 migrations + API routes + frontend — 下一轮 codex
-- ⏳ Credit 兑换 reward 系统 — 占位，等产品方向
-- ⏳ Supabase Auth（商家侧登录）— 独立工作
+- ✅ **v2 migrations**（020 + 021）已落盘
+- ✅ **API routes**：`POST /api/attribution/click`、`POST /api/attribution/claim`、`POST /api/merchant/redeem`、`GET /api/merchant/redeem/search`
+- ✅ **RPC `merchant_redeem_claim`**：原子事务锁 + 时窗/库存检查 + 写 visit + redemption + credit ledger + 更新 offer 计数
+- ✅ **Frontend**：
+  - `/scan/[shortCode]` v2 landing 重写（creator 卡 / 门店距离 / offer + 限量+倒计时 / 可选手机 / CTA → 兑换码卡）
+  - `/merchant/redeem` 店员搜兑换页（按手机后四位或 6 位 claim_code 搜 + tap 兑换）
+  - MerchantShell nav 加 Redeem 项（OPERATIONS 域，在 QR Codes 和 Locations 之间）
+  - Campaign wizard step 5 加 valid_from / valid_until 字段
+- ✅ **v1 OCR 链路全删**：6 个 verify helpers + `/api/attribution/verify` route + `/scan/[shortCode]/verify` 页面
+- ✅ **Analytics 迁移**：`lib/api/analytics.ts` 改用 `click_events + visit_events + offer_redemptions`，AttributionSummary 形状保持不变
+- ✅ **api-client.ts** stitch：`attributionReal.{click,claim}`、`merchantReal.redeem.{search,execute}` 新 helpers
+- ⏳ Credit 兑换 reward 系统 — 表已建，兑换机制等产品方向
+- ⏳ Supabase Auth（商家侧登录）— 独立工作，**P0 阻塞**所有商家 API 实际落库
 
 ---
 
