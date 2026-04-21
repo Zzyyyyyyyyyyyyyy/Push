@@ -2,7 +2,6 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 
-import { haversineMeters } from "@/lib/attribution/verify/geo-match";
 import type { PosterType, QRCodeRecord } from "@/lib/attribution/mock-qr-codes-extended";
 
 type SupabaseLike = {
@@ -86,6 +85,26 @@ export function buildShortCode() {
 
 export function buildRedemptionCode() {
   return randomBytes(4).toString("hex").toUpperCase();
+}
+
+function haversineMeters(
+  startLat: number,
+  startLng: number,
+  endLat: number,
+  endLng: number,
+) {
+  const earthRadiusMeters = 6371000;
+  const toRadians = (value: number) => (value * Math.PI) / 180;
+  const deltaLat = toRadians(endLat - startLat);
+  const deltaLng = toRadians(endLng - startLng);
+  const a =
+    Math.sin(deltaLat / 2) * Math.sin(deltaLat / 2) +
+    Math.cos(toRadians(startLat)) *
+      Math.cos(toRadians(endLat)) *
+      Math.sin(deltaLng / 2) *
+      Math.sin(deltaLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return earthRadiusMeters * c;
 }
 
 function toQrCodeRecord(

@@ -33,6 +33,23 @@ async function getMerchantId(
   return data.id as string;
 }
 
+function getHeroOfferColumns(
+  heroOffer: CampaignWriteInput["hero_offer"],
+) {
+  const isNumeric =
+    heroOffer.type === "percent_off" || heroOffer.type === "fixed_amount";
+
+  return {
+    type: heroOffer.type,
+    value_numeric: isNumeric ? Number(heroOffer.value) : null,
+    value_text: isNumeric ? null : String(heroOffer.value),
+    max_redemptions_per_customer: heroOffer.max_redemptions_per_customer,
+    max_redemptions_total: heroOffer.max_redemptions_total,
+    valid_from: heroOffer.valid_from ?? null,
+    valid_until: heroOffer.valid_until ?? null,
+  };
+}
+
 function getErrorResponse(error: unknown) {
   if (error instanceof ApiError) {
     return NextResponse.json({ error: error.message }, { status: error.status });
@@ -116,8 +133,7 @@ export async function POST(request: NextRequest) {
 
     const { error: offerError } = await supabase.from("hero_offers").insert({
       campaign_id: campaignId,
-      type: payload.hero_offer.type,
-      value_json: payload.hero_offer.value,
+      ...getHeroOfferColumns(payload.hero_offer),
     });
 
     if (offerError) {

@@ -62,7 +62,12 @@ type CampaignLocationRow = {
 type HeroOfferRow = {
   campaign_id: string;
   type: HeroOfferType;
-  value_json: unknown;
+  value_numeric: number | string | null;
+  value_text: string | null;
+  max_redemptions_per_customer: number | null;
+  max_redemptions_total: number | null;
+  valid_from: string | null;
+  valid_until: string | null;
 };
 
 export class ApiError extends Error {
@@ -128,6 +133,37 @@ function asOptionalString(value: unknown): string | undefined {
   return value.trim();
 }
 
+function asOptionalPositiveInteger(value: unknown, field: string): number | null | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  if (value === null || value === "") {
+    return null;
+  }
+
+  const parsed = asNumber(value, field);
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    throw new ApiError(422, `${field} must be a positive integer`);
+  }
+
+  return parsed;
+}
+
+function asOptionalIsoTimestamp(value: unknown, field: string): string | undefined {
+  const parsed = asOptionalString(value);
+  if (parsed === undefined) {
+    return undefined;
+  }
+
+  const date = new Date(parsed);
+  if (Number.isNaN(date.getTime())) {
+    throw new ApiError(422, `${field} must be a valid ISO timestamp`);
+  }
+
+  return date.toISOString();
+}
+
 function asStringArray(value: unknown, field: string): string[] {
   if (!Array.isArray(value)) {
     throw new ApiError(422, `${field} must be an array`);
@@ -164,6 +200,21 @@ function parseHeroOffer(value: unknown, required: boolean): HeroOffer | undefine
 
   const type = value.type;
   const offerValue = value.value;
+  const maxRedemptionsPerCustomer =
+    asOptionalPositiveInteger(
+      value.max_redemptions_per_customer,
+      "hero_offer.max_redemptions_per_customer",
+    ) ?? 1;
+  const maxRedemptionsTotal = asOptionalPositiveInteger(
+    value.max_redemptions_total,
+    "hero_offer.max_redemptions_total",
+  );
+  const validFrom = asOptionalIsoTimestamp(value.valid_from, "hero_offer.valid_from");
+  const validUntil = asOptionalIsoTimestamp(value.valid_until, "hero_offer.valid_until");
+
+  if (validFrom && validUntil && validFrom > validUntil) {
+    throw new ApiError(422, "hero_offer.valid_until must be after hero_offer.valid_from");
+  }
 
   if (typeof type !== "string" || !VALID_HERO_OFFER_TYPES.has(type as HeroOfferType)) {
     throw new ApiError(422, "hero_offer.type is invalid");
@@ -177,8 +228,10 @@ function parseHeroOffer(value: unknown, required: boolean): HeroOffer | undefine
     return {
       type: type as HeroOfferType,
       value: parsed,
-      max_redemptions_per_customer: 1,
-      max_redemptions_total: null,
+      max_redemptions_per_customer: maxRedemptionsPerCustomer,
+      max_redemptions_total: maxRedemptionsTotal ?? null,
+      valid_from: validFrom,
+      valid_until: validUntil,
     };
   }
 
@@ -190,8 +243,10 @@ function parseHeroOffer(value: unknown, required: boolean): HeroOffer | undefine
     return {
       type: type as HeroOfferType,
       value: parsed,
-      max_redemptions_per_customer: 1,
-      max_redemptions_total: null,
+      max_redemptions_per_customer: maxRedemptionsPerCustomer,
+      max_redemptions_total: maxRedemptionsTotal ?? null,
+      valid_from: validFrom,
+      valid_until: validUntil,
     };
   }
 
@@ -199,8 +254,10 @@ function parseHeroOffer(value: unknown, required: boolean): HeroOffer | undefine
   return {
     type: type as HeroOfferType,
     value: parsed,
-    max_redemptions_per_customer: 1,
-    max_redemptions_total: null,
+    max_redemptions_per_customer: maxRedemptionsPerCustomer,
+    max_redemptions_total: maxRedemptionsTotal ?? null,
+    valid_from: validFrom,
+    valid_until: validUntil,
   };
 }
 
@@ -320,19 +377,12 @@ export async function assertTenantLocationIds(
   }
 }
 
-function mapOfferValue(value: unknown): number | string {
-  if (typeof value === "number" || typeof value === "string") {
-    return value;
+function mapOfferValue(row: HeroOfferRow): number | string {
+  if (row.type === "percent_off" || row.type === "fixed_amount") {
+    return toNumber(row.value_numeric);
   }
 
-  if (isObject(value) && "value" in value) {
-    const nested = value.value;
-    if (typeof nested === "number" || typeof nested === "string") {
-      return nested;
-    }
-  }
-
-  return "";
+  return row.value_text ?? "";
 }
 
 function normalizeCampaignStatus(status: string | null): CampaignStatus {
@@ -431,7 +481,9 @@ export async function getTenantCampaigns(
         .in("campaign_id", campaignIds),
       supabase
         .from("hero_offers")
-        .select("campaign_id, type, value_json")
+        .select(
+          "campaign_id, type, value_numeric, value_text, max_redemptions_per_customer, max_redemptions_total, valid_from, valid_until",
+        )
         .in("campaign_id", campaignIds),
     ]);
 
@@ -454,9 +506,11 @@ export async function getTenantCampaigns(
   for (const row of (offerRows ?? []) as HeroOfferRow[]) {
     const offer = {
       type: row.type,
-      value: mapOfferValue(row.value_json),
-      max_redemptions_per_customer: 1,
-      max_redemptions_total: null,
+      value: mapOfferValue(row),
+      max_redemptions_per_customer: row.max_redemptions_per_customer ?? 1,
+      max_redemptions_total: row.max_redemptions_total,
+      valid_from: row.valid_from ?? undefined,
+      valid_until: row.valid_until ?? undefined,
     } satisfies HeroOffer;
     offerMap.set(row.campaign_id, offer);
   }

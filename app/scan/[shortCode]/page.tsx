@@ -1,740 +1,462 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
-import { useParams, useRouter } from "next/navigation";
-import Link from "next/link";
-import {
-  getQRCode,
-  isQRExpired,
-  heroSlotsRemaining,
-  type MockQRCode,
-} from "@/lib/attribution/public-qr";
-import {
-  getOrCreateCustomerSessionId,
-  hasScannedThisSession,
-  saveScanSession,
-} from "@/lib/attribution/scan-session";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useParams } from "next/navigation";
 
-/* ── Helpers ───────────────────────────────────────────────── */
-
-function formatExpiry(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-function getCategoryIcon(category: string): string {
-  const map: Record<string, string> = {
-    Coffee: "☕",
-    Food: "🍽",
-    Beauty: "✨",
-    Retail: "🛍",
-    Fitness: "💪",
-    Lifestyle: "🌿",
+type ClickPayload = {
+  click_id: string;
+  creator: {
+    id: string;
+    handle: string;
+    name: string;
+    avatar_url: string | null;
+  } | null;
+  campaign: {
+    id: string;
+    title: string;
+    description: string | null;
   };
-  return map[category] ?? "📍";
+  hero_offer: {
+    type: string;
+    value_numeric: number | null;
+    value_text: string | null;
+    max_redemptions_total: number | null;
+    valid_until: string | null;
+  } | null;
+  merchant: {
+    id: string;
+    name: string;
+  };
+  locations: Array<{
+    id: string;
+    name: string;
+    address: string;
+    lat: number | null;
+    lng: number | null;
+  }>;
+  customer_cookie_id: string;
+};
+
+type ClaimPayload = {
+  claim_id: string;
+  claim_code: string;
+  phone_last_4: string | null;
+  expires_at: string | null;
+  merchant_name: string;
+  locations: Array<{
+    id: string;
+    name: string;
+    address: string;
+    lat: number | null;
+    lng: number | null;
+  }>;
+  hero_offer: {
+    type: string;
+    value_numeric: number | null;
+    value_text: string | null;
+    valid_until: string | null;
+  };
+};
+
+const COLORS = {
+  ink: "#111111",
+  paper: "#f6f1e8",
+  sand: "#d8c1a0",
+  rust: "#a4492a",
+  gold: "#d3a43b",
+  moss: "#59634b",
+};
+
+function formatOffer(offer: ClickPayload["hero_offer"] | ClaimPayload["hero_offer"]) {
+  if (!offer) {
+    return "Offer unavailable";
+  }
+
+  if (offer.type === "percent_off" && typeof offer.value_numeric === "number") {
+    return `${offer.value_numeric}% OFF`;
+  }
+  if (offer.type === "fixed_amount" && typeof offer.value_numeric === "number") {
+    return `$${(offer.value_numeric / 100).toFixed(2)} OFF`;
+  }
+
+  return offer.value_text ?? offer.type.replace(/_/g, " ").toUpperCase();
 }
 
-/* ── Component ─────────────────────────────────────────────── */
+function formatClaimCode(raw: string) {
+  return raw.match(/.{1,2}/g)?.join("-") ?? raw;
+}
+
+function formatDateTime(value: string | null) {
+  if (!value) {
+    return "未设置";
+  }
+
+  const date = new Date(value);
+  const pad = (input: number) => `${input}`.padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function daysRemaining(validUntil: string | null) {
+  if (!validUntil) {
+    return null;
+  }
+
+  const diff = new Date(validUntil).getTime() - Date.now();
+  return Math.max(0, Math.ceil(diff / (24 * 60 * 60 * 1000)));
+}
+
+async function parseJson<T>(response: Response) {
+  const payload = (await response.json()) as T & { error?: string };
+  if (!response.ok) {
+    throw new Error(payload.error ?? "Request failed.");
+  }
+  return payload;
+}
 
 export default function ScanLandingPage() {
-  const params = useParams();
-  const router = useRouter();
-  const shortCode = params.shortCode as string;
+  const params = useParams<{ shortCode: string }>();
+  const shortCode = params.shortCode;
+  const firedRef = useRef(false);
 
-  const [qr, setQr] = useState<MockQRCode | null>(null);
-  const [status, setStatus] = useState<
-    "loading" | "found" | "not-found" | "expired"
-  >("loading");
-  const [scanRecorded, setScanRecorded] = useState(false);
-  const trackFired = useRef(false);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [claimStatus, setClaimStatus] = useState<"idle" | "submitting">("idle");
+  const [phone, setPhone] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [clickData, setClickData] = useState<ClickPayload | null>(null);
+  const [claimData, setClaimData] = useState<ClaimPayload | null>(null);
 
   useEffect(() => {
-    const code = getQRCode(shortCode);
-    if (!code) {
-      setStatus("not-found");
+    if (!shortCode || firedRef.current) {
       return;
     }
-    if (isQRExpired(code)) {
-      setStatus("expired");
-      setQr(code);
-      return;
-    }
-    setQr(code);
-    setStatus("found");
 
-    // Fire scan tracking once per session to avoid duplicate events on re-renders
-    if (!trackFired.current && !hasScannedThisSession(shortCode)) {
-      trackFired.current = true;
-      const customerSessionId = getOrCreateCustomerSessionId();
-      fetch("/api/attribution/scan", {
+    firedRef.current = true;
+
+    const recordClick = async () => {
+      try {
+        const response = await fetch("/api/attribution/click", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ short_code: shortCode }),
+        });
+
+        const payload = await parseJson<ClickPayload>(response);
+        setClickData(payload);
+        setStatus("ready");
+      } catch (clickError) {
+        setError(clickError instanceof Error ? clickError.message : "加载失败");
+        setStatus("error");
+      }
+    };
+
+    void recordClick();
+  }, [shortCode]);
+
+  const remainingDays = useMemo(
+    () => daysRemaining(clickData?.hero_offer?.valid_until ?? null),
+    [clickData?.hero_offer?.valid_until],
+  );
+
+  const handleClaim = async () => {
+    if (!clickData || claimStatus === "submitting") {
+      return;
+    }
+
+    setClaimStatus("submitting");
+    setError(null);
+
+    try {
+      const response = await fetch("/api/attribution/claim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           short_code: shortCode,
-          device_fingerprint: customerSessionId,
-          session_id: customerSessionId,
-          user_agent: navigator.userAgent,
+          click_id: clickData.click_id,
+          phone: phone.trim() || undefined,
         }),
-      })
-        .then(async (response) => {
-          if (!response.ok) {
-            throw new Error("Failed to record scan");
-          }
+      });
 
-          const payload = (await response.json()) as {
-            scan_id?: string;
-            recorded_at?: string;
-          };
-
-          saveScanSession(shortCode, {
-            scanId: payload.scan_id ?? null,
-            scannedAt: payload.recorded_at ?? new Date().toISOString(),
-            customerSessionId,
-          });
-          setScanRecorded(true);
-        })
-        .catch(() => {
-          saveScanSession(shortCode, {
-            scanId: null,
-            scannedAt: new Date().toISOString(),
-            customerSessionId,
-          });
-          setScanRecorded(true);
-        });
-    } else {
-      setScanRecorded(true);
+      const payload = await parseJson<ClaimPayload>(response);
+      setClaimData(payload);
+    } catch (claimError) {
+      setError(claimError instanceof Error ? claimError.message : "领取失败");
+    } finally {
+      setClaimStatus("idle");
     }
-  }, [shortCode]);
+  };
 
-  /* ── Loading ── */
   if (status === "loading") {
     return (
-      <div style={styles.centered}>
-        <p style={styles.loadingText}>Verifying QR code…</p>
-      </div>
+      <main style={pageStyle}>
+        <section style={shellStyle}>
+          <div style={{ ...panelStyle, minHeight: 180, background: COLORS.sand }} />
+          <div style={{ ...panelStyle, minHeight: 220 }} />
+          <div style={{ ...panelStyle, minHeight: 180 }} />
+        </section>
+      </main>
     );
   }
 
-  /* ── Not found ── */
-  if (status === "not-found") {
+  if (status === "error" || !clickData) {
     return (
-      <div style={styles.centered}>
-        <div style={styles.errorCard}>
-          <p style={styles.errorEyebrow}>INVALID CODE</p>
-          <h1 style={styles.errorTitle}>QR code not found</h1>
-          <p style={styles.errorBody}>
-            This QR code doesn&apos;t match any active campaign. Please ask your
-            creator for the correct link.
-          </p>
-        </div>
-      </div>
+      <main style={pageStyle}>
+        <section style={shellStyle}>
+          <div style={panelStyle}>
+            <p style={eyebrowStyle}>SCAN ERROR</p>
+            <h1 style={headingStyle}>二维码暂时不可用</h1>
+            <p style={bodyStyle}>{error ?? "请稍后再试。"}</p>
+          </div>
+        </section>
+      </main>
     );
   }
-
-  /* ── Expired ── */
-  if (status === "expired" && qr) {
-    return (
-      <div style={styles.centered}>
-        <div style={styles.errorCard}>
-          <p style={styles.errorEyebrow}>CAMPAIGN ENDED</p>
-          <h1 style={styles.errorTitle}>{qr.campaignTitle}</h1>
-          <p style={styles.errorBody}>
-            This campaign ended on {formatExpiry(qr.expiresAt)}. Check{" "}
-            <strong>{qr.businessName}</strong> for current offers.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!qr) return null;
-
-  const heroLeft = heroSlotsRemaining(qr);
-  const heroExhausted = heroLeft === 0;
 
   return (
-    <div style={styles.page}>
-      {/* ── Top bar ── */}
-      <header style={styles.topBar}>
-        <span style={styles.topBarLogo}>PUSH</span>
-        <span style={styles.topBarTag}>Community Attribution</span>
-      </header>
-
-      {/* ── Activated banner ── */}
-      {scanRecorded && (
-        <div style={styles.activatedBanner}>
-          <span style={styles.activatedDot} />
-          <span style={styles.activatedText}>
-            Activated — referred by <strong>@{qr.creatorHandle}</strong>
-          </span>
+    <main style={pageStyle}>
+      <section style={shellStyle}>
+        <div style={{ ...panelStyle, background: COLORS.gold }}>
+          <p style={eyebrowStyle}>PUSH V2 ATTRIBUTION</p>
+          <h1 style={{ ...headingStyle, fontSize: "clamp(2.5rem, 9vw, 4.5rem)" }}>
+            {formatOffer(clickData.hero_offer)}
+          </h1>
+          <p style={bodyStyle}>{clickData.campaign.title}</p>
+          {clickData.campaign.description ? (
+            <p style={{ ...bodyStyle, opacity: 0.8 }}>{clickData.campaign.description}</p>
+          ) : null}
         </div>
-      )}
 
-      {/* ── Hero section ── */}
-      <section style={styles.hero}>
-        <div style={styles.heroInner}>
-          <p style={styles.heroEyebrow}>
-            {getCategoryIcon(qr.category)}&nbsp;{qr.category.toUpperCase()}
-          </p>
-          <h1 style={styles.heroTitle}>{qr.campaignTitle}</h1>
-          <p style={styles.heroSub}>{qr.businessName}</p>
-          <p style={styles.heroAddress}>{qr.businessAddress}</p>
-        </div>
-      </section>
-
-      {/* ── Offer cards ── */}
-      <section style={styles.offerSection}>
-        <div style={styles.offerGrid}>
-          {/* Tier 1 Hero Offer */}
-          <div
-            style={{
-              ...styles.offerCard,
-              ...(heroExhausted
-                ? styles.offerCardDimmed
-                : styles.offerCardHero),
-            }}
-          >
-            <p style={styles.offerEyebrow}>
-              {heroExhausted
-                ? "HERO OFFER — CLAIMED"
-                : `HERO OFFER — ${heroLeft} LEFT`}
-            </p>
-            <p style={styles.offerText}>{qr.offerTier1}</p>
-            {heroExhausted && (
-              <p style={styles.offerNote}>
-                All hero slots have been claimed. See standard offer below.
-              </p>
-            )}
-          </div>
-
-          {/* Tier 2 Sustained Offer */}
-          <div style={{ ...styles.offerCard, ...styles.offerCardSustained }}>
-            <p style={styles.offerEyebrow}>STANDARD OFFER — ALWAYS AVAILABLE</p>
-            <p style={styles.offerText}>{qr.offerTier2}</p>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Campaign description ── */}
-      <section style={styles.descSection}>
-        <p style={styles.descLabel}>ABOUT THIS CAMPAIGN</p>
-        <p style={styles.descText}>{qr.description}</p>
-      </section>
-
-      {/* ── Creator credit ── */}
-      <section style={styles.creatorSection}>
-        <div style={styles.creatorCard}>
-          <div style={styles.creatorAvatar}>
-            {qr.creatorName.charAt(0).toUpperCase()}
-          </div>
-          <div style={styles.creatorInfo}>
-            <p style={styles.creatorLabel}>BROUGHT TO YOU BY</p>
-            <p style={styles.creatorName}>{qr.creatorName}</p>
-            <p style={styles.creatorHandle}>@{qr.creatorHandle}</p>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Map preview ── */}
-      <section style={styles.mapSection}>
-        <p style={styles.mapLabel}>LOCATIONS</p>
-        <div style={styles.locationList}>
-          {qr.locations.map((location) => (
-            <div key={location.id} style={styles.locationRow}>
+        {clickData.creator ? (
+          <div style={panelStyle}>
+            <p style={eyebrowStyle}>CREATOR</p>
+            <div style={rowStyle}>
+              {clickData.creator.avatar_url ? (
+                <img
+                  alt={clickData.creator.name}
+                  src={clickData.creator.avatar_url}
+                  style={avatarImageStyle}
+                />
+              ) : (
+                <div style={avatarFallbackStyle}>{clickData.creator.name.slice(0, 1)}</div>
+              )}
               <div>
-                <p style={styles.locationName}>{location.name}</p>
-                <p style={styles.locationAddress}>{location.address}</p>
+                <p style={labelStyle}>由 @{clickData.creator.handle} 推荐</p>
+                <p style={headingStyle}>{clickData.creator.name}</p>
               </div>
-              <p style={styles.locationDistance}>{location.distance}</p>
             </div>
-          ))}
+          </div>
+        ) : null}
+
+        <div style={panelStyle}>
+          <p style={eyebrowStyle}>MERCHANT</p>
+          <h2 style={headingStyle}>{clickData.merchant.name}</h2>
+          <p style={labelStyle}>门店信息 / STORE INFO</p>
+          <div style={listStyle}>
+            {clickData.locations.map((location) => (
+              <div key={location.id} style={listItemStyle}>
+                <strong style={{ display: "block", marginBottom: 6 }}>{location.name}</strong>
+                <span>{location.address}</span>
+              </div>
+            ))}
+          </div>
         </div>
-        <p style={styles.mapAddress}>{qr.businessAddress}</p>
-      </section>
 
-      {/* ── CTA: verify visit ── */}
-      <section style={styles.ctaSection}>
-        <p style={styles.ctaLabel}>VISITED?</p>
-        <h2 style={styles.ctaTitle}>Claim your offer</h2>
-        <p style={styles.ctaBody}>
-          Show this page to the team at {qr.businessName} to receive your offer.
-          Then upload your proof below to confirm your visit — valid for 24
-          hours.
-        </p>
-        <button
-          style={styles.ctaButton}
-          onClick={() => router.push(`/scan/${shortCode}/verify`)}
-          onMouseEnter={(e) => {
-            (e.currentTarget as HTMLButtonElement).style.boxShadow =
-              "6px 6px 0 var(--dark)";
-            (e.currentTarget as HTMLButtonElement).style.transform =
-              "translate(-2px, -2px)";
-          }}
-          onMouseLeave={(e) => {
-            (e.currentTarget as HTMLButtonElement).style.boxShadow =
-              "3px 3px 0 var(--accent)";
-            (e.currentTarget as HTMLButtonElement).style.transform = "none";
-          }}
-        >
-          CONFIRM MY VISIT →
-        </button>
-        <p style={styles.ctaFine}>
-          Offer valid until {formatExpiry(qr.expiresAt)}
-        </p>
-      </section>
+        <div style={panelStyle}>
+          <p style={eyebrowStyle}>HERO OFFER</p>
+          <div style={offerGridStyle}>
+            <div>
+              <p style={labelStyle}>TYPE</p>
+              <p style={valueStyle}>{formatOffer(clickData.hero_offer)}</p>
+            </div>
+            <div>
+              <p style={labelStyle}>LIMIT</p>
+              <p style={valueStyle}>
+                限量 {clickData.hero_offer?.max_redemptions_total ?? "不限"} 份
+              </p>
+            </div>
+            <div>
+              <p style={labelStyle}>VALIDITY</p>
+              <p style={valueStyle}>
+                {remainingDays === null ? "长期有效" : `剩余 ${remainingDays} 天`}
+              </p>
+            </div>
+          </div>
+        </div>
 
-      {/* ── Footer ── */}
-      <footer style={styles.footer}>
-        <p style={styles.footerText}>
-          Powered by{" "}
-          <Link href="/" style={styles.footerLink}>
-            Push
-          </Link>{" "}
-          — community attribution platform
-        </p>
-      </footer>
-    </div>
+        {!claimData ? (
+          <div style={panelStyle}>
+            <label htmlFor="phone" style={labelStyle}>
+              留手机号关联你的积分（可跳过）
+            </label>
+            <input
+              id="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              placeholder="例如 9175550123"
+              style={inputStyle}
+            />
+            <button
+              type="button"
+              onClick={handleClaim}
+              disabled={claimStatus === "submitting"}
+              style={{
+                ...buttonStyle,
+                opacity: claimStatus === "submitting" ? 0.6 : 1,
+                cursor: claimStatus === "submitting" ? "wait" : "pointer",
+              }}
+            >
+              领取优惠 / CLAIM OFFER
+            </button>
+            {error ? <p style={{ ...bodyStyle, color: COLORS.rust }}>{error}</p> : null}
+          </div>
+        ) : (
+          <div style={{ ...panelStyle, background: COLORS.moss, color: COLORS.paper }}>
+            <p style={{ ...eyebrowStyle, color: COLORS.paper }}>CLAIMED</p>
+            <p style={labelStyle}>你的兑换码：</p>
+            <p style={codeStyle}>{formatClaimCode(claimData.claim_code)}</p>
+            <p style={bodyStyle}>
+              {claimData.phone_last_4
+                ? `到店告诉店员你的手机后四位 ****${claimData.phone_last_4}`
+                : "到店报这个码"}
+            </p>
+            <p style={bodyStyle}>有效期至 {formatDateTime(claimData.expires_at)}</p>
+          </div>
+        )}
+      </section>
+    </main>
   );
 }
 
-/* ── Styles ────────────────────────────────────────────────── */
-// All inline to keep scan pages self-contained and fast-loading
-// border-radius: 0 everywhere per Design.md
+const pageStyle: CSSProperties = {
+  minHeight: "100vh",
+  background: COLORS.paper,
+  color: COLORS.ink,
+};
 
-const styles = {
-  page: {
-    minHeight: "100vh",
-    background: "var(--surface)",
-    fontFamily: "var(--font-body)",
-    color: "var(--dark)",
-  } as React.CSSProperties,
+const shellStyle: CSSProperties = {
+  width: "min(100%, 760px)",
+  margin: "0 auto",
+  padding: "24px 18px 40px",
+  display: "grid",
+  gap: 16,
+};
 
-  centered: {
-    minHeight: "100vh",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    background: "var(--surface)",
-    padding: "24px",
-  } as React.CSSProperties,
+const panelStyle: CSSProperties = {
+  border: `2px solid ${COLORS.ink}`,
+  borderRadius: 0,
+  padding: 20,
+  background: "#fffdf9",
+};
 
-  loadingText: {
-    fontFamily: "var(--font-body)",
-    fontSize: "var(--text-small)",
-    color: "var(--text-muted)",
-    letterSpacing: "0.04em",
-    textTransform: "uppercase" as const,
-  } as React.CSSProperties,
+const rowStyle: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  gap: 16,
+};
 
-  errorCard: {
-    background: "var(--surface-elevated)",
-    border: "1px solid var(--line)",
-    padding: "40px 32px",
-    maxWidth: "480px",
-    width: "100%",
-  } as React.CSSProperties,
+const eyebrowStyle: CSSProperties = {
+  margin: "0 0 12px",
+  fontSize: 12,
+  letterSpacing: "0.18em",
+  textTransform: "uppercase",
+  fontWeight: 700,
+};
 
-  errorEyebrow: {
-    fontFamily: "var(--font-body)",
-    fontSize: "11px",
-    fontWeight: 700,
-    letterSpacing: "0.08em",
-    color: "var(--primary)",
-    marginBottom: "12px",
-  } as React.CSSProperties,
+const headingStyle: CSSProperties = {
+  margin: 0,
+  fontFamily: '"Darky", "Arial Black", sans-serif',
+  lineHeight: 1,
+  textTransform: "uppercase",
+};
 
-  errorTitle: {
-    fontFamily: "var(--font-display)",
-    fontSize: "var(--text-h3)",
-    fontWeight: 700,
-    color: "var(--dark)",
-    marginBottom: "12px",
-  } as React.CSSProperties,
+const bodyStyle: CSSProperties = {
+  margin: "10px 0 0",
+  fontSize: 16,
+  lineHeight: 1.45,
+};
 
-  errorBody: {
-    fontFamily: "var(--font-body)",
-    fontSize: "var(--text-small)",
-    color: "var(--graphite)",
-    lineHeight: 1.6,
-  } as React.CSSProperties,
+const labelStyle: CSSProperties = {
+  margin: 0,
+  fontSize: 12,
+  fontWeight: 700,
+  letterSpacing: "0.14em",
+  textTransform: "uppercase",
+};
 
-  /* Top bar */
-  topBar: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: "16px 24px",
-    borderBottom: "1px solid var(--line)",
-    background: "var(--surface-elevated)",
-  } as React.CSSProperties,
+const valueStyle: CSSProperties = {
+  margin: "8px 0 0",
+  fontSize: 18,
+  fontWeight: 700,
+};
 
-  topBarLogo: {
-    fontFamily: "var(--font-display)",
-    fontSize: "20px",
-    fontWeight: 900,
-    color: "var(--dark)",
-    letterSpacing: "-0.04em",
-  } as React.CSSProperties,
+const avatarFallbackStyle: CSSProperties = {
+  width: 72,
+  height: 72,
+  borderRadius: 0,
+  border: `2px solid ${COLORS.ink}`,
+  display: "grid",
+  placeItems: "center",
+  fontFamily: '"Darky", "Arial Black", sans-serif',
+  fontSize: 28,
+  textTransform: "uppercase",
+  background: COLORS.sand,
+};
 
-  topBarTag: {
-    fontFamily: "var(--font-body)",
-    fontSize: "11px",
-    fontWeight: 700,
-    letterSpacing: "0.06em",
-    color: "var(--text-muted)",
-    textTransform: "uppercase" as const,
-  } as React.CSSProperties,
+const avatarImageStyle: CSSProperties = {
+  width: 72,
+  height: 72,
+  objectFit: "cover",
+  borderRadius: 0,
+  border: `2px solid ${COLORS.ink}`,
+};
 
-  /* Activated banner */
-  activatedBanner: {
-    display: "flex",
-    alignItems: "center",
-    gap: "8px",
-    padding: "12px 24px",
-    background: "rgba(193, 18, 31, 0.06)",
-    borderBottom: "1px solid rgba(193, 18, 31, 0.2)",
-  } as React.CSSProperties,
+const listStyle: CSSProperties = {
+  display: "grid",
+  gap: 12,
+  marginTop: 16,
+};
 
-  activatedDot: {
-    width: "8px",
-    height: "8px",
-    borderRadius: "50%",
-    background: "var(--primary)",
-    flexShrink: 0,
-  } as React.CSSProperties,
+const listItemStyle: CSSProperties = {
+  borderTop: `1px solid ${COLORS.ink}`,
+  paddingTop: 12,
+  fontSize: 15,
+  lineHeight: 1.45,
+};
 
-  activatedText: {
-    fontFamily: "var(--font-body)",
-    fontSize: "var(--text-small)",
-    color: "var(--dark)",
-  } as React.CSSProperties,
+const offerGridStyle: CSSProperties = {
+  display: "grid",
+  gap: 16,
+};
 
-  /* Hero */
-  hero: {
-    background: "var(--dark)",
-    padding: "48px 24px 40px",
-  } as React.CSSProperties,
+const inputStyle: CSSProperties = {
+  width: "100%",
+  marginTop: 12,
+  padding: "14px 16px",
+  borderRadius: 0,
+  border: `2px solid ${COLORS.ink}`,
+  background: "#fff",
+  fontSize: 18,
+};
 
-  heroInner: {
-    maxWidth: "640px",
-    margin: "0 auto",
-  } as React.CSSProperties,
+const buttonStyle: CSSProperties = {
+  width: "100%",
+  marginTop: 16,
+  padding: "18px 16px",
+  borderRadius: 0,
+  border: `2px solid ${COLORS.ink}`,
+  background: COLORS.rust,
+  color: COLORS.paper,
+  fontFamily: '"Darky", "Arial Black", sans-serif',
+  fontSize: 20,
+  textTransform: "uppercase",
+};
 
-  heroEyebrow: {
-    fontFamily: "var(--font-body)",
-    fontSize: "11px",
-    fontWeight: 700,
-    letterSpacing: "0.08em",
-    color: "var(--champagne)",
-    marginBottom: "12px",
-  } as React.CSSProperties,
-
-  heroTitle: {
-    fontFamily: "var(--font-display)",
-    fontSize: "clamp(28px, 6vw, 48px)",
-    fontWeight: 800,
-    color: "#ffffff",
-    letterSpacing: "-0.04em",
-    lineHeight: 1.05,
-    marginBottom: "12px",
-  } as React.CSSProperties,
-
-  heroSub: {
-    fontFamily: "var(--font-body)",
-    fontSize: "var(--text-body)",
-    fontWeight: 600,
-    color: "var(--tertiary)",
-    marginBottom: "4px",
-  } as React.CSSProperties,
-
-  heroAddress: {
-    fontFamily: "var(--font-body)",
-    fontSize: "var(--text-small)",
-    color: "rgba(255,255,255,0.55)",
-  } as React.CSSProperties,
-
-  /* Offer section */
-  offerSection: {
-    padding: "32px 24px",
-    maxWidth: "640px",
-    margin: "0 auto",
-    width: "100%",
-  } as React.CSSProperties,
-
-  offerGrid: {
-    display: "grid",
-    gap: "12px",
-  } as React.CSSProperties,
-
-  offerCard: {
-    padding: "20px 24px",
-    border: "1px solid",
-  } as React.CSSProperties,
-
-  offerCardHero: {
-    background: "var(--primary)",
-    borderColor: "var(--primary)",
-    color: "#ffffff",
-  } as React.CSSProperties,
-
-  offerCardDimmed: {
-    background: "var(--surface-elevated)",
-    borderColor: "var(--line)",
-    opacity: 0.6,
-  } as React.CSSProperties,
-
-  offerCardSustained: {
-    background: "var(--surface-elevated)",
-    borderColor: "var(--line)",
-  } as React.CSSProperties,
-
-  offerEyebrow: {
-    fontFamily: "var(--font-body)",
-    fontSize: "10px",
-    fontWeight: 700,
-    letterSpacing: "0.08em",
-    marginBottom: "6px",
-    opacity: 0.75,
-  } as React.CSSProperties,
-
-  offerText: {
-    fontFamily: "var(--font-body)",
-    fontSize: "var(--text-body)",
-    fontWeight: 600,
-    lineHeight: 1.4,
-  } as React.CSSProperties,
-
-  offerNote: {
-    fontFamily: "var(--font-body)",
-    fontSize: "var(--text-caption)",
-    marginTop: "6px",
-    opacity: 0.7,
-  } as React.CSSProperties,
-
-  /* Description */
-  descSection: {
-    padding: "0 24px 32px",
-    maxWidth: "640px",
-    margin: "0 auto",
-    width: "100%",
-  } as React.CSSProperties,
-
-  descLabel: {
-    fontFamily: "var(--font-body)",
-    fontSize: "11px",
-    fontWeight: 700,
-    letterSpacing: "0.08em",
-    color: "var(--text-muted)",
-    marginBottom: "8px",
-  } as React.CSSProperties,
-
-  descText: {
-    fontFamily: "var(--font-body)",
-    fontSize: "var(--text-small)",
-    color: "var(--graphite)",
-    lineHeight: 1.7,
-  } as React.CSSProperties,
-
-  /* Creator credit */
-  creatorSection: {
-    padding: "0 24px 32px",
-    maxWidth: "640px",
-    margin: "0 auto",
-    width: "100%",
-  } as React.CSSProperties,
-
-  creatorCard: {
-    display: "flex",
-    alignItems: "center",
-    gap: "16px",
-    padding: "16px 20px",
-    background: "var(--surface-elevated)",
-    border: "1px solid var(--line)",
-  } as React.CSSProperties,
-
-  creatorAvatar: {
-    width: "48px",
-    height: "48px",
-    background: "var(--dark)",
-    color: "#ffffff",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontFamily: "var(--font-display)",
-    fontSize: "20px",
-    fontWeight: 800,
-    flexShrink: 0,
-    // Map pins are 50% per Design.md, but this is an avatar — using square per rules
-    borderRadius: "0",
-  } as React.CSSProperties,
-
-  creatorInfo: {
-    flex: 1,
-    minWidth: 0,
-  } as React.CSSProperties,
-
-  creatorLabel: {
-    fontFamily: "var(--font-body)",
-    fontSize: "10px",
-    fontWeight: 700,
-    letterSpacing: "0.08em",
-    color: "var(--text-muted)",
-    marginBottom: "2px",
-  } as React.CSSProperties,
-
-  creatorName: {
-    fontFamily: "var(--font-body)",
-    fontSize: "var(--text-small)",
-    fontWeight: 600,
-    color: "var(--dark)",
-  } as React.CSSProperties,
-
-  creatorHandle: {
-    fontFamily: "var(--font-body)",
-    fontSize: "var(--text-caption)",
-    color: "var(--tertiary)",
-  } as React.CSSProperties,
-
-  /* Locations */
-  mapSection: {
-    padding: "0 24px 32px",
-    maxWidth: "640px",
-    margin: "0 auto",
-    width: "100%",
-  } as React.CSSProperties,
-
-  mapLabel: {
-    fontFamily: "var(--font-body)",
-    fontSize: "11px",
-    fontWeight: 700,
-    letterSpacing: "0.08em",
-    color: "var(--text-muted)",
-    marginBottom: "8px",
-  } as React.CSSProperties,
-
-  locationList: {
-    display: "grid",
-    gap: "12px",
-  } as React.CSSProperties,
-
-  locationRow: {
-    display: "flex",
-    justifyContent: "space-between",
-    gap: "16px",
-    padding: "14px 16px",
-    border: "1px solid var(--line)",
-    background: "var(--surface-elevated)",
-  } as React.CSSProperties,
-
-  locationName: {
-    fontFamily: "var(--font-body)",
-    fontSize: "var(--text-small)",
-    fontWeight: 700,
-    color: "var(--dark)",
-    marginBottom: "4px",
-  } as React.CSSProperties,
-
-  locationAddress: {
-    fontFamily: "var(--font-body)",
-    fontSize: "var(--text-caption)",
-    color: "var(--graphite)",
-    lineHeight: 1.5,
-  } as React.CSSProperties,
-
-  locationDistance: {
-    fontFamily: "var(--font-body)",
-    fontSize: "var(--text-caption)",
-    fontWeight: 700,
-    color: "var(--tertiary)",
-    whiteSpace: "nowrap" as const,
-  } as React.CSSProperties,
-
-  mapAddress: {
-    fontFamily: "var(--font-body)",
-    fontSize: "var(--text-caption)",
-    color: "var(--graphite)",
-    marginTop: "6px",
-  } as React.CSSProperties,
-
-  /* CTA */
-  ctaSection: {
-    padding: "32px 24px 40px",
-    maxWidth: "640px",
-    margin: "0 auto",
-    width: "100%",
-    borderTop: "1px solid var(--line)",
-    textAlign: "center" as const,
-  } as React.CSSProperties,
-
-  ctaLabel: {
-    fontFamily: "var(--font-body)",
-    fontSize: "11px",
-    fontWeight: 700,
-    letterSpacing: "0.08em",
-    color: "var(--text-muted)",
-    marginBottom: "8px",
-  } as React.CSSProperties,
-
-  ctaTitle: {
-    fontFamily: "var(--font-display)",
-    fontSize: "var(--text-h3)",
-    fontWeight: 700,
-    color: "var(--dark)",
-    letterSpacing: "-0.03em",
-    marginBottom: "12px",
-  } as React.CSSProperties,
-
-  ctaBody: {
-    fontFamily: "var(--font-body)",
-    fontSize: "var(--text-small)",
-    color: "var(--graphite)",
-    lineHeight: 1.6,
-    marginBottom: "24px",
-  } as React.CSSProperties,
-
-  ctaButton: {
-    display: "inline-block",
-    padding: "16px 32px",
-    background: "var(--primary)",
-    color: "#ffffff",
-    fontFamily: "var(--font-body)",
-    fontSize: "var(--text-small)",
-    fontWeight: 700,
-    letterSpacing: "0.06em",
-    border: "none",
-    borderRadius: "0",
-    cursor: "pointer",
-    boxShadow: "3px 3px 0 var(--accent)",
-    transition: "box-shadow 150ms ease, transform 150ms ease",
-    marginBottom: "12px",
-  } as React.CSSProperties,
-
-  ctaFine: {
-    fontFamily: "var(--font-body)",
-    fontSize: "var(--text-caption)",
-    color: "var(--text-muted)",
-  } as React.CSSProperties,
-
-  /* Footer */
-  footer: {
-    padding: "24px",
-    borderTop: "1px solid var(--line)",
-    textAlign: "center" as const,
-    background: "var(--surface-elevated)",
-  } as React.CSSProperties,
-
-  footerText: {
-    fontFamily: "var(--font-body)",
-    fontSize: "var(--text-caption)",
-    color: "var(--text-muted)",
-  } as React.CSSProperties,
-
-  footerLink: {
-    color: "var(--dark)",
-    fontWeight: 600,
-    textDecoration: "none",
-  } as React.CSSProperties,
-} as const;
+const codeStyle: CSSProperties = {
+  margin: "12px 0",
+  fontFamily: '"CS Genio Mono", "SFMono-Regular", ui-monospace, monospace',
+  fontSize: "clamp(2rem, 10vw, 3.5rem)",
+  letterSpacing: "0.12em",
+  textTransform: "uppercase",
+};

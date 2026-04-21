@@ -10,4 +10,6 @@ export interface HeroOffer {
   max_redemptions_per_customer: number;
   max_redemptions_total: number | null;
   description?: string;
+  valid_from?: string;
+  valid_until?: string;
 }

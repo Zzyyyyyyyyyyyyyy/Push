@@ -43,6 +43,8 @@ type FormErrorKey =
   | "hero_offer_type"
   | "hero_offer_value"
   | "hero_offer_description"
+  | "hero_offer_valid_from"
+  | "hero_offer_valid_until"
   | "hero_offer_max_redemptions_per_customer"
   | "hero_offer_max_redemptions_total";
 
@@ -120,28 +122,58 @@ const HERO_OFFER_TYPES: Array<{
   },
 ];
 
-const EMPTY: FormData = {
-  name: "",
-  category: "",
-  description: "",
-  budget: "",
-  tier: "",
-  commissionSplit: "70",
-  contentType: "",
-  platform: "",
-  dueDate: "",
-  applicable_location_ids: [],
-  hero_offer: {
-    type: undefined,
-    value: "",
-    max_redemptions_per_customer: 1,
-    max_redemptions_total: null,
-    description: "",
-  },
-};
-
 function todayISO(): string {
   return new Date().toISOString().split("T")[0];
+}
+
+function toDateTimeLocalValue(date: Date): string {
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return localDate.toISOString().slice(0, 16);
+}
+
+function addDaysToDateTimeLocal(value: string, days: number): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  date.setDate(date.getDate() + days);
+  return toDateTimeLocalValue(date);
+}
+
+function toIsoFromDateTimeLocal(value?: string): string | undefined {
+  if (!value) {
+    return undefined;
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return undefined;
+  }
+  return date.toISOString();
+}
+
+function createEmptyForm(): FormData {
+  const campaignStart = toDateTimeLocalValue(new Date());
+  return {
+    name: "",
+    category: "",
+    description: "",
+    budget: "",
+    tier: "",
+    commissionSplit: "70",
+    contentType: "",
+    platform: "",
+    dueDate: "",
+    applicable_location_ids: [],
+    hero_offer: {
+      type: undefined,
+      value: "",
+      max_redemptions_per_customer: 1,
+      max_redemptions_total: null,
+      description: "",
+      valid_from: campaignStart,
+      valid_until: addDaysToDateTimeLocal(campaignStart, 2),
+    },
+  };
 }
 
 function capitalize(value: string) {
@@ -248,7 +280,7 @@ function StepIndicator({ current }: { current: Step }) {
 export default function CampaignNewPage() {
   const router = useRouter();
   const [step, setStep] = useState<Step>(1);
-  const [form, setForm] = useState<FormData>(EMPTY);
+  const [form, setForm] = useState<FormData>(() => createEmptyForm());
   const [errors, setErrors] = useState<FormErrors>({});
   const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -401,6 +433,26 @@ export default function CampaignNewPage() {
         nextErrors.hero_offer_description = "Description is required.";
       }
 
+      if (!form.hero_offer.valid_until) {
+        nextErrors.hero_offer_valid_until = "Valid until is required.";
+      } else {
+        const validUntil = new Date(form.hero_offer.valid_until);
+        const validFrom = form.hero_offer.valid_from
+          ? new Date(form.hero_offer.valid_from)
+          : null;
+
+        if (Number.isNaN(validUntil.getTime())) {
+          nextErrors.hero_offer_valid_until = "Enter a valid end time.";
+        } else if (
+          validFrom &&
+          !Number.isNaN(validFrom.getTime()) &&
+          validUntil < validFrom
+        ) {
+          nextErrors.hero_offer_valid_until =
+            "Valid until must be after valid from.";
+        }
+      }
+
       if (
         typeof perCustomer !== "number" ||
         Number.isNaN(perCustomer) ||
@@ -517,6 +569,8 @@ export default function CampaignNewPage() {
       max_redemptions_per_customer: perCustomer,
       max_redemptions_total: form.hero_offer.max_redemptions_total ?? null,
       description,
+      valid_from: toIsoFromDateTimeLocal(form.hero_offer.valid_from),
+      valid_until: toIsoFromDateTimeLocal(form.hero_offer.valid_until),
     };
   }
 
@@ -1226,6 +1280,59 @@ export default function CampaignNewPage() {
 
               <div className="cn-limit-grid">
                 <div className="cn-field">
+                  <label htmlFor="cw-hero-valid-from">Valid From</label>
+                  <input
+                    id="cw-hero-valid-from"
+                    type="datetime-local"
+                    className={
+                      errors.hero_offer_valid_from ? "cn-input--error" : undefined
+                    }
+                    value={form.hero_offer.valid_from ?? ""}
+                    onChange={(event) =>
+                      setHeroOffer(
+                        { valid_from: event.target.value || undefined },
+                        ["hero_offer_valid_from", "hero_offer_valid_until"],
+                      )
+                    }
+                  />
+                  {errors.hero_offer_valid_from && (
+                    <span className="cn-error-msg" role="alert">
+                      {errors.hero_offer_valid_from}
+                    </span>
+                  )}
+                </div>
+
+                <div className="cn-field">
+                  <label htmlFor="cw-hero-valid-until">Valid Until</label>
+                  <input
+                    id="cw-hero-valid-until"
+                    type="datetime-local"
+                    required
+                    className={
+                      errors.hero_offer_valid_until ? "cn-input--error" : undefined
+                    }
+                    value={form.hero_offer.valid_until ?? ""}
+                    onChange={(event) =>
+                      setHeroOffer(
+                        { valid_until: event.target.value },
+                        ["hero_offer_valid_until"],
+                      )
+                    }
+                  />
+                  {errors.hero_offer_valid_until ? (
+                    <span className="cn-error-msg" role="alert">
+                      {errors.hero_offer_valid_until}
+                    </span>
+                  ) : (
+                    <span className="cn-field-hint">
+                      优惠多久内有效（到店必须在这个时间内兑换）
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="cn-limit-grid">
+                <div className="cn-field">
                   <label htmlFor="cw-hero-per-customer">
                     Per Customer Limit
                   </label>
@@ -1414,6 +1521,12 @@ export default function CampaignNewPage() {
                       </span>
                       <span className="cn-summary-value">
                         {form.hero_offer.description?.trim() || "—"}
+                      </span>
+                      <span className="cn-summary-value">
+                        Valid from: {form.hero_offer.valid_from || "—"}
+                      </span>
+                      <span className="cn-summary-value">
+                        Valid until: {form.hero_offer.valid_until || "—"}
                       </span>
                       <span className="cn-summary-value">
                         Per customer:{" "}

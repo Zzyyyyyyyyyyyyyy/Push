@@ -76,7 +76,7 @@ function mapRecord(record: QRCodeRecord): MockQRCode {
     category: "Lifestyle",
     description: record.sub_message,
     offerTier1: record.hero_message,
-    offerTier2: "Scan in-store to unlock the standard offer tied to this campaign.",
+    offerTier2: "Claim the offer on the landing page and redeem it in store.",
     expiresAt: new Date(
       Date.parse(record.created_at) + 30 * 24 * 60 * 60 * 1000,
     ).toISOString(),

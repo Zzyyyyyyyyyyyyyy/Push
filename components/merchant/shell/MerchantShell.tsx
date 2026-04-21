@@ -68,6 +68,16 @@ function IconQRCodes() {
   );
 }
 
+function IconRedeem() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M2.5 5.5h11v5h-11v-5Z" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M5.5 5.5V4a1.5 1.5 0 0 1 3 0v1.5" stroke="currentColor" strokeWidth="1.5" />
+      <path d="m6.5 8 1 1 2-2" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
 function IconLocations() {
   return (
     <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -155,6 +165,7 @@ const sections: NavSection[] = [
     label: 'OPERATIONS',
     items: [
       { label: 'QR Codes', href: '/merchant/qr-codes', icon: <IconQRCodes /> },
+      { label: 'Redeem', href: '/merchant/redeem', icon: <IconRedeem /> },
       { label: 'Locations', href: '/merchant/locations', icon: <IconLocations /> },
       { label: 'Messages', href: '/merchant/messages', icon: <IconMessages />, badge: 4 },
     ],

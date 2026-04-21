@@ -1079,34 +1079,60 @@ const merchantReal = {
         method: "PATCH",
       }),
   },
+  redeem: {
+    search: (q: string) =>
+      apiFetch<
+        Array<{
+          claim_id: string;
+          claim_code: string;
+          creator: { handle: string; name: string };
+          hero_offer: { type: string; value_numeric: number | null; value_text: string | null };
+          campaign: { title: string };
+          claimed_at: string;
+          status: string;
+          phone_last_4: string | null;
+        }>
+      >(`/merchant/redeem/search?q=${encodeURIComponent(q)}`),
+    execute: (claim_id: string, location_id?: string) =>
+      apiFetch<{
+        ok: boolean;
+        visit_id?: string;
+        redemption_id?: string;
+        offer_remaining?: number;
+        error?: string;
+      }>(`/merchant/redeem`, {
+        method: "POST",
+        body: JSON.stringify({ claim_id, location_id }),
+      }),
+  },
 };
 
 // ── Attribution endpoints ─────────────────────────────────────────────────────
 
-const attributionMock = {
-  scan(qrId: string): ApiResult<ScanEvent> {
-    const event: ScanEvent = {
-      id: `scan-${Date.now()}`,
-      qr_id: qrId,
-      scanned_at: new Date().toISOString(),
-      verified: false,
-    };
-    const existing = mockStore.read<ScanEvent[]>(`scans-${qrId}`, []);
-    mockStore.write(`scans-${qrId}`, [...existing, event]);
-    return mockOk(event);
-  },
+// v2 attribution: click = landing hit (record attribution), claim = opt-in
+// offer reservation. v1 scan/verify/OCR pipeline is removed. Pages call
+// /api/attribution/click and /api/attribution/claim directly via fetch;
+// these helpers exist for completeness and for code not on /scan/[shortCode].
 
-  verify(qrId: string, evidence: string): ApiResult<ScanEvent> {
-    const existing = mockStore.read<ScanEvent[]>(`scans-${qrId}`, []);
-    const last = existing[existing.length - 1];
-    if (!last) return { ok: false, error: "No scan found for this QR code" };
-    const updated: ScanEvent = {
-      ...last,
-      verified: true,
-      evidence_url: evidence,
+const attributionMock = {
+  click(shortCode: string): ApiResult<{ click_id: string }> {
+    const event = {
+      click_id: `click-${Date.now()}`,
+      short_code: shortCode,
     };
-    mockStore.write(`scans-${qrId}`, [...existing.slice(0, -1), updated]);
-    return mockOk(updated);
+    const existing = mockStore.read<typeof event[]>(`clicks-${shortCode}`, []);
+    mockStore.write(`clicks-${shortCode}`, [...existing, event]);
+    return mockOk({ click_id: event.click_id });
+  },
+  claim(
+    _shortCode: string,
+    _clickId: string,
+    _phone?: string,
+  ): ApiResult<{ claim_id: string; claim_code: string }> {
+    return mockOk({
+      claim_id: `claim-${Date.now()}`,
+      claim_code: Math.random().toString(36).slice(2, 8).toUpperCase(),
+    });
   },
   getSummary(
     params: Parameters<typeof buildAttributionSummary>[0] = {},
@@ -1116,15 +1142,15 @@ const attributionMock = {
 };
 
 const attributionReal = {
-  scan: (shortCodeOrId: string) =>
-    apiFetch<ScanEvent>(`/attribution/scan`, {
+  click: (shortCode: string) =>
+    apiFetch<{ click_id: string }>(`/attribution/click`, {
       method: "POST",
-      body: JSON.stringify({ short_code: shortCodeOrId }),
+      body: JSON.stringify({ short_code: shortCode }),
     }),
-  verify: (qrId: string, evidence: string) =>
-    apiFetch<ScanEvent>(`/attribution/verify`, {
+  claim: (shortCode: string, clickId: string, phone?: string) =>
+    apiFetch<{ claim_id: string; claim_code: string }>(`/attribution/claim`, {
       method: "POST",
-      body: JSON.stringify({ qrId, evidence }),
+      body: JSON.stringify({ short_code: shortCode, click_id: clickId, phone }),
     }),
   async getSummary(
     params: {
