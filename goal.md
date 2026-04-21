@@ -6,6 +6,60 @@
 > 数据 AI 按本文档实现。
 >
 > ---
+
+## 🗓️ 进度追踪（2026-04-20）
+
+### ✅ 已完成
+
+**后端数据层（Wave 1 + Wave 2）** — 详见 [BACKEND.md](BACKEND.md)：
+- 22 个 Supabase migrations（`001-018` 基础 + 4 个 `019_*` 扩展）+ RLS + demo seed
+- 27 个 Next.js API routes，覆盖 §5 全部 10 组契约（campaigns / applicants / qr-codes / locations / attribution scan & verify / analytics / messages / billing / notifications / settings / payments）
+- 归因核心链：Claude Vision OCR、Jaccard+Levenshtein 名称匹配、Haversine 地理匹配、4 条 MVP fraud 规则、last-click 30d 窗口、OCR 缓存
+- 服务端 helpers：`lib/supabase/{service,tenant}.ts`、`lib/api/*.ts`（8 模块）、`lib/attribution/verify/*.ts`（6 模块）、`lib/pdf/poster.ts`
+- 前端接缝：`lib/data/api-client.ts` mock→real fetch 翻好，保留 `NEXT_PUBLIC_USE_MOCK=1` 本地回退
+
+**Wave 2 UI（2026-04-20 之前）** — 已融合进本分支：
+- Campaign 发布 5 步 wizard（新增"适用门店"+"优惠内容"2 步）
+- Campaign 详情 per-location 归因拆分显示
+- QR codes 页显示每个 QR 的 creator 归属 + 归因营收
+- Analytics 页 per-location / per-creator 视图
+- `/scan/[shortCode]/{page,verify/page}.tsx` 公开扫码 landing + 收据上传（740 + 995 行）
+
+**目录文档**：
+- [ARCHITECTURE.md](ARCHITECTURE.md) — 全目录结构 + 每文件职责
+- [BACKEND.md](BACKEND.md) — 后端接入手册
+- [.claude/plan.md](.claude/plan.md) — Wave 1/2 实施计划过程产物
+
+**移除**：
+- Disputes 整块（前后端均无后续计划）— `app/merchant/disputes/**`、`lib/disputes/**`、`components/disputes/**`、MerchantShell 导航项已删
+
+### 🟡 进行中（本轮开工）
+
+**前端对接后端**：5 个页面已接上 api-client（analytics / applicants / campaigns[id] / campaigns/new / messages），下列 4 个仍读 mock 文件，本轮 codex 批量换 import：
+- `/merchant/dashboard` — 换成 `getAttributionSummary()`
+- `/merchant/campaigns` 列表 — 换成 `api.merchant.getCampaigns()`
+- `/merchant/qr-codes` — 换成 `api.merchant.qrCodes.list()`
+- `/merchant/locations` 列表 + map + `[id]` — 换成 `api.merchant.getLocations()`
+
+**硬编码页面接数据**（本轮 codex）：
+- `/merchant/settings`（1188 行硬编码）— 接 `api.merchant.settings.*`
+- `/merchant/payments`（459 行硬编码）— 接 `api.merchant.payments()`
+
+**空 stub 页补建**（本轮 codex）：
+- `/merchant/billing` — 5 行 stub → invoice 列表 + topup UI + payment methods
+- `/merchant/notifications` — 5 行 stub → 通知列表 + mark-read
+
+### ⏳ 后续待办
+
+- **Supabase Auth 前端接入**（signup / login）— 所有写端点需要它；goal.md §"不做什么"第 7 条曾暂缓，现在要接
+- **Stripe 集成** — billing/topup 目前只写 metadata，`// TODO: integrate Stripe`
+- **邮件/短信通知发送** — `notifications` 表只写行，没 worker
+- **push_score / tier 重算 job** — schema 有列，逻辑缺；建议 Supabase Edge Function + pg_cron
+- **Fraud 规则扩展** — 当前 MVP 4 条；完整 10 条见 `网页背景资料/06_ATTRIBUTION_VERIFICATION.md` §7
+- **Creator 端**（合作者 B 负责，非本仓库）
+- **`requireTenantId()` 错误时返 500 → 401** — 小语义修复
+
+---
 >
 > ## ⚠️ 当前范围（2026-04 快照）
 >

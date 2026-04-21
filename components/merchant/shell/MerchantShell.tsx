@@ -77,14 +77,6 @@ function IconLocations() {
   );
 }
 
-function IconDisputes() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M8 2.5 2.5 5v3.7c0 2.6 1.8 4.8 5.5 4.8s5.5-2.2 5.5-4.8V5L8 2.5Z" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M8 5.8v3.1M8 11.2h.01" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
-  );
-}
 
 function IconMessages() {
   return (
@@ -164,7 +156,6 @@ const sections: NavSection[] = [
     items: [
       { label: 'QR Codes', href: '/merchant/qr-codes', icon: <IconQRCodes /> },
       { label: 'Locations', href: '/merchant/locations', icon: <IconLocations /> },
-      { label: 'Disputes', href: '/merchant/disputes', icon: <IconDisputes />, badge: 2 },
       { label: 'Messages', href: '/merchant/messages', icon: <IconMessages />, badge: 4 },
     ],
   },
