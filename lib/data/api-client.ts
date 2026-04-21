@@ -757,6 +757,12 @@ const merchantMock = {
   },
 };
 
+async function unwrap<T>(result: Promise<ApiResult<T>>): Promise<T> {
+  const r = await result;
+  if (!r.ok) throw new Error(r.error);
+  return r.data;
+}
+
 const merchantReal = {
   getCampaigns: () => apiFetch<Campaign[]>("/merchant/campaigns"),
   createCampaign: (data: CampaignCreatePayload) =>
@@ -765,10 +771,107 @@ const merchantReal = {
       body: JSON.stringify(data),
     }),
   payments: () => apiFetch<Payment[]>("/merchant/payments"),
-  getApplicants: merchantMock.getApplicants,
-  decideApplication: merchantMock.decideApplication,
-  batchDecide: merchantMock.batchDecide,
-  qrCodes: merchantMock.qrCodes,
+
+  async getApplicants(
+    filters: ApplicantFilters = {},
+  ): Promise<{ data: MockApplication[]; total: number }> {
+    const qs = new URLSearchParams();
+    if (filters.campaignId) qs.set("campaignId", filters.campaignId);
+    if (filters.status?.length) qs.set("status", filters.status.join(","));
+    if (filters.tiers?.length) qs.set("tiers", filters.tiers.join(","));
+    if (filters.sort) qs.set("sort", filters.sort);
+    if (filters.search) qs.set("search", filters.search);
+    if (typeof filters.page === "number") qs.set("page", String(filters.page));
+    if (typeof filters.limit === "number")
+      qs.set("limit", String(filters.limit));
+    const path = `/merchant/applicants${qs.toString() ? `?${qs}` : ""}`;
+    return unwrap(
+      apiFetch<{ data: MockApplication[]; total: number }>(path),
+    );
+  },
+
+  async decideApplication(
+    id: string,
+    decision: "accept" | "decline" | "shortlist",
+  ): Promise<MockApplication | null> {
+    try {
+      return await unwrap(
+        apiFetch<MockApplication>(`/merchant/applicants/${id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ decision }),
+        }),
+      );
+    } catch {
+      return null;
+    }
+  },
+
+  async batchDecide(
+    ids: string[],
+    decision: "accept" | "decline" | "shortlist",
+  ): Promise<MockApplication[]> {
+    return unwrap(
+      apiFetch<MockApplication[]>(`/merchant/applicants/batch-decision`, {
+        method: "POST",
+        body: JSON.stringify({ ids, decision }),
+      }),
+    );
+  },
+
+  qrCodes: {
+    async list(params: QRListParams = {}): Promise<QRCodeRecord[]> {
+      const qs = new URLSearchParams();
+      if (params.campaign_id) qs.set("campaignId", params.campaign_id);
+      if (params.poster_type) qs.set("posterType", params.poster_type);
+      if (params.status) qs.set("status", params.status);
+      const path = `/merchant/qr-codes${qs.toString() ? `?${qs}` : ""}`;
+      return unwrap(apiFetch<QRCodeRecord[]>(path));
+    },
+    async create(input: QRCreateInput): Promise<QRCodeRecord> {
+      return unwrap(
+        apiFetch<QRCodeRecord>(`/merchant/qr-codes`, {
+          method: "POST",
+          body: JSON.stringify(input),
+        }),
+      );
+    },
+    async get(id: string): Promise<QRCodeRecord | undefined> {
+      try {
+        return await unwrap(
+          apiFetch<QRCodeRecord>(`/merchant/qr-codes/${id}`),
+        );
+      } catch {
+        return undefined;
+      }
+    },
+    async update(
+      id: string,
+      input: QRUpdateInput,
+    ): Promise<QRCodeRecord | null> {
+      try {
+        return await unwrap(
+          apiFetch<QRCodeRecord>(`/merchant/qr-codes/${id}`, {
+            method: "PATCH",
+            body: JSON.stringify(input),
+          }),
+        );
+      } catch {
+        return null;
+      }
+    },
+    async delete(id: string): Promise<boolean> {
+      try {
+        await unwrap(
+          apiFetch<{ deleted: boolean }>(`/merchant/qr-codes/${id}`, {
+            method: "DELETE",
+          }),
+        );
+        return true;
+      } catch {
+        return false;
+      }
+    },
+  },
 };
 
 // ── Attribution endpoints ─────────────────────────────────────────────────────
@@ -806,13 +909,34 @@ const attributionMock = {
 };
 
 const attributionReal = {
-  scan: (qrId: string) =>
-    apiFetch<ScanEvent>(`/attribution/scan/${qrId}`, { method: "POST" }),
+  scan: (shortCodeOrId: string) =>
+    apiFetch<ScanEvent>(`/attribution/scan`, {
+      method: "POST",
+      body: JSON.stringify({ short_code: shortCodeOrId }),
+    }),
   verify: (qrId: string, evidence: string) =>
     apiFetch<ScanEvent>(`/attribution/verify`, {
       method: "POST",
       body: JSON.stringify({ qrId, evidence }),
     }),
+  async getSummary(
+    params: {
+      campaignId?: string;
+      creatorId?: string;
+      locationId?: string;
+      from?: string;
+      to?: string;
+    } = {},
+  ): Promise<AttributionSummary> {
+    const qs = new URLSearchParams();
+    if (params.campaignId) qs.set("campaignId", params.campaignId);
+    if (params.creatorId) qs.set("creatorId", params.creatorId);
+    if (params.locationId) qs.set("locationId", params.locationId);
+    if (params.from) qs.set("from", params.from);
+    if (params.to) qs.set("to", params.to);
+    const path = `/merchant/attribution/summary${qs.toString() ? `?${qs}` : ""}`;
+    return unwrap(apiFetch<AttributionSummary>(path));
+  },
 };
 
 export async function getAttributionSummary(params: {
@@ -822,17 +946,19 @@ export async function getAttributionSummary(params: {
   from?: string;
   to?: string;
 }): Promise<AttributionSummary> {
-  return attributionMock.getSummary(params);
+  if (USE_MOCK) return attributionMock.getSummary(params);
+  return attributionReal.getSummary(params);
 }
 
 export async function createCampaign(
   payload: CampaignCreatePayload,
 ): Promise<Campaign> {
-  const result = merchantMock.createCampaign(payload);
-  if (!result.ok) {
-    throw new Error(result.error);
+  if (USE_MOCK) {
+    const result = merchantMock.createCampaign(payload);
+    if (!result.ok) throw new Error(result.error);
+    return result.data;
   }
-  return result.data;
+  return unwrap(merchantReal.createCampaign(payload));
 }
 
 // ── Public API surface ────────────────────────────────────────────────────────
