@@ -7,6 +7,87 @@
 >
 > ---
 
+## 🎁 v3 产品增强：Mystery Drop 盲盒奖励（2026-04-21，设计中）
+
+在 v2 的四层归因基础上加一个**游戏化层**——creator 发布活动时可以指定"**第 N 个到店的人中大奖**"，客人到店兑换那一刻才揭晓。
+
+### 客人侧体验
+
+**Creator 视频文案样例**：
+> "前 50 杯 Free Latte！而且第 3、第 7、第 15 位到店的朋友可以额外拿一台 Breville 咖啡机 🎁 — 谁抢到看手速"
+
+**客人点链接 → landing**：
+- 正常展示 creator 推荐 + offer + 门店列表
+- **NOT 显示实时余量**，也 NOT 显示"你是第几位"——保持神秘
+- 客人领取 6 位兑换码或留手机号
+
+**到店核销**：
+- 客人报手机后四位 → 店员在 `/merchant/redeem` 或 `/redeem-terminal` 输入
+- 系统原子事务检查：`redeemed_count + 1 === bonus_position`？
+- 如果是 → **店员屏幕跳出"🎁 BONUS DROP: Free espresso machine"**，店员告诉客人
+- 如果不是 → 店员正常发 Free Latte，客人不知道自己错过了 bonus（不会失望）
+
+### 设计原理
+
+1. **真实稀缺 + 假装余量未知**：客人不知道还剩几个，不敢拖延 → 促进到店转化
+2. **失败无感**：没抢到 bonus 的人照样拿到标准 offer，不会失望走掉
+3. **社交裂变**：抢到 bonus 的客人大概率会晒社交，creator 关联流量二次发酵
+4. **归因完整性不变**：所有点击、到店、兑换仍然 100% 归因到 creator，bonus 只是客人视角的额外惊喜
+
+### 技术实现清单
+
+**新列 / 新表**：
+- `hero_offers.bonus_positions: int[]` — e.g. `{3, 7, 15}`（可选，null = 无 bonus）
+- `hero_offers.bonus_reward_text: text` — "Free espresso machine"
+- `hero_offers.bonus_reward_description: text` — 店员看的详细描述
+- 可选：`offer_bonus_drops` 独立表（若未来要 per-position 不同奖励）
+- 新 migration：`031_mystery_drop.sql`
+
+**RPC `merchant_redeem_claim` 扩展**：
+返回 JSON 加两字段：
+```json
+{
+  "is_bonus_position": true,
+  "bonus_reward_text": "Free espresso machine",
+  "position_number": 7
+}
+```
+逻辑：在事务里 `new_count = redeemed_count + 1`，查 `bonus_positions @> ARRAY[new_count]`，匹配则标记并记录到 `offer_redemptions.is_bonus_drop` 列。
+
+**Campaign wizard step 5（Hero Offer）扩展**：
+- 新 field："Bonus drops (optional)"
+- 输入形态：逗号分隔位置列表 + 奖励描述
+- 例："3, 7, 15 → Free espresso machine"
+
+**店员端 UI 变化**：
+- `/merchant/redeem` / `/redeem-terminal` 的成功闪屏：如果 `is_bonus_position`，背景换成金色 + 大字"BONUS DROP!" + 奖励图 / 文字
+- 店员看到必须当面告诉客人；该瞬间是 moment-of-truth
+
+**Creator 端**（合作者 B 范围，本仓库不做）：
+- Creator campaign 卡片显示 bonus 信息
+- Creator 分析页显示"截至今天，你带来的客人中 N 人中了 bonus"
+
+### 归因数据不变
+
+无论客人是否中 bonus，都写入：
+- `click_events` — 点击归因
+- `offer_claims` — 领取
+- `visit_events` — 到店
+- `offer_redemptions` — 兑换（多一列 `is_bonus_drop: boolean`）
+- `credit_ledger` — 客人积分（+5 / +10 / 可选 +50 if bonus）
+
+商家看到的 per-creator 归因依然完整。
+
+### 待办排期
+
+- ⏳ 031 migration（schema + RPC 扩展）
+- ⏳ Wizard step 5 UI 加字段
+- ⏳ `/scan/[shortCode]` 客人端 landing：**可选**是否要暗示"有神秘奖励"还是完全不提（产品决定）
+- ⏳ `/merchant/redeem` + `/redeem-terminal` 成功卡 bonus 特效
+- ⏳ 端到端测试：第 3/7/15 次 redeem 实际触发 bonus
+
+---
+
 ## 📌 v2 产品方向调整（2026-04-20）
 
 原 §4 归因系统用的是"客人扫 creator 的 QR → 拍收据上传 → Claude Vision OCR"流程。
@@ -106,6 +187,9 @@ customer_users      — 统一客人身份（cookie 升级版）
 
 **待办**：
 - ⏳ **Credit 兑换 reward 系统** — 表已建，兑换机制等产品方向（占位 D）
+- ⏳ **Mystery Drop 盲盒奖励**（顶部 v3 章节）— 设计完成，待 migration + wizard UI + redeem 成功卡特效
+- ⏳ **028 seed 扩展 defer**：Wave 6 codex agent 写了 948 行 `028_seed_demo_expansion.sql` 但有 `max(uuid)` PG bug 且硬编码真 UUID 触发 secret scanner → 已剔除，下次用 `SELECT auth.uid() WHERE email='demo@push.to'` 替代硬编码
+- ⏳ **Campaign wizard E2E 验证 defer**：Wave 6 agent 改完 routes 切 service-role 但未跑 "填表 → submit → DB 看三表" 的端到端验证（API 之前 Wave 4 已 HTTP 200 验证过）
 - ⏳ **Creator 端**（合作者 B 负责，非本仓库）
 - ⏳ **Stripe 真实支付**：billing 端点只存 metadata，TODO 注释在位
 - ⏳ **邮件/短信通知发送**：notifications 表有行但无 worker
