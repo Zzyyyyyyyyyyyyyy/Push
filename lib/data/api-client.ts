@@ -221,12 +221,40 @@ async function apiFetch<T>(
   options?: RequestInit,
 ): Promise<ApiResult<T>> {
   try {
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...((options?.headers as Record<string, string>) ?? {}),
+    };
+
+    // Server components call this helper too. Because we use an ABSOLUTE URL
+    // via apiBaseUrl(), Next won't auto-forward the incoming request's
+    // cookies — so any API route that calls requireTenantId()/auth.getUser()
+    // would see no session and 500 in prod. Pull cookies from next/headers
+    // and forward them explicitly. Dynamic import keeps this helper usable
+    // from client components (where next/headers must not be bundled).
+    if (typeof window === "undefined") {
+      try {
+        const { cookies } = await import("next/headers");
+        const store = await cookies();
+        const cookieHeader = store
+          .getAll()
+          .map((c) => `${c.name}=${c.value}`)
+          .join("; ");
+        if (cookieHeader && !headers.Cookie && !headers.cookie) {
+          headers.Cookie = cookieHeader;
+        }
+      } catch {
+        // Not inside a request scope (build-time, background worker, etc.).
+        // No cookies to forward — fall through to anonymous request.
+      }
+    }
+
     const res = await fetch(`${apiBaseUrl()}/api${path}`, {
       // Next 16 caches fetch() by default; opt out so server components
       // always see fresh data from our own API (which already hits DB).
       cache: "no-store",
-      headers: { "Content-Type": "application/json" },
       ...options,
+      headers,
     });
     const json = await res.json();
     if (!res.ok)

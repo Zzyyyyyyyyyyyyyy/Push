@@ -289,6 +289,7 @@ export async function POST(request: Request) {
 
     const linkedIdentity = await createOrResolveCustomerUser(supabase, cookieId, body.phone);
     const pushUserId = linkedIdentity.pushUserId ?? click.push_user_id ?? null;
+    const phoneHashValue = linkedIdentity.phoneHash;
 
     if (pushUserId) {
       const { error: clickLinkError } = await supabase
@@ -303,12 +304,26 @@ export async function POST(request: Request) {
       await ensureClickCredit(supabase, click.click_id, pushUserId, context.campaign.merchant_id);
     }
 
+    // Dedup check has to span all three identity layers, not just the cookie.
+    // A customer who clears cookies (or switches devices) but re-enters the
+    // same phone must not get a second active claim for the same hero offer.
+    // Build an OR filter that hits each available identity.
+    const dedupeClauses: string[] = [
+      `customer_cookie_id.eq.${cookieId}`,
+    ];
+    if (pushUserId) {
+      dedupeClauses.push(`push_user_id.eq.${pushUserId}`);
+    }
+    if (phoneHashValue) {
+      dedupeClauses.push(`phone_hash.eq.${phoneHashValue}`);
+    }
+
     const { data: existingClaim, error: existingClaimError } = await supabase
       .from("offer_claims")
       .select("claim_id, claim_code, claimed_at, status, customer_cookie_id, push_user_id, phone_hash")
-      .eq("customer_cookie_id", cookieId)
       .eq("hero_offer_id", heroOffer.id)
       .neq("status", "void")
+      .or(dedupeClauses.join(","))
       .maybeSingle<ClaimRow>();
 
     if (existingClaimError) {
