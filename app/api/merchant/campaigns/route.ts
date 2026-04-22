@@ -7,7 +7,7 @@ import {
   getTenantCampaignOrThrow,
   getTenantCampaigns,
   getHeroOfferColumns,
-  parseCampaignPayload,
+  parseCampaignCreatePayload,
   type CampaignWriteInput,
 } from "@/lib/api/campaigns";
 import { supabaseService } from "@/lib/supabase/service";
@@ -16,21 +16,15 @@ import { requireTenantId } from "@/lib/supabase/tenant";
 async function getMerchantId(
   supabase: ReturnType<typeof supabaseService>,
   tenantId: string,
-) {
+): Promise<string> {
   const { data, error } = await supabase
     .from("merchants")
     .select("id")
     .eq("tenant_id", tenantId)
     .maybeSingle();
 
-  if (error) {
-    throw new ApiError(500, error.message);
-  }
-
-  if (!data?.id) {
-    throw new ApiError(404, "Merchant not found");
-  }
-
+  if (error) throw new ApiError(500, error.message);
+  if (!data?.id) throw new ApiError(404, "Merchant not found");
   return data.id as string;
 }
 
@@ -62,7 +56,7 @@ export async function POST(request: NextRequest) {
     const supabase = supabaseService();
     const tenantId = await requireTenantId();
     const merchantId = await getMerchantId(supabase, tenantId);
-    const payload = parseCampaignPayload(
+    const payload = parseCampaignCreatePayload(
       (await request.json()) as CampaignCreatePayload,
     ) as CampaignWriteInput;
 
@@ -73,6 +67,36 @@ export async function POST(request: NextRequest) {
     );
 
     let campaignId: string | undefined;
+
+    async function rollbackCampaignGraph(failedCampaignId: string) {
+      const { error: offerDeleteError } = await supabase
+        .from("hero_offers")
+        .delete()
+        .eq("campaign_id", failedCampaignId);
+
+      if (offerDeleteError) {
+        throw new ApiError(500, offerDeleteError.message);
+      }
+
+      const { error: locationDeleteError } = await supabase
+        .from("campaign_locations")
+        .delete()
+        .eq("campaign_id", failedCampaignId);
+
+      if (locationDeleteError) {
+        throw new ApiError(500, locationDeleteError.message);
+      }
+
+      const { error: campaignDeleteError } = await supabase
+        .from("campaigns")
+        .delete()
+        .eq("tenant_id", tenantId)
+        .eq("id", failedCampaignId);
+
+      if (campaignDeleteError) {
+        throw new ApiError(500, campaignDeleteError.message);
+      }
+    }
 
     try {
       const { data: campaign, error: campaignError } = await supabase
@@ -90,7 +114,7 @@ export async function POST(request: NextRequest) {
           reward_per_visit: payload.reward_per_visit,
           max_creators: payload.max_creators,
           accepted_creators: 0,
-          status: payload.status,
+          status: payload.status ?? "draft",
           start_date: payload.start_date,
           end_date: payload.end_date,
           image_url: payload.image_url ?? null,
@@ -136,15 +160,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(createdCampaign);
     } catch (error) {
       if (campaignId) {
-        await Promise.allSettled([
-          supabase.from("hero_offers").delete().eq("campaign_id", campaignId),
-          supabase.from("campaign_locations").delete().eq("campaign_id", campaignId),
-          supabase
-            .from("campaigns")
-            .delete()
-            .eq("tenant_id", tenantId)
-            .eq("id", campaignId),
-        ]);
+        await rollbackCampaignGraph(campaignId);
       }
 
       throw error;

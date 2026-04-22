@@ -2,6 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { CampaignStatus, type Campaign } from "@/lib/data/types";
 import type { HeroOffer, HeroOfferType } from "@/lib/offers/types";
 
+export const DEMO_TENANT_ID = "demo-tenant-001";
+export const DEMO_MERCHANT_ID = "11111111-1111-1111-1111-111111111111";
+
 export type MerchantCampaign = Omit<Campaign, "hero_offer"> & {
   applicable_location_ids: string[];
   hero_offer: HeroOffer | null;
@@ -31,6 +34,18 @@ export type CampaignPatchInput = Partial<
   applicable_location_ids?: string[];
   hero_offer?: HeroOffer;
 };
+
+const DEFAULT_CREATE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+
+function defaultCampaignStartDate(): string {
+  return new Date().toISOString();
+}
+
+function defaultCampaignEndDate(startDate: string): string {
+  const start = new Date(startDate);
+  const fallback = Number.isNaN(start.getTime()) ? Date.now() : start.getTime();
+  return new Date(fallback + DEFAULT_CREATE_WINDOW_MS).toISOString();
+}
 
 export function getHeroOfferColumns(heroOffer: HeroOffer) {
   const isNumeric =
@@ -368,6 +383,42 @@ export function parseCampaignPayload(
   }
 
   return partial ? parsed : (parsed as CampaignWriteInput);
+}
+
+export function parseCampaignCreatePayload(input: unknown): CampaignWriteInput {
+  if (!isObject(input)) {
+    throw new ApiError(400, "Request body must be a JSON object");
+  }
+
+  const startDate =
+    typeof input.start_date === "string" && input.start_date.trim().length > 0
+      ? input.start_date
+      : defaultCampaignStartDate();
+  const endDate =
+    typeof input.end_date === "string" && input.end_date.trim().length > 0
+      ? input.end_date
+      : defaultCampaignEndDate(startDate);
+
+  return parseCampaignPayload(
+    {
+      title: input.title ?? "New Campaign",
+      description: input.description ?? "Campaign description pending",
+      location: input.location ?? "New York, NY",
+      lat: input.lat ?? 40.7128,
+      lng: input.lng ?? -74.006,
+      budget_total: input.budget_total ?? 0,
+      reward_per_visit: input.reward_per_visit ?? 0,
+      max_creators: input.max_creators ?? 10,
+      start_date: startDate,
+      end_date: endDate,
+      tags: input.tags ?? [],
+      image_url: input.image_url,
+      applicable_location_ids: input.applicable_location_ids,
+      hero_offer: input.hero_offer,
+      status: input.status ?? CampaignStatus.Draft,
+    },
+    { partial: false },
+  ) as CampaignWriteInput;
 }
 
 export async function assertTenantLocationIds(
