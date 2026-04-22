@@ -63,6 +63,7 @@ function ByDayChart({
 
 export default function AnalyticsPageClient({ summary }: AnalyticsPageClientProps) {
   const creatorRows = [...summary.by_creator].sort((left, right) => right.revenue - left.revenue);
+  const hasNoConversionData = summary.verified_customers === 0 && summary.scans === 0;
 
   return (
     <div className="an-page">
@@ -90,7 +91,16 @@ export default function AnalyticsPageClient({ summary }: AnalyticsPageClientProp
           <p className="an-eyebrow">TIME SERIES</p>
           <h2 id="roi-title">Attributed conversions</h2>
         </div>
-        <ByDayChart data={summary.by_day} />
+        {hasNoConversionData ? (
+          <div className="an-empty-wrap">
+            <EmptyState
+              title="NO CONVERSIONS YET"
+              description="Data appears here once creators drive verified visits."
+            />
+          </div>
+        ) : (
+          <ByDayChart data={summary.by_day} />
+        )}
       </section>
 
       <section className="an-section" aria-labelledby="creator-leaderboard-title">
@@ -98,10 +108,14 @@ export default function AnalyticsPageClient({ summary }: AnalyticsPageClientProp
           <p className="an-eyebrow">BY CREATOR</p>
           <h2 id="creator-leaderboard-title">Creator Leaderboard</h2>
         </div>
-        {summary.by_creator.length === 0 ? (
+        {hasNoConversionData ? (
+          <div className="an-empty-wrap">
+            <EmptyState title="NO ATTRIBUTED CREATORS YET" />
+          </div>
+        ) : summary.by_creator.length === 0 ? (
           <div className="an-empty-wrap">
             <EmptyState
-              title="No attributed conversions yet"
+              title="NO ATTRIBUTED CREATORS YET"
               description="Creator performance appears after verified activity."
             />
           </div>

@@ -214,7 +214,7 @@ function parseHeroOffer(value: unknown, required: boolean): HeroOffer | undefine
   }
 
   const type = value.type;
-  const offerValue = value.value;
+  const offerValue = value.value ?? value.value_numeric ?? value.value_text;
   const maxRedemptionsPerCustomer =
     asOptionalPositiveInteger(
       value.max_redemptions_per_customer,

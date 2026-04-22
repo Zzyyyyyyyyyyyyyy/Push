@@ -116,15 +116,6 @@ function IconBilling() {
   );
 }
 
-function IconIntegrations() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M6 3.5h4v3H6v-3ZM3 9.5h4v3H3v-3ZM9 9.5h4v3H9v-3Z" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M8 6.5V9.5M5 9.5h6" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
-  );
-}
-
 function IconNotifications() {
   return (
     <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -176,7 +167,6 @@ const sections: NavSection[] = [
     items: [
       { label: 'Payments', href: '/merchant/payments', icon: <IconPayments /> },
       { label: 'Billing', href: '/merchant/billing', icon: <IconBilling /> },
-      { label: 'Integrations', href: '/merchant/integrations', icon: <IconIntegrations /> },
     ],
   },
   {

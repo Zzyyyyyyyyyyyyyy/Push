@@ -8,7 +8,7 @@ import {
   parseCampaignPayload,
   type CampaignPatchInput,
 } from "@/lib/api/campaigns";
-import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { supabaseService } from "@/lib/supabase/service";
 import { requireTenantId } from "@/lib/supabase/tenant";
 
 type Params = { params: Promise<{ id: string }> };
@@ -27,7 +27,7 @@ function getErrorResponse(error: unknown) {
 export async function GET(_request: NextRequest, { params }: Params) {
   try {
     const { id } = await params;
-    const supabase = await createServerSupabaseClient();
+    const supabase = supabaseService();
     const tenantId = await requireTenantId();
     const campaign = await getTenantCampaignOrThrow(supabase, tenantId, id);
 
@@ -40,7 +40,7 @@ export async function GET(_request: NextRequest, { params }: Params) {
 export async function PATCH(request: NextRequest, { params }: Params) {
   try {
     const { id } = await params;
-    const supabase = await createServerSupabaseClient();
+    const supabase = supabaseService();
     const tenantId = await requireTenantId();
     const currentCampaign = await getTenantCampaignOrThrow(supabase, tenantId, id);
     const payload = parseCampaignPayload(await request.json(), {
@@ -156,7 +156,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 export async function DELETE(_request: NextRequest, { params }: Params) {
   try {
     const { id } = await params;
-    const supabase = await createServerSupabaseClient();
+    const supabase = supabaseService();
     const tenantId = await requireTenantId();
 
     await getTenantCampaignOrThrow(supabase, tenantId, id);

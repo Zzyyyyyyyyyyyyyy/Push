@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { StatusBadge } from '@/components/merchant/shared';
+import { EmptyState, StatusBadge } from '@/components/merchant/shared';
 import type { Campaign } from '../types';
 
 interface ActiveCampaignsProps {
@@ -29,7 +29,12 @@ export function ActiveCampaigns({ campaigns }: ActiveCampaignsProps) {
 
       <div className="db-list-surface">
         {visibleCampaigns.length === 0 ? (
-          <p className="db-empty-copy">No campaigns yet.</p>
+          <EmptyState
+            title="NO CAMPAIGNS YET"
+            description="Launch a campaign to start receiving creator applications."
+            ctaLabel="VIEW CAMPAIGNS"
+            ctaHref="/merchant/campaigns"
+          />
         ) : (
           visibleCampaigns.map((campaign) => (
             <article key={campaign.id} className="db-list-row db-campaign-row">

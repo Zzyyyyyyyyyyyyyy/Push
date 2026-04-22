@@ -10,11 +10,11 @@ import {
   parseCampaignPayload,
   type CampaignWriteInput,
 } from "@/lib/api/campaigns";
-import { createServerSupabaseClient } from "@/lib/supabase-server";
+import { supabaseService } from "@/lib/supabase/service";
 import { requireTenantId } from "@/lib/supabase/tenant";
 
 async function getMerchantId(
-  supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>,
+  supabase: ReturnType<typeof supabaseService>,
   tenantId: string,
 ) {
   const { data, error } = await supabase
@@ -47,7 +47,7 @@ function getErrorResponse(error: unknown) {
 
 export async function GET() {
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = supabaseService();
     const tenantId = await requireTenantId();
     const campaigns = await getTenantCampaigns(supabase, tenantId);
 
@@ -59,7 +59,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = supabaseService();
     const tenantId = await requireTenantId();
     const merchantId = await getMerchantId(supabase, tenantId);
     const payload = parseCampaignPayload(
@@ -72,65 +72,83 @@ export async function POST(request: NextRequest) {
       payload.applicable_location_ids,
     );
 
-    const { data: campaign, error: campaignError } = await supabase
-      .from("campaigns")
-      .insert({
-        merchant_id: merchantId,
-        tenant_id: tenantId,
-        title: payload.title,
-        description: payload.description,
-        location: payload.location,
-        lat: payload.lat,
-        lng: payload.lng,
-        budget_total: payload.budget_total,
-        budget_remaining: payload.budget_total,
-        reward_per_visit: payload.reward_per_visit,
-        max_creators: payload.max_creators,
-        accepted_creators: 0,
-        status: payload.status,
-        start_date: payload.start_date,
-        end_date: payload.end_date,
-        image_url: payload.image_url ?? null,
-        tags: payload.tags ?? [],
-      })
-      .select("id")
-      .single();
+    let campaignId: string | undefined;
 
-    if (campaignError) {
-      throw new ApiError(500, campaignError.message);
-    }
+    try {
+      const { data: campaign, error: campaignError } = await supabase
+        .from("campaigns")
+        .insert({
+          merchant_id: merchantId,
+          tenant_id: tenantId,
+          title: payload.title,
+          description: payload.description,
+          location: payload.location,
+          lat: payload.lat,
+          lng: payload.lng,
+          budget_total: payload.budget_total,
+          budget_remaining: payload.budget_total,
+          reward_per_visit: payload.reward_per_visit,
+          max_creators: payload.max_creators,
+          accepted_creators: 0,
+          status: payload.status,
+          start_date: payload.start_date,
+          end_date: payload.end_date,
+          image_url: payload.image_url ?? null,
+          tags: payload.tags ?? [],
+        })
+        .select("id")
+        .single();
 
-    const campaignId = campaign.id as string;
+      if (campaignError) {
+        throw new ApiError(500, campaignError.message);
+      }
 
-    const { error: locationsError } = await supabase
-      .from("campaign_locations")
-      .insert(
-        payload.applicable_location_ids.map((locationId) => ({
-          campaign_id: campaignId,
-          location_id: locationId,
-        })),
+      campaignId = campaign.id as string;
+
+      const { error: locationsError } = await supabase
+        .from("campaign_locations")
+        .insert(
+          payload.applicable_location_ids.map((locationId) => ({
+            campaign_id: campaignId,
+            location_id: locationId,
+          })),
+        );
+
+      if (locationsError) {
+        throw new ApiError(500, locationsError.message);
+      }
+
+      const { error: offerError } = await supabase.from("hero_offers").insert({
+        campaign_id: campaignId,
+        ...getHeroOfferColumns(payload.hero_offer),
+      });
+
+      if (offerError) {
+        throw new ApiError(500, offerError.message);
+      }
+
+      const createdCampaign = await getTenantCampaignOrThrow(
+        supabase,
+        tenantId,
+        campaignId,
       );
 
-    if (locationsError) {
-      throw new ApiError(500, locationsError.message);
+      return NextResponse.json(createdCampaign);
+    } catch (error) {
+      if (campaignId) {
+        await Promise.allSettled([
+          supabase.from("hero_offers").delete().eq("campaign_id", campaignId),
+          supabase.from("campaign_locations").delete().eq("campaign_id", campaignId),
+          supabase
+            .from("campaigns")
+            .delete()
+            .eq("tenant_id", tenantId)
+            .eq("id", campaignId),
+        ]);
+      }
+
+      throw error;
     }
-
-    const { error: offerError } = await supabase.from("hero_offers").insert({
-      campaign_id: campaignId,
-      ...getHeroOfferColumns(payload.hero_offer),
-    });
-
-    if (offerError) {
-      throw new ApiError(500, offerError.message);
-    }
-
-    const createdCampaign = await getTenantCampaignOrThrow(
-      supabase,
-      tenantId,
-      campaignId,
-    );
-
-    return NextResponse.json(createdCampaign, { status: 201 });
   } catch (error) {
     return getErrorResponse(error);
   }

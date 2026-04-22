@@ -82,7 +82,10 @@ export default function QRCodesClient({ initialQRs }: { initialQRs: QRCodeRecord
 
       {initialQRs.length === 0 ? (
         <div className="qr-empty-wrap">
-          <EmptyState title="No QR codes yet" description="Accept an applicant to auto-generate their QR." />
+          <EmptyState
+            title="NO QR CODES YET"
+            description="Accept an applicant in /merchant/applicants to auto-generate their QR code."
+          />
         </div>
       ) : (
         <>
