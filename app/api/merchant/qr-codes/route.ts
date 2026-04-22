@@ -7,6 +7,7 @@ import {
   listMerchantQrCodes,
 } from "@/lib/attribution/queries";
 import { supabaseService } from "@/lib/supabase/service";
+import { requireTenantId } from "@/lib/supabase/tenant";
 
 const POSTER_TYPES = new Set(["a4", "table-tent", "window-sticker", "cash-register"]);
 
@@ -118,11 +119,16 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const supabase = supabaseService();
-    const data = await listMerchantQrCodes(supabase, {
-      campaignId: searchParams.get("campaignId"),
-      posterType: searchParams.get("posterType"),
-      status: searchParams.get("status") ?? "all",
-    });
+    const tenantId = await requireTenantId();
+    const data = await listMerchantQrCodes(
+      supabase,
+      {
+        campaignId: searchParams.get("campaignId"),
+        posterType: searchParams.get("posterType"),
+        status: searchParams.get("status") ?? "all",
+      },
+      tenantId,
+    );
 
     return NextResponse.json(data);
   } catch (error) {
@@ -143,7 +149,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const supabase = supabaseService();
-    const merchantId = await getCurrentMerchantId(supabase);
+    const tenantId = await requireTenantId();
+    const merchantId = await getCurrentMerchantId(supabase, tenantId);
     const payload = parseCreatePayload(await request.json());
 
     const { data: campaign, error: campaignError } = await supabase
@@ -219,7 +226,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const detail = await getMerchantQrCodeDetail(supabase, createdId);
+    const detail = await getMerchantQrCodeDetail(supabase, createdId, tenantId);
     if (!detail) {
       throw new ApiError(500, "Created QR code could not be reloaded");
     }

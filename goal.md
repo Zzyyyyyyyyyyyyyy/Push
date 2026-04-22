@@ -200,6 +200,9 @@ customer_users      — 统一客人身份（cookie 升级版）
 - ⏳ **邮件/短信通知发送**：notifications 表有行但无 worker
 - ⏳ **push_score / tier 重算 job**：schema 有列，逻辑缺
 - ⏳ **恢复严格 RLS**：Wave 4 dev 阶段对 merchants/locations/campaigns 等开了 public SELECT 方便调试；上线前要改回 `is_tenant_member(tenant_id)` 门禁
+- ⏳ **Wave 9 Round 3 codex 审查 deferred 两项**：
+  - `/api/merchant/qr-codes/[id]/analytics` 仍在读 v1 `ai_verifications`；v2 应该读 `offer_claims / visit_events / offer_redemptions`。现状：QR 分析页 verified 永远显示 0（不影响 campaign-level 分析，只影响 per-QR 分析卡片）
+  - 两个 redeem UI (`/merchant/redeem` + `/redeem-terminal`) 都没传 `location_id` 给 POST，导致 `visit_events.location_id` 一直为 null，`lib/api/analytics.ts` 聚合到 "unknown"。需要让店员端能选或默认当前门店
 - ⏳ **creators 显示字段**：schema 已加 name/avatar_url 但 seed 是空 —— 自动化 job 或 seed 补齐
 
 ---

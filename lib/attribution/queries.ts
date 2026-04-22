@@ -242,45 +242,33 @@ function withDistance(
     });
 }
 
-export async function getCurrentMerchantId(supabase: SupabaseLike) {
-  if (supabase.auth?.getUser) {
-    const {
-      data: { user },
-      error,
-    } = await supabase.auth.getUser();
-
-    if (error && process.env.NODE_ENV === "production") {
-      throw new Error(`Failed to load current user: ${error.message}`);
-    }
-
-    if (user) {
-      const { data, error: merchantError } = (await supabase
-        .from("merchants")
-        .select("id")
-        .eq("owner_user_id", user.id)
-        .single()) as Awaited<QueryResult<{ id: string }>>;
-
-      if (merchantError) {
-        throw new Error(`Failed to load merchant: ${merchantError.message}`);
-      }
-      if (data) {
-        return data.id;
-      }
-
-      if (process.env.NODE_ENV === "production") {
-        throw new Error("Merchant not found.");
-      }
-    }
-  }
+// Resolve the merchant for the currently authenticated request.
+//
+// All production callers pass a service-role Supabase client, so the older
+// implementation that called `supabase.auth.getUser()` ALWAYS hit the
+// demo-merchant fallback (service-role clients have no session). Every QR
+// list/create/detail/poster/analytics path then returned demo data or 404s
+// for real merchants' QRs.
+//
+// New contract: require the caller to resolve the tenant via
+// `requireTenantId()` (which uses the cookie-aware Supabase client) and pass
+// it in. The helper becomes a simple `merchants.tenant_id = $1` lookup.
+// In dev (no auth yet) callers will receive DEMO_TENANT_ID from
+// requireTenantId's fallback — same shape, just honest about the source.
+export async function getCurrentMerchantId(
+  supabase: SupabaseLike,
+  tenantId?: string,
+) {
+  const resolvedTenantId = tenantId ?? DEMO_TENANT_ID;
 
   const { data, error: merchantError } = (await supabase
     .from("merchants")
     .select("id")
-    .eq("tenant_id", DEMO_TENANT_ID)
+    .eq("tenant_id", resolvedTenantId)
     .maybeSingle()) as Awaited<QueryResult<{ id: string }>>;
 
   if (merchantError) {
-    throw new Error(`Failed to load demo merchant: ${merchantError.message}`);
+    throw new Error(`Failed to load merchant: ${merchantError.message}`);
   }
   if (!data) {
     throw new Error("Merchant not found.");
@@ -432,8 +420,9 @@ async function getApplicableLocationsByCampaignIds(
 export async function listMerchantQrCodes(
   supabase: SupabaseLike,
   filters: { campaignId?: string | null; posterType?: string | null; status?: string | null },
+  tenantId?: string,
 ) {
-  const merchantId = await getCurrentMerchantId(supabase);
+  const merchantId = await getCurrentMerchantId(supabase, tenantId);
 
   let query = supabase
     .from("qr_codes")
@@ -488,8 +477,12 @@ export async function listMerchantQrCodes(
   );
 }
 
-export async function getMerchantQrCodeDetail(supabase: SupabaseLike, id: string) {
-  const merchantId = await getCurrentMerchantId(supabase);
+export async function getMerchantQrCodeDetail(
+  supabase: SupabaseLike,
+  id: string,
+  tenantId?: string,
+) {
+  const merchantId = await getCurrentMerchantId(supabase, tenantId);
 
   const { data: qr, error } = (await supabase
     .from("qr_codes")

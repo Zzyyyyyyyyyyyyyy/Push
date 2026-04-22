@@ -63,7 +63,7 @@ export async function GET(
     const { id } = await params;
     await assertTenantOwnsQr(supabase, tenantId, id);
 
-    const detail = await getMerchantQrCodeDetail(supabase, id);
+    const detail = await getMerchantQrCodeDetail(supabase, id, tenantId);
 
     if (!detail) {
       return NextResponse.json({ error: "QR code not found" }, { status: 404 });
@@ -114,7 +114,7 @@ export async function PATCH(
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    const detail = await getMerchantQrCodeDetail(supabase, id);
+    const detail = await getMerchantQrCodeDetail(supabase, id, tenantId);
     if (!detail) {
       return NextResponse.json({ error: "QR code not found" }, { status: 404 });
     }

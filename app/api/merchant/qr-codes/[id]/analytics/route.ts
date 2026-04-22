@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { getMerchantQrCodeDetail } from "@/lib/attribution/queries";
 import { supabaseService } from "@/lib/supabase/service";
+import { requireTenantId } from "@/lib/supabase/tenant";
 
 function startOfDay(value: string) {
   const date = new Date(value);
@@ -22,8 +23,9 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
+    const tenantId = await requireTenantId();
     const supabase = supabaseService();
-    const detail = await getMerchantQrCodeDetail(supabase, id);
+    const detail = await getMerchantQrCodeDetail(supabase, id, tenantId);
 
     if (!detail) {
       return NextResponse.json({ error: "QR code not found" }, { status: 404 });

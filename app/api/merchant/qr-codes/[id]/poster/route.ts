@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getMerchantQrCodeDetail } from "@/lib/attribution/queries";
 import { renderPosterPdf } from "@/lib/pdf/poster";
 import { supabaseService } from "@/lib/supabase/service";
+import { requireTenantId } from "@/lib/supabase/tenant";
 
 function summarizeHeroOffer(heroOffer: {
   type: "percent_off" | "fixed_amount" | "free_item" | "bogo";
@@ -16,8 +17,16 @@ function summarizeHeroOffer(heroOffer: {
   switch (heroOffer.type) {
     case "percent_off":
       return heroOffer.value_numeric === null ? null : `${Number(heroOffer.value_numeric)}% off`;
-    case "fixed_amount":
-      return heroOffer.value_numeric === null ? null : `$${Number(heroOffer.value_numeric)} off`;
+    case "fixed_amount": {
+      // value_numeric is stored as integer cents (see parseHeroOffer +
+      // getHeroOfferColumns in lib/api/campaigns.ts). A $5 off offer is
+      // persisted as 500, so interpolating it raw would print "$500 off"
+      // on customer-facing posters — divide by 100 and format as dollars.
+      if (heroOffer.value_numeric === null) return null;
+      const cents = Number(heroOffer.value_numeric);
+      const dollars = cents / 100;
+      return `$${dollars.toFixed(cents % 100 === 0 ? 0 : 2)} off`;
+    }
     case "free_item":
       return heroOffer.value_text;
     case "bogo":
@@ -38,9 +47,10 @@ export async function GET(
         ? sizeParam
         : "a4";
 
+    const tenantId = await requireTenantId();
     const supabase = supabaseService();
     const { id } = await params;
-    const detail = await getMerchantQrCodeDetail(supabase, id);
+    const detail = await getMerchantQrCodeDetail(supabase, id, tenantId);
 
     if (!detail) {
       return NextResponse.json({ error: "QR code not found" }, { status: 404 });
