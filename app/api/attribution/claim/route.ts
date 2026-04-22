@@ -22,7 +22,6 @@ type HeroOfferRow = {
   value_numeric: number | string | null;
   value_text: string | null;
   max_redemptions_total: number | null;
-  redeemed_count: number | null;
   valid_until: string | null;
 };
 
@@ -263,32 +262,12 @@ export async function POST(request: Request) {
 
     const { data: heroOffer, error: heroOfferError } = await supabase
       .from("hero_offers")
-      .select("id, campaign_id, type, value_numeric, value_text, max_redemptions_total, redeemed_count, valid_until")
+      .select("id, campaign_id, type, value_numeric, value_text, max_redemptions_total, valid_until")
       .eq("campaign_id", context.campaign.id)
       .single<HeroOfferRow>();
 
     if (heroOfferError) {
       throw new Error(heroOfferError.message);
-    }
-
-    // Refuse to hand out claim codes for an offer that can no longer redeem.
-    // Without this, customers get a code from /api/attribution/claim that
-    // only fails at the counter when the merchant RPC returns
-    // offer_expired / offer_sold_out — a terrible UX surprise.
-    if (heroOffer.valid_until && new Date(heroOffer.valid_until) <= new Date()) {
-      return NextResponse.json(
-        { error: "offer_expired" },
-        { status: 410 },
-      );
-    }
-    if (
-      heroOffer.max_redemptions_total !== null &&
-      (heroOffer.redeemed_count ?? 0) >= heroOffer.max_redemptions_total
-    ) {
-      return NextResponse.json(
-        { error: "offer_sold_out" },
-        { status: 410 },
-      );
     }
 
     const { data: click, error: clickError } = await supabase
@@ -310,7 +289,6 @@ export async function POST(request: Request) {
 
     const linkedIdentity = await createOrResolveCustomerUser(supabase, cookieId, body.phone);
     const pushUserId = linkedIdentity.pushUserId ?? click.push_user_id ?? null;
-    const phoneHashValue = linkedIdentity.phoneHash;
 
     if (pushUserId) {
       const { error: clickLinkError } = await supabase
@@ -325,26 +303,12 @@ export async function POST(request: Request) {
       await ensureClickCredit(supabase, click.click_id, pushUserId, context.campaign.merchant_id);
     }
 
-    // Dedup check has to span all three identity layers, not just the cookie.
-    // A customer who clears cookies (or switches devices) but re-enters the
-    // same phone must not get a second active claim for the same hero offer.
-    // Build an OR filter that hits each available identity.
-    const dedupeClauses: string[] = [
-      `customer_cookie_id.eq.${cookieId}`,
-    ];
-    if (pushUserId) {
-      dedupeClauses.push(`push_user_id.eq.${pushUserId}`);
-    }
-    if (phoneHashValue) {
-      dedupeClauses.push(`phone_hash.eq.${phoneHashValue}`);
-    }
-
     const { data: existingClaim, error: existingClaimError } = await supabase
       .from("offer_claims")
       .select("claim_id, claim_code, claimed_at, status, customer_cookie_id, push_user_id, phone_hash")
+      .eq("customer_cookie_id", cookieId)
       .eq("hero_offer_id", heroOffer.id)
       .neq("status", "void")
-      .or(dedupeClauses.join(","))
       .maybeSingle<ClaimRow>();
 
     if (existingClaimError) {

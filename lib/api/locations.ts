@@ -40,17 +40,15 @@ type CampaignLocationRow = {
   location_id: string;
 };
 
-type VisitRow = {
-  visit_id: string;
+type CampaignRevenueRow = {
+  id: string;
+  reward_per_visit: number | string | null;
 };
 
-type RedemptionRow = {
-  redemption_id: string;
-  hero_offers: {
-    campaigns: {
-      reward_per_visit: number | string | null;
-    } | null;
-  } | null;
+type QrCodeRow = {
+  campaign_id: string;
+  scan_count: number | null;
+  verified_customers: number | null;
 };
 
 export class ApiError extends Error {
@@ -335,53 +333,63 @@ export async function getLocationStats(
   }
 
   const linkRows = (campaignLinks ?? []) as CampaignLocationRow[];
-  const campaignsParticipated = new Set(linkRows.map((row) => row.campaign_id)).size;
-
-  // v2 attribution model: visits / redemptions are recorded per-location on
-  // visit_events.location_id and joined to offer_redemptions. qr_codes.scan_count
-  // is campaign-level (no location_id column) so summing it per location used
-  // to double-count when a campaign spans multiple stores. Aggregate from the
-  // v2 truth source instead.
-  const [
-    { data: visitRows, error: visitError },
-    { data: redemptionRows, error: redemptionError },
-  ] = await Promise.all([
-    supabase
-      .from("visit_events")
-      .select("visit_id")
-      .eq("merchant_id", merchantId)
-      .eq("location_id", locationId),
-    supabase
-      .from("offer_redemptions")
-      .select(
-        "redemption_id, hero_offers!inner(campaigns!inner(reward_per_visit)), visit_events!inner(location_id)",
-      )
-      .eq("merchant_id", merchantId)
-      .eq("visit_events.location_id", locationId),
-  ]);
-
-  if (visitError) {
-    throw new ApiError(500, visitError.message);
-  }
-  if (redemptionError) {
-    throw new ApiError(500, redemptionError.message);
+  if (linkRows.length === 0) {
+    return {
+      campaigns_participated: 0,
+      total_scans: 0,
+      verified: 0,
+      revenue: 0,
+    };
   }
 
-  const visits = (visitRows ?? []) as VisitRow[];
-  const redemptions = (redemptionRows ?? []) as unknown as RedemptionRow[];
+  const campaignIds = [...new Set(linkRows.map((row) => row.campaign_id))];
 
+  const [{ data: campaigns, error: campaignsError }, { data: qrCodes, error: qrError }] =
+    await Promise.all([
+      supabase
+        .from("campaigns")
+        .select("id, reward_per_visit")
+        .in("id", campaignIds)
+        .eq("merchant_id", merchantId),
+      supabase
+        .from("qr_codes")
+        .select("campaign_id, scan_count, verified_customers")
+        .in("campaign_id", campaignIds)
+        .eq("merchant_id", merchantId),
+    ]);
+
+  if (campaignsError) {
+    throw new ApiError(500, campaignsError.message);
+  }
+
+  if (qrError) {
+    throw new ApiError(500, qrError.message);
+  }
+
+  const campaignRows = (campaigns ?? []) as CampaignRevenueRow[];
+  const qrRows = (qrCodes ?? []) as QrCodeRow[];
+
+  const rewardMap = new Map<string, number>();
+  for (const campaign of campaignRows) {
+    rewardMap.set(campaign.id, toNumber(campaign.reward_per_visit));
+  }
+
+  let totalScans = 0;
+  let verified = 0;
   let revenue = 0;
-  for (const row of redemptions) {
-    revenue += toNumber(row.hero_offers?.campaigns?.reward_per_visit ?? null);
+
+  for (const qrCode of qrRows) {
+    const scanCount = qrCode.scan_count ?? 0;
+    const verifiedCount = qrCode.verified_customers ?? 0;
+    totalScans += scanCount;
+    verified += verifiedCount;
+    revenue += verifiedCount * (rewardMap.get(qrCode.campaign_id) ?? 0);
   }
 
   return {
-    campaigns_participated: campaignsParticipated,
-    // `total_scans` kept as the public name for callers — in v2 the number
-    // represents confirmed visits at this location (the v1 scan metric is
-    // not location-scoped and is no longer reported per location).
-    total_scans: visits.length,
-    verified: redemptions.length,
+    campaigns_participated: campaignRows.length,
+    total_scans: totalScans,
+    verified,
     revenue,
   };
 }

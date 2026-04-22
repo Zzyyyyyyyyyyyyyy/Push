@@ -67,26 +67,23 @@ export async function POST(request: NextRequest) {
       ? createHash("sha256").update(ip).digest("hex").slice(0, 32)
       : null;
 
-    // Align with actual qr_scans schema (migration 006-era, NOT v1 drafts):
-    //   PK scan_id, FK qr_id, plus merchant_id NOT NULL, scan_lat / scan_lng,
-    //   created_at (there is no scan_source / scanned_at / qr_code_id column).
     const { data: scan, error } = await supabase
       .from("qr_scans")
       .insert({
-        qr_id: context.qr.id,
+        qr_code_id: context.qr.id,
         creator_id: context.qr.creator_id,
         campaign_id: context.qr.campaign_id,
-        merchant_id: context.qr.merchant_id,
+        scan_source: "qr-poster",
         ip_hash: ipHash,
         device_fingerprint: body.device_fingerprint,
-        scan_lat: body.lat ?? null,
-        scan_lng: body.lng ?? null,
+        lat: body.lat ?? null,
+        lng: body.lng ?? null,
         scan_accuracy_meters: body.accuracy_meters ?? null,
         user_agent: body.user_agent ?? request.headers.get("user-agent"),
         referrer: body.referrer ?? request.headers.get("referer"),
         session_id: body.session_id ?? null,
       })
-      .select("scan_id, created_at")
+      .select("id, scanned_at")
       .single();
 
     if (error) {
@@ -106,8 +103,8 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({
-      scan_id: scan.scan_id,
-      recorded_at: scan.created_at,
+      scan_id: scan.id,
+      recorded_at: scan.scanned_at,
       creator: context.creator
         ? {
             id: context.creator.id,
