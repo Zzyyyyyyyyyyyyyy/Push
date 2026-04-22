@@ -76,7 +76,7 @@ customer_users      — 统一客人身份（cookie 升级版）
 
 §4 描述的 "QR 扫码 → OCR 收据" 流程在 Wave 2 backend 已实现并提交（`lib/attribution/verify/*` + `ai_verifications` 表 + `/api/attribution/verify`）。v2 调整后这部分**全部砍掉**，相关代码在 `feat(api): v2 attribution rework` 那次 commit 删除。归因数据源改为 `click_events`，不再依赖 OCR 决策。
 
-### 实施进度（最后更新 2026-04-21，端到端 live Supabase 跑通）
+### 实施进度（最后更新 2026-04-21，live Supabase + 真数据 UI 验证通）
 
 **后端全上线**：
 - ✅ **v2 migrations**（020 + 021 + 后续 022/023/024/025 对齐修复）
@@ -95,6 +95,14 @@ customer_users      — 统一客人身份（cookie 升级版）
 - ✅ **Analytics 迁移**到 `click_events + visit_events + offer_redemptions`
 - ✅ **4 agent 并行审计 & 修复**（Wave 2026-04-21）：所有 API route 的 schema 对齐、queries.ts 重写、service-role 客户端切换、缺失列补齐
 - ✅ **Smoke test 20 端点 + POST click 全 HTTP 200**，end-to-end 真实写入 Supabase 验证
+- ✅ **UI 真数据渲染**（最后 Wave 2026-04-21）：Chrome 浏览过 T1-T14 14 个流程，剔除所有 server component 的 mock 兜底。改动：
+  - `USE_MOCK` 逻辑去掉 `typeof window === 'undefined'` 兜底（之前强制所有 SSR 走 mock）
+  - `apiFetch` 加 `cache: 'no-store'`（Next 16 默认缓存 fetch 会 pin 第一次 mock 响应）
+  - Dashboard / Campaigns / Applicants / QR Codes / Analytics / Messages / Campaigns[id] 全部从 MOCK_* 切成真实 API 响应
+  - page.tsx vs Client.tsx 拆分（去除 styled-jsx 在 server component 报错）
+  - null-safe 数字渲染（formatUsd(value ?? 0)、campaign.tags ?? []）→ 消除 $NaN / NaN spots
+  - budget cents/100 显示修复
+  - 验证：Dashboard 显示 0 active（2 total draft） / 0 pending / $0 MTD / 5 reach == 真实 click_events 数
 
 **待办**：
 - ⏳ **Credit 兑换 reward 系统** — 表已建，兑换机制等产品方向（占位 D）
