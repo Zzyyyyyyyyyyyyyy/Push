@@ -188,8 +188,8 @@ customer_users      — 统一客人身份（cookie 升级版）
 **待办**：
 - ⏳ **Credit 兑换 reward 系统** — 表已建，兑换机制等产品方向（占位 D）
 - ⏳ **Mystery Drop 盲盒奖励**（顶部 v3 章节）— 设计完成，待 migration + wizard UI + redeem 成功卡特效
-- ⏳ **028 seed 扩展 defer**：Wave 6 codex agent 写了 948 行 `028_seed_demo_expansion.sql` 但有 `max(uuid)` PG bug 且硬编码真 UUID 触发 secret scanner → 已剔除，下次用 `SELECT auth.uid() WHERE email='demo@push.to'` 替代硬编码
-- ⏳ **Campaign wizard E2E 验证 defer**：Wave 6 agent 改完 routes 切 service-role 但未跑 "填表 → submit → DB 看三表" 的端到端验证（API 之前 Wave 4 已 HTTP 200 验证过）
+- ✅ **028 seed 扩展**（Wave 7 complete）：用 `SELECT auth.users WHERE email` 替硬编码 UUID + `row_number() CTE` 替 `max(uuid)`。应用到 live DB 后 applications=6 / qr_codes=3 / click_events=17 / offer_claims=3 / threads=2 / messages=6 / notifications=3 / billing_invoices=2 / payments=2；商家页面都有真实内容了
+- ✅ **Campaign wizard E2E**（Wave 7 complete）：curl POST 完整 payload → 真实 DB 原子插入 1 campaigns + 1 hero_offers + 2 campaign_locations；坏 UUID 友好回退到 "Campaign not found"；migration 029 relax 了 `category/commission_split/tier_target/content_type/platform` 为 nullable（TS 类型不需要这些字段）
 - ⏳ **Creator 端**（合作者 B 负责，非本仓库）
 - ⏳ **Stripe 真实支付**：billing 端点只存 metadata，TODO 注释在位
 - ⏳ **邮件/短信通知发送**：notifications 表有行但无 worker
