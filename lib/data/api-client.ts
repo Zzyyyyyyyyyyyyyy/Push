@@ -200,16 +200,13 @@ async function exploreFn(filters: ExploreFilters = {}): Promise<ExploreResult> {
 }
 
 // Mock vs real API selection:
-// - Explicit opt-in: NEXT_PUBLIC_USE_MOCK=1 → always mock (useful for offline dev)
-// - Server Components (typeof window === 'undefined'): always mock for now.
-//   Reason: Next dev server calling its own /api/* over HTTP deadlocks; proper
-//   fix is to call lib/api helpers directly from server components once
-//   Supabase Auth is wired (goal.md 后续待办). Until then, mock keeps SSR alive.
-// - Browser (client components / useEffect): hits real /api/* routes.
+// - NEXT_PUBLIC_USE_MOCK=1 → always use localStorage mock (offline dev)
+// - Otherwise → hit real /api/* routes (server or browser). apiFetch() uses
+//   apiBaseUrl() to build absolute URLs in SSR context, and cache:'no-store'
+//   to avoid Next 16's default fetch cache swallowing fresh data.
 const USE_MOCK =
-  (typeof process !== "undefined" &&
-    process.env.NEXT_PUBLIC_USE_MOCK === "1") ||
-  typeof window === "undefined";
+  typeof process !== "undefined" &&
+  process.env.NEXT_PUBLIC_USE_MOCK === "1";
 
 function apiBaseUrl(): string {
   if (typeof window !== "undefined") return "";
@@ -225,6 +222,9 @@ async function apiFetch<T>(
 ): Promise<ApiResult<T>> {
   try {
     const res = await fetch(`${apiBaseUrl()}/api${path}`, {
+      // Next 16 caches fetch() by default; opt out so server components
+      // always see fresh data from our own API (which already hits DB).
+      cache: "no-store",
       headers: { "Content-Type": "application/json" },
       ...options,
     });

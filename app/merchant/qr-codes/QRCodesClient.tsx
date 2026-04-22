@@ -2,13 +2,17 @@
 
 import { useMemo, useState } from 'react';
 import { EmptyState, FilterTabs, KPICard, PageHeader } from '@/components/merchant/shared';
-import {
-  POSTER_TYPE_LABELS,
-  type QRCodeRecord,
-} from '@/lib/attribution/mock-qr-codes-extended';
 import './qr-codes.css';
 
 type PosterFilterType = 'all' | 'a4' | 'table-tent' | 'window-sticker' | 'cash-register';
+type QRCodeRecord = Awaited<ReturnType<(typeof import('@/lib/data/api-client'))['api']['merchant']['qrCodes']['list']>>[number];
+
+const POSTER_TYPE_LABELS: Record<Exclude<PosterFilterType, 'all'>, string> = {
+  a4: 'A4 Poster',
+  'table-tent': 'Table Tent 4×6"',
+  'window-sticker': 'Window Sticker 8×8"',
+  'cash-register': 'Cash Register 3×3"',
+};
 
 function slug(value: string) {
   return value.toLowerCase().replace(/\s+/g, '-');
@@ -26,6 +30,10 @@ function formatCurrency(valueInCents: number): string {
   return `$${(valueInCents / 100).toLocaleString('en-US')}`;
 }
 
+function formatPct(value: number): string {
+  return `${value.toFixed(1)}%`;
+}
+
 function renderHandle(handle: string) {
   return handle.startsWith('@') ? handle.slice(1) : handle;
 }
@@ -33,7 +41,6 @@ function renderHandle(handle: string) {
 export default function QRCodesClient({ initialQRs }: { initialQRs: QRCodeRecord[] }) {
   const [campaignFilter, setCampaignFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState<PosterFilterType>('all');
-  const [showEmpty, setShowEmpty] = useState(false);
   const campaignTabs = useMemo(
     () => [
       { value: 'all', label: 'All campaigns' },
@@ -46,22 +53,17 @@ export default function QRCodesClient({ initialQRs }: { initialQRs: QRCodeRecord
   );
 
   const filtered = useMemo(() => {
-    if (showEmpty) {
-      return [];
-    }
-
     return initialQRs.filter((item) => {
       const campaignMatch = campaignFilter === 'all' || slug(item.campaign_name) === campaignFilter;
       const typeMatch = typeFilter === 'all' || item.poster_type === typeFilter;
       return campaignMatch && typeMatch;
     });
-  }, [campaignFilter, initialQRs, showEmpty, typeFilter]);
+  }, [campaignFilter, initialQRs, typeFilter]);
 
   const generatedCount = initialQRs.length;
   const scannedCount = initialQRs.reduce((sum, item) => sum + item.scan_count, 0);
   const verifiedCount = initialQRs.reduce((sum, item) => sum + item.verified_customers, 0);
-  const conversionRate =
-    scannedCount > 0 ? `${((verifiedCount / scannedCount) * 100).toFixed(1)}%` : '0.0%';
+  const conversionRate = formatPct((verifiedCount / Math.max(scannedCount, 1)) * 100);
 
   return (
     <section className="qr-page">
@@ -78,67 +80,69 @@ export default function QRCodesClient({ initialQRs }: { initialQRs: QRCodeRecord
         <KPICard label="Conversion rate" value={conversionRate} delay={160} />
       </div>
 
-      <div className="qr-actions">
-        <button className="qr-toggle" type="button" onClick={() => setShowEmpty((v) => !v)}>
-          {showEmpty ? 'Show templates' : 'Show empty state'}
-        </button>
-      </div>
-
-      <div className="qr-filters">
-        <FilterTabs tabs={campaignTabs} value={campaignFilter} onChange={setCampaignFilter} />
-        <FilterTabs tabs={typeTabs} value={typeFilter} onChange={(value) => setTypeFilter(value as PosterFilterType)} />
-      </div>
-
-      {filtered.length === 0 ? (
+      {initialQRs.length === 0 ? (
         <div className="qr-empty-wrap">
-          <EmptyState title="No poster templates" description="Try a different campaign or QR type filter." />
+          <EmptyState title="No QR codes yet" description="Accept an applicant to auto-generate their QR." />
         </div>
       ) : (
-        <div className="qr-poster-grid" aria-label="Poster template grid">
-          {filtered.map((item: QRCodeRecord) => (
-            <article key={item.id} className="qr-poster-card">
-              <div className="qr-poster-head">
-                <span>{item.campaign_name}</span>
-                <span>{POSTER_TYPE_LABELS[item.poster_type]}</span>
-              </div>
+        <>
+          <div className="qr-filters">
+            <FilterTabs tabs={campaignTabs} value={campaignFilter} onChange={setCampaignFilter} />
+            <FilterTabs tabs={typeTabs} value={typeFilter} onChange={(value) => setTypeFilter(value as PosterFilterType)} />
+          </div>
 
-              <p className="qr-card__creator">
-                Creator: <span>@</span>
-                {renderHandle(item.creator_handle)}
-              </p>
+          {filtered.length === 0 ? (
+            <div className="qr-empty-wrap">
+              <EmptyState title="No poster templates" description="Try a different campaign or QR type filter." />
+            </div>
+          ) : (
+            <div className="qr-poster-grid" aria-label="Poster template grid">
+              {filtered.map((item: QRCodeRecord) => (
+                <article key={item.id} className="qr-poster-card">
+                  <div className="qr-poster-head">
+                    <span>{item.campaign_name}</span>
+                    <span>{POSTER_TYPE_LABELS[item.poster_type]}</span>
+                  </div>
 
-              <div className="qr-poster-code" aria-hidden="true">
-                <svg viewBox="0 0 64 64" width="84" height="84" fill="none">
-                  <rect x="2" y="2" width="60" height="60" stroke="var(--dark)" />
-                  <rect x="8" y="8" width="12" height="12" fill="var(--dark)" />
-                  <rect x="44" y="8" width="12" height="12" fill="var(--dark)" />
-                  <rect x="8" y="44" width="12" height="12" fill="var(--dark)" />
-                  <rect x="26" y="26" width="4" height="4" fill="var(--dark)" />
-                  <rect x="34" y="26" width="4" height="4" fill="var(--dark)" />
-                  <rect x="26" y="34" width="4" height="4" fill="var(--dark)" />
-                  <rect x="34" y="34" width="4" height="4" fill="var(--dark)" />
-                </svg>
-              </div>
+                  <p className="qr-card__creator">
+                    Creator: <span>@</span>
+                    {renderHandle(item.creator_handle)}
+                  </p>
 
-              <div className="qr-card__stats" aria-label="QR code performance">
-                <div className="qr-card__stat">
-                  <span className="qr-card__stat-label">Scans</span>
-                  <strong className="qr-card__stat-value">{item.scan_count}</strong>
-                </div>
-                <div className="qr-card__stat">
-                  <span className="qr-card__stat-label">Conversions</span>
-                  <strong className="qr-card__stat-value">{item.verified_customers}</strong>
-                </div>
-                <div className="qr-card__stat">
-                  <span className="qr-card__stat-label">Revenue</span>
-                  <strong className="qr-card__stat-value">{formatCurrency(item.attributed_revenue)}</strong>
-                </div>
-              </div>
+                  <div className="qr-poster-code" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" width="84" height="84" fill="none">
+                      <rect x="2" y="2" width="60" height="60" stroke="var(--dark)" />
+                      <rect x="8" y="8" width="12" height="12" fill="var(--dark)" />
+                      <rect x="44" y="8" width="12" height="12" fill="var(--dark)" />
+                      <rect x="8" y="44" width="12" height="12" fill="var(--dark)" />
+                      <rect x="26" y="26" width="4" height="4" fill="var(--dark)" />
+                      <rect x="34" y="26" width="4" height="4" fill="var(--dark)" />
+                      <rect x="26" y="34" width="4" height="4" fill="var(--dark)" />
+                      <rect x="34" y="34" width="4" height="4" fill="var(--dark)" />
+                    </svg>
+                  </div>
 
-              <p className="qr-poster-note">Print-ready export with attribution tags.</p>
-            </article>
-          ))}
-        </div>
+                  <div className="qr-card__stats" aria-label="QR code performance">
+                    <div className="qr-card__stat">
+                      <span className="qr-card__stat-label">Scans</span>
+                      <strong className="qr-card__stat-value">{item.scan_count}</strong>
+                    </div>
+                    <div className="qr-card__stat">
+                      <span className="qr-card__stat-label">Conversions</span>
+                      <strong className="qr-card__stat-value">{item.verified_customers}</strong>
+                    </div>
+                    <div className="qr-card__stat">
+                      <span className="qr-card__stat-label">Revenue</span>
+                      <strong className="qr-card__stat-value">{formatCurrency(item.attributed_revenue)}</strong>
+                    </div>
+                  </div>
+
+                  <p className="qr-poster-note">Print-ready export with attribution tags.</p>
+                </article>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </section>
   );

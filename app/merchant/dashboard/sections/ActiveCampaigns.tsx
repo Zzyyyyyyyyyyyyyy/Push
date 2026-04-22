@@ -12,7 +12,9 @@ function formatDeadline(deadline: string | null): string {
 }
 
 export function ActiveCampaigns({ campaigns }: ActiveCampaignsProps) {
-  const activeCampaigns = campaigns.filter((campaign) => campaign.status === 'active').slice(0, 5);
+  const visibleCampaigns = [...campaigns]
+    .sort((left, right) => new Date(right.created_at).getTime() - new Date(left.created_at).getTime())
+    .slice(0, 5);
 
   return (
     <section className="db-major-section" aria-labelledby="dashboard-campaigns-title">
@@ -26,17 +28,19 @@ export function ActiveCampaigns({ campaigns }: ActiveCampaignsProps) {
       </div>
 
       <div className="db-list-surface">
-        {activeCampaigns.length === 0 ? (
-          <p className="db-empty-copy">No active campaigns right now.</p>
+        {visibleCampaigns.length === 0 ? (
+          <p className="db-empty-copy">No campaigns yet.</p>
         ) : (
-          activeCampaigns.map((campaign) => (
+          visibleCampaigns.map((campaign) => (
             <article key={campaign.id} className="db-list-row db-campaign-row">
               <div className="db-row-main">
                 <h3 className="db-row-title">{campaign.title}</h3>
-                <p className="db-row-meta">{campaign.category ?? 'Uncategorized'} · Deadline {formatDeadline(campaign.deadline)}</p>
+                <p className="db-row-meta">
+                  {campaign.category?.trim() || '—'} · Deadline: {formatDeadline(campaign.deadline)}
+                </p>
               </div>
               <div className="db-row-side">
-                <StatusBadge status={campaign.status} />
+                <StatusBadge status={campaign.status}>{campaign.status.toUpperCase()}</StatusBadge>
                 <span className="db-row-metric">{campaign.spots_remaining}/{campaign.spots_total} spots</span>
               </div>
             </article>

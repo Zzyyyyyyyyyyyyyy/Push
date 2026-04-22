@@ -2,13 +2,10 @@
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { EmptyState, PageHeader } from '@/components/merchant/shared';
-import { api } from '@/lib/messaging/api-client';
 import type { Message, Thread } from '@/lib/messaging/types';
 import './messages.css';
 
-const MERCHANT_ID = 'demo-merchant-001';
-const MERCHANT_NAME = 'Blank Street Coffee';
-const MERCHANT_AVATAR = 'https://api.dicebear.com/7.x/initials/svg?seed=BSC';
+type ThreadWithMessages = Thread & { messages: Message[] };
 
 function formatTime(iso: string) {
   return new Date(iso).toLocaleTimeString('en-US', {
@@ -24,42 +21,73 @@ function relativeTime(iso: string) {
   });
 }
 
-export default function MessagesClient() {
-  const [threads, setThreads] = useState<Thread[]>([]);
-  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
+async function fetchThread(threadId: string): Promise<ThreadWithMessages> {
+  const response = await fetch(`/api/merchant/messages/threads/${threadId}`, { cache: 'no-store' });
+
+  if (!response.ok) {
+    throw new Error('Failed to load thread');
+  }
+
+  return response.json();
+}
+
+export default function MessagesClient({ initialThreads }: { initialThreads: Thread[] }) {
+  const [threads, setThreads] = useState<Thread[]>(initialThreads);
+  const [activeThreadId, setActiveThreadId] = useState<string | null>(initialThreads[0]?.id ?? null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState('');
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    let mounted = true;
-
-    api.messages.listThreads('merchant', MERCHANT_ID).then((items) => {
-      if (!mounted) {
-        return;
-      }
-      setThreads(items);
-      setActiveThreadId(items[0]?.id ?? null);
-      setReady(true);
-    });
-
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  const [isLoadingMessages, setIsLoadingMessages] = useState(initialThreads.length > 0);
 
   useEffect(() => {
     if (!activeThreadId) {
       setMessages([]);
+      setIsLoadingMessages(false);
       return;
     }
 
-    api.messages.getMessages(activeThreadId).then((result) => {
-      setMessages(result.messages);
+    let cancelled = false;
+    setIsLoadingMessages(true);
+
+    fetchThread(activeThreadId)
+      .then((thread) => {
+        if (cancelled) {
+          return;
+        }
+
+        setMessages(thread.messages);
+        setThreads((prev) =>
+          prev.map((item) =>
+            item.id === thread.id
+              ? {
+                  ...item,
+                  participants: thread.participants,
+                  campaignId: thread.campaignId,
+                  campaignTitle: thread.campaignTitle,
+                  lastMessage: thread.lastMessage,
+                  unreadCount: 0,
+                  updatedAt: thread.updatedAt,
+                }
+              : item,
+          ),
+        );
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoadingMessages(false);
+        }
+      });
+
+    fetch(`/api/merchant/messages/threads/${activeThreadId}/read`, {
+      method: 'PATCH',
+    }).then(() => {
+      if (!cancelled) {
+        setThreads((prev) => prev.map((thread) => (thread.id === activeThreadId ? { ...thread, unreadCount: 0 } : thread)));
+      }
     });
-    api.messages.markRead(activeThreadId, MERCHANT_ID).then(() => {
-      setThreads((prev) => prev.map((t) => (t.id === activeThreadId ? { ...t, unreadCount: 0 } : t)));
-    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [activeThreadId]);
 
   const activeThread = useMemo(
@@ -75,17 +103,22 @@ export default function MessagesClient() {
       return;
     }
 
-    await api.messages.sendMessage(
-      {
-        threadId: activeThreadId,
-        content: trimmed,
+    const response = await fetch(`/api/merchant/messages/threads/${activeThreadId}/messages`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
       },
-      MERCHANT_ID,
-      'merchant',
-    );
+      body: JSON.stringify({
+        content: trimmed,
+      }),
+    });
 
-    const result = await api.messages.getMessages(activeThreadId);
-    setMessages(result.messages);
+    if (!response.ok) {
+      return;
+    }
+
+    const createdMessage = (await response.json()) as Message;
+    setMessages((prev) => [...prev, createdMessage]);
     setThreads((prev) =>
       prev.map((thread) =>
         thread.id === activeThreadId
@@ -94,7 +127,7 @@ export default function MessagesClient() {
               lastMessage: {
                 content: trimmed,
                 createdAt: new Date().toISOString(),
-                senderId: MERCHANT_ID,
+                senderId: createdMessage.senderId,
               },
               updatedAt: new Date().toISOString(),
             }
@@ -113,19 +146,17 @@ export default function MessagesClient() {
         action={<button className="btn-primary">New message</button>}
       />
 
-      {!ready ? (
-        <div className="msg-loading">Loading conversations...</div>
-      ) : threads.length === 0 ? (
+      {threads.length === 0 ? (
         <div className="msg-empty-wrap">
-          <EmptyState title="No conversations" description="Reach out to creators to start a thread." />
+          <EmptyState title="No conversations yet" description="Message a creator from their applicant card." />
         </div>
       ) : (
         <div className="msg-layout">
           <aside className="msg-sidebar" aria-label="Conversation list">
             {threads.map((thread) => {
-              const other = thread.participants.find((p) => p.userId !== MERCHANT_ID) ?? {
+              const other = thread.participants.find((participant) => participant.role !== 'merchant') ?? {
                 name: 'Unknown creator',
-                avatar: MERCHANT_AVATAR,
+                avatar: '',
               };
               const active = thread.id === activeThreadId;
 
@@ -136,7 +167,7 @@ export default function MessagesClient() {
                   type="button"
                   onClick={() => setActiveThreadId(thread.id)}
                 >
-                  <img className="msg-avatar" src={other.avatar} alt={other.name} />
+                  {other.avatar ? <img className="msg-avatar" src={other.avatar} alt={other.name} /> : <div className="msg-avatar" aria-hidden="true" />}
                   <div className="msg-thread-body">
                     <div className="msg-thread-top">
                       <span className="msg-name">{other.name}</span>
@@ -154,21 +185,25 @@ export default function MessagesClient() {
 
           <section className="msg-chat" aria-label="Chat window">
             <header className="msg-chat-head">
-              <h2>{activeThread?.participants.find((p) => p.userId !== MERCHANT_ID)?.name ?? MERCHANT_NAME}</h2>
+              <h2>{activeThread?.participants.find((participant) => participant.role !== 'merchant')?.name ?? 'Conversation'}</h2>
             </header>
 
-            <div className="msg-bubbles">
-              {messages.map((message) => {
-                const own = message.senderId === MERCHANT_ID;
+            {isLoadingMessages ? (
+              <div className="msg-loading">Loading conversation...</div>
+            ) : (
+              <div className="msg-bubbles">
+                {messages.map((message) => {
+                  const own = message.senderRole === 'merchant';
 
-                return (
-                  <article key={message.id} className={`msg-bubble ${own ? 'msg-bubble--own' : 'msg-bubble--other'}`}>
-                    <p>{message.content}</p>
-                    <time>{formatTime(message.createdAt)}</time>
-                  </article>
-                );
-              })}
-            </div>
+                  return (
+                    <article key={message.id} className={`msg-bubble ${own ? 'msg-bubble--own' : 'msg-bubble--other'}`}>
+                      <p>{message.content}</p>
+                      <time>{formatTime(message.createdAt)}</time>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
 
             <form className="msg-input-row" onSubmit={handleSend}>
               <input

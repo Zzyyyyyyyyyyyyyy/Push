@@ -1,20 +1,20 @@
 'use client';
 
 import { useState } from 'react';
-import type { CampaignStatus } from '../mock';
+type CampaignActionStatus = 'active' | 'paused' | 'draft' | 'closed';
 
 interface CampaignActionsProps {
-  initialStatus: CampaignStatus;
+  initialStatus: CampaignActionStatus;
 }
 
-function nextPrimaryLabel(status: CampaignStatus): string {
+function nextPrimaryLabel(status: CampaignActionStatus): string {
   if (status === 'active') return 'Pause Campaign';
   if (status === 'paused') return 'Resume Campaign';
   return 'Close Campaign';
 }
 
 export function CampaignActions({ initialStatus }: CampaignActionsProps) {
-  const [status, setStatus] = useState<CampaignStatus>(initialStatus);
+  const [status, setStatus] = useState<CampaignActionStatus>(initialStatus);
 
   const onPrimaryClick = () => {
     if (status === 'active') setStatus('paused');
