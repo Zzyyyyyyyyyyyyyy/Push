@@ -7,7 +7,7 @@
 >
 > ---
 
-## 🎁 v3 产品增强：Mystery Drop 盲盒奖励（2026-04-21，设计中）
+## 🎁 v3 产品增强：Mystery Drop 盲盒奖励（2026-04-22，已实现并验证）
 
 在 v2 的四层归因基础上加一个**游戏化层**——creator 发布活动时可以指定"**第 N 个到店的人中大奖**"，客人到店兑换那一刻才揭晓。
 
@@ -78,13 +78,18 @@
 
 商家看到的 per-creator 归因依然完整。
 
-### 待办排期
+### 实施结果（2026-04-22）
 
-- ⏳ 031 migration（schema + RPC 扩展）
-- ⏳ Wizard step 5 UI 加字段
-- ⏳ `/scan/[shortCode]` 客人端 landing：**可选**是否要暗示"有神秘奖励"还是完全不提（产品决定）
-- ⏳ `/merchant/redeem` + `/redeem-terminal` 成功卡 bonus 特效
-- ⏳ 端到端测试：第 3/7/15 次 redeem 实际触发 bonus
+- ✅ **031 migration** applied live：`hero_offers` 加 `bonus_positions int[]` (GIN-indexed) / `bonus_reward_text` / `bonus_reward_description`；`offer_redemptions` 加 `is_bonus_drop boolean` (partial btree index)；RPC `merchant_redeem_claim` 扩展为原子检查 `bonus_positions @> ARRAY[new_count]`，匹配时返回 `{is_bonus_position, bonus_reward_text, bonus_reward_description, position_number}` 并在 `credit_ledger` 多写一条 `+50 bonus_drop`（总积分 +65 而非 +15）
+- ✅ **032 migration** applied live：放宽 `offer_redemptions.verification_id` 为 nullable（v1 OCR 时代遗留的 NOT NULL 约束，v2 RPC 根本不写这一列，之前 RPC 在生产会直接 NULL violation）
+- ✅ **TS 类型 + 解析器** 扩展：`HeroOffer` 加三字段；`lib/api/campaigns.ts` 的 `parseHeroOffer` 接受 `number[]` 或逗号/空格/分号分隔字符串，去重+排序+cap 20；`getHeroOfferColumns` 写新列；`redeem.execute()` 返回类型加 bonus 字段
+- ✅ **Wizard step 5 UI**（`app/merchant/campaigns/new/page.tsx`）：在 Hero Offer 里加 "BONUS DROPS (OPTIONAL)" 子区块 — 三个字段（positions、reward text、reward description），全英文，Editorial Hard Modern 风格（border-radius 0、offset shadow、CSGenioMono eyebrow），实时解析校验
+- ✅ **Redeem UI 金色特效**：
+  - `/merchant/redeem` — inline success 卡片有 `.redeem-inline-success--bonus` 变体，金色背景 + 🎁 标题 + bonus reward + "HAND THIS TO THE CUSTOMER" 店员提示
+  - `/redeem-terminal` — 全屏 `.rt-success-flash--bonus` 变体，🎁 + "BONUS DROP!" 巨字 + reward 描述 + "+65 CREDIT" + "POSITION #N — HAND PRIZE TO CUSTOMER"
+- ✅ **End-to-end RPC smoke test**：live DB 里跑事务 — bonus_positions=`{1,3}`，依次 redeem 3 个 claim，位置 1/3 返回 `is_bonus_position=true`，位置 2 返回 false；`offer_redemptions.is_bonus_drop` 写表 `t/f/t` 正确；测试后整事务 ROLLBACK，线上数据无污染
+- ⏳ **`/scan/[shortCode]` 客人端 landing 是否暗示"有神秘奖励"** — 产品决定待定，代码保持不暗示（保持神秘）
+- ⏳ **UI 真机点一遍 Chrome MCP**：建议 user 手动跑一遍 wizard 创建带 bonus 的 campaign + `/redeem-terminal` 兑换到 bonus 位置
 
 ---
 
@@ -187,7 +192,7 @@ customer_users      — 统一客人身份（cookie 升级版）
 
 **待办**：
 - ⏳ **Credit 兑换 reward 系统** — 表已建，兑换机制等产品方向（占位 D）
-- ⏳ **Mystery Drop 盲盒奖励**（顶部 v3 章节）— 设计完成，待 migration + wizard UI + redeem 成功卡特效
+- ✅ **Mystery Drop 盲盒奖励**（v3，Wave 8 complete）— 031 + 032 migration live，TS + wizard + 两个 redeem 页面全部接通；RPC smoke test 事务验证通过（pos 1/3 bonus，pos 2 非 bonus）
 - ✅ **028 seed 扩展**（Wave 7 complete）：用 `SELECT auth.users WHERE email` 替硬编码 UUID + `row_number() CTE` 替 `max(uuid)`。应用到 live DB 后 applications=6 / qr_codes=3 / click_events=17 / offer_claims=3 / threads=2 / messages=6 / notifications=3 / billing_invoices=2 / payments=2；商家页面都有真实内容了
 - ✅ **Campaign wizard E2E**（Wave 7 complete）：curl POST 完整 payload → 真实 DB 原子插入 1 campaigns + 1 hero_offers + 2 campaign_locations；坏 UUID 友好回退到 "Campaign not found"；migration 029 relax 了 `category/commission_split/tier_target/content_type/platform` 为 nullable（TS 类型不需要这些字段）
 - ⏳ **Creator 端**（合作者 B 负责，非本仓库）

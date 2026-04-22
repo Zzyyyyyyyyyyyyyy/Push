@@ -27,6 +27,9 @@ type FormData = {
   dueDate: string;
   applicable_location_ids: string[];
   hero_offer: HeroOfferDraft;
+  // Mystery Drop (v3): raw user text for bonus positions. Parsed on change +
+  // on submit into hero_offer.bonus_positions: number[].
+  bonusPositionsInput: string;
 };
 
 type FormErrorKey =
@@ -46,7 +49,28 @@ type FormErrorKey =
   | "hero_offer_valid_from"
   | "hero_offer_valid_until"
   | "hero_offer_max_redemptions_per_customer"
-  | "hero_offer_max_redemptions_total";
+  | "hero_offer_max_redemptions_total"
+  | "hero_offer_bonus_positions"
+  | "hero_offer_bonus_reward_text";
+
+const MAX_BONUS_POSITIONS = 20;
+
+// Mirror of server-side parseBonusPositions in lib/api/campaigns.ts.
+// Returns sorted unique positive int[]  OR  undefined if input is blank  OR
+// the string "INVALID" sentinel if input has non-numeric tokens.
+function parseBonusPositionsInput(raw: string): number[] | "INVALID" | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const tokens = trimmed.split(/[,\s;]+/u).filter(Boolean);
+  if (tokens.length === 0) return undefined;
+  const nums: number[] = [];
+  for (const token of tokens) {
+    const n = Number(token);
+    if (!Number.isInteger(n) || n < 1) return "INVALID";
+    nums.push(n);
+  }
+  return [...new Set(nums)].sort((a, b) => a - b);
+}
 
 type FormErrors = Partial<Record<FormErrorKey, string>>;
 
@@ -172,7 +196,11 @@ function createEmptyForm(): FormData {
       description: "",
       valid_from: campaignStart,
       valid_until: addDaysToDateTimeLocal(campaignStart, 2),
+      bonus_positions: undefined,
+      bonus_reward_text: "",
+      bonus_reward_description: "",
     },
+    bonusPositionsInput: "",
   };
 }
 
@@ -472,6 +500,34 @@ export default function CampaignNewPage() {
         nextErrors.hero_offer_max_redemptions_total =
           "Total campaign limit must be 1 or more.";
       }
+
+      // Mystery Drop (v3) — bonus positions + reward text validation.
+      const bonusRaw = form.bonusPositionsInput.trim();
+      const bonusRewardText = form.hero_offer.bonus_reward_text?.trim() ?? "";
+
+      if (bonusRaw) {
+        const parsed = parseBonusPositionsInput(bonusRaw);
+        if (parsed === "INVALID") {
+          nextErrors.hero_offer_bonus_positions =
+            "Positions must be positive integers separated by commas or spaces.";
+        } else if (Array.isArray(parsed)) {
+          if (parsed.length > MAX_BONUS_POSITIONS) {
+            nextErrors.hero_offer_bonus_positions = `At most ${MAX_BONUS_POSITIONS} bonus positions.`;
+          } else if (
+            typeof totalLimit === "number" &&
+            !Number.isNaN(totalLimit) &&
+            totalLimit > 0 &&
+            parsed.some((n) => n > totalLimit)
+          ) {
+            nextErrors.hero_offer_bonus_positions = `Each position must be ≤ total campaign limit (${totalLimit}).`;
+          }
+
+          if (!nextErrors.hero_offer_bonus_positions && !bonusRewardText) {
+            nextErrors.hero_offer_bonus_reward_text =
+              "Reward text is required when bonus positions are set.";
+          }
+        }
+      }
     }
 
     return nextErrors;
@@ -563,6 +619,14 @@ export default function CampaignNewPage() {
       return null;
     }
 
+    // Mystery Drop (v3) — re-parse the raw input on submit; validation passed.
+    const parsedBonus = parseBonusPositionsInput(form.bonusPositionsInput);
+    const bonusPositions = Array.isArray(parsedBonus) && parsedBonus.length > 0
+      ? parsedBonus
+      : undefined;
+    const bonusRewardText = form.hero_offer.bonus_reward_text?.trim();
+    const bonusRewardDescription = form.hero_offer.bonus_reward_description?.trim();
+
     return {
       type: offerType,
       value,
@@ -571,6 +635,10 @@ export default function CampaignNewPage() {
       description,
       valid_from: toIsoFromDateTimeLocal(form.hero_offer.valid_from),
       valid_until: toIsoFromDateTimeLocal(form.hero_offer.valid_until),
+      bonus_positions: bonusPositions,
+      bonus_reward_text: bonusPositions && bonusRewardText ? bonusRewardText : undefined,
+      bonus_reward_description:
+        bonusPositions && bonusRewardDescription ? bonusRewardDescription : undefined,
     };
   }
 
@@ -1402,6 +1470,113 @@ export default function CampaignNewPage() {
                       Leave blank for unlimited redemptions.
                     </span>
                   )}
+                </div>
+              </div>
+
+              {/* ── Mystery Drop (v3) — optional bonus positions ── */}
+              <div className="cn-bonus-drop">
+                <div className="cn-bonus-drop-header">
+                  <span className="cn-bonus-drop-eyebrow">BONUS DROPS (OPTIONAL)</span>
+                  <span className="cn-bonus-drop-icon" aria-hidden="true">🎁</span>
+                </div>
+                <p className="cn-bonus-drop-copy">
+                  Pick customer positions that win a bigger prize. The N-th redeemer
+                  will see a BONUS DROP flash at the register. Leave blank to skip.
+                </p>
+
+                <div className="cn-field">
+                  <label htmlFor="cw-hero-bonus-positions">
+                    Bonus Positions
+                  </label>
+                  <input
+                    id="cw-hero-bonus-positions"
+                    type="text"
+                    placeholder="e.g. 3, 7, 15"
+                    autoComplete="off"
+                    className={
+                      errors.hero_offer_bonus_positions ? "cn-input--error" : undefined
+                    }
+                    value={form.bonusPositionsInput}
+                    onChange={(event) => {
+                      const raw = event.target.value;
+                      setForm((current) => ({
+                        ...current,
+                        bonusPositionsInput: raw,
+                        hero_offer: {
+                          ...current.hero_offer,
+                          bonus_positions: (() => {
+                            const parsed = parseBonusPositionsInput(raw);
+                            return Array.isArray(parsed) ? parsed : undefined;
+                          })(),
+                        },
+                      }));
+                      setErrors((current) => ({
+                        ...current,
+                        hero_offer_bonus_positions: undefined,
+                      }));
+                    }}
+                  />
+                  {errors.hero_offer_bonus_positions ? (
+                    <span className="cn-error-msg" role="alert">
+                      {errors.hero_offer_bonus_positions}
+                    </span>
+                  ) : (
+                    <span className="cn-field-hint">
+                      Comma or space separated positive integers. Max 20 entries.
+                    </span>
+                  )}
+                </div>
+
+                <div className="cn-field">
+                  <label htmlFor="cw-hero-bonus-reward-text">
+                    Bonus Reward (Short)
+                  </label>
+                  <input
+                    id="cw-hero-bonus-reward-text"
+                    type="text"
+                    maxLength={60}
+                    placeholder="Free espresso machine"
+                    autoComplete="off"
+                    className={
+                      errors.hero_offer_bonus_reward_text ? "cn-input--error" : undefined
+                    }
+                    value={form.hero_offer.bonus_reward_text ?? ""}
+                    onChange={(event) =>
+                      setHeroOffer(
+                        { bonus_reward_text: event.target.value },
+                        ["hero_offer_bonus_reward_text"],
+                      )
+                    }
+                  />
+                  {errors.hero_offer_bonus_reward_text ? (
+                    <span className="cn-error-msg" role="alert">
+                      {errors.hero_offer_bonus_reward_text}
+                    </span>
+                  ) : (
+                    <span className="cn-field-hint">
+                      Headline shown on the staff screen when a bonus hits. Up to 60 chars.
+                    </span>
+                  )}
+                </div>
+
+                <div className="cn-field">
+                  <label htmlFor="cw-hero-bonus-reward-description">
+                    Bonus Reward Detail
+                  </label>
+                  <textarea
+                    id="cw-hero-bonus-reward-description"
+                    rows={3}
+                    placeholder="Shown to the cashier with the flash so they can hand it to the customer."
+                    value={form.hero_offer.bonus_reward_description ?? ""}
+                    onChange={(event) =>
+                      setHeroOffer({
+                        bonus_reward_description: event.target.value,
+                      })
+                    }
+                  />
+                  <span className="cn-field-hint">
+                    Optional — extra context for the cashier.
+                  </span>
                 </div>
               </div>
 

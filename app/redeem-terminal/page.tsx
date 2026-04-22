@@ -8,6 +8,8 @@ import {
   type ChangeEvent,
 } from "react";
 
+import "./redeem-terminal.css";
+
 type RedeemResult = {
   claim_id: string;
   claim_code: string;
@@ -34,11 +36,19 @@ type RedeemResponse = {
   visit_id?: string;
   redemption_id?: string;
   offer_remaining?: number;
+  is_bonus_position?: boolean;
+  bonus_reward_text?: string | null;
+  bonus_reward_description?: string | null;
+  position_number?: number;
 };
 
 type SuccessState = {
   claimId: string;
   offerRemaining: number | null;
+  is_bonus_position?: boolean;
+  bonus_reward_text?: string | null;
+  bonus_reward_description?: string | null;
+  position_number?: number;
 };
 
 function formatOffer(offer: RedeemResult["hero_offer"]) {
@@ -228,21 +238,23 @@ export default function RedeemTerminalPage() {
 
       const payload = (await response.json()) as RedeemResponse | { error?: string };
 
-      if (!response.ok) {
+      if (!response.ok || !("ok" in payload) || payload.ok !== true) {
         const message =
-          "error" in payload
-            ? normalizeErrorMessage(payload.error)
-            : "REDEEM FAILED";
+          "error" in payload ? normalizeErrorMessage(payload.error) : "REDEEM FAILED";
         showToast(message);
         return;
       }
 
-      const body = payload as RedeemResponse;
+      const body = payload;
       setResults((current) => current.filter((item) => item.claim_id !== claimId));
       setSuccessState({
         claimId,
         offerRemaining:
           typeof body.offer_remaining === "number" ? body.offer_remaining : null,
+        is_bonus_position: body.is_bonus_position === true,
+        bonus_reward_text: body.bonus_reward_text ?? null,
+        bonus_reward_description: body.bonus_reward_description ?? null,
+        position_number: body.position_number,
       });
 
       if (successTimeoutRef.current) {
@@ -261,6 +273,12 @@ export default function RedeemTerminalPage() {
     }
   }
 
+  const isBonusFlash = successState?.is_bonus_position === true;
+  const successFooter =
+    typeof successState?.position_number === "number"
+      ? `POSITION #${successState.position_number} — HAND PRIZE TO CUSTOMER`
+      : "POSITION #-- — HAND PRIZE TO CUSTOMER";
+
   return (
     <div className="rt-terminal">
       {toastMessage ? (
@@ -270,13 +288,37 @@ export default function RedeemTerminalPage() {
       ) : null}
 
       {successState ? (
-        <div className="rt-success-flash" role="status" aria-live="assertive">
-          <div className="rt-success-mark">✓</div>
-          <div className="rt-success-title">REDEEMED ✓</div>
-          <div className="rt-success-credit">+15 CREDIT TO CUSTOMER</div>
-          <div className="rt-success-remaining">
-            {successState.offerRemaining ?? "--"} REMAINING
+        <div
+          className={`rt-success-flash${
+            isBonusFlash ? " rt-success-flash--bonus" : ""
+          }`}
+          role="status"
+          aria-live="assertive"
+        >
+          <div className="rt-success-mark">{isBonusFlash ? "🎁" : "✓"}</div>
+          <div className="rt-success-title">
+            {isBonusFlash ? "🎁 BONUS DROP!" : "REDEEMED ✓"}
           </div>
+          {isBonusFlash ? (
+            <>
+              <div className="rt-success-bonus">
+                {successState.bonus_reward_text ?? "BONUS PRIZE"}
+              </div>
+              {successState.bonus_reward_description ? (
+                <div className="rt-success-description">
+                  {successState.bonus_reward_description}
+                </div>
+              ) : null}
+              <div className="rt-success-footer">{successFooter}</div>
+            </>
+          ) : (
+            <>
+              <div className="rt-success-credit">+15 CREDIT TO CUSTOMER</div>
+              <div className="rt-success-remaining">
+                {successState.offerRemaining ?? "--"} REMAINING
+              </div>
+            </>
+          )}
         </div>
       ) : null}
 

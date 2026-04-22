@@ -823,3 +823,45 @@
     align-items: stretch;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Mystery Drop (v3) — optional bonus positions sub-section
+   ───────────────────────────────────────────────────────────── */
+.cn-bonus-drop {
+  margin-top: 32px;
+  padding: 24px;
+  border: 1px solid var(--dark);
+  background: var(--surface, #faf7f0);
+  box-shadow: 4px 4px 0 var(--dark);
+}
+
+.cn-bonus-drop-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.cn-bonus-drop-eyebrow {
+  font-family: "CS Genio Mono", var(--font-body), monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dark);
+}
+
+.cn-bonus-drop-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.cn-bonus-drop-copy {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--graphite, #555);
+  margin: 0 0 20px;
+}
+
+.cn-bonus-drop .cn-field + .cn-field {
+  margin-top: 16px;
+}

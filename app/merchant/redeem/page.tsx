@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { EmptyState, PageHeader } from "@/components/merchant/shared";
+import { EmptyState } from "@/components/merchant/shared";
 import "./redeem.css";
 
 type RedeemResult = {
@@ -37,10 +37,23 @@ type RedeemResponse = {
   visit_id?: string;
   redemption_id?: string;
   offer_remaining?: number;
+  is_bonus_position?: boolean;
+  bonus_reward_text?: string | null;
+  bonus_reward_description?: string | null;
+  position_number?: number;
+};
+
+type RecentSuccessState = {
+  claimId: string;
+  message: string;
+  is_bonus_position?: boolean;
+  bonus_reward_text?: string | null;
+  bonus_reward_description?: string | null;
+  position_number?: number;
 };
 
 function formatClaimedAt(value: string) {
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
     hour: "2-digit",
@@ -88,10 +101,9 @@ export default function MerchantRedeemPage() {
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [activeClaimId, setActiveClaimId] = useState<string | null>(null);
-  const [recentSuccess, setRecentSuccess] = useState<{
-    claimId: string;
-    message: string;
-  } | null>(null);
+  const [recentSuccess, setRecentSuccess] = useState<RecentSuccessState | null>(
+    null,
+  );
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const trimmedQuery = query.trim();
@@ -138,9 +150,7 @@ export default function MerchantRedeemPage() {
 
         if (!response.ok) {
           throw new Error(
-            !Array.isArray(payload) && payload.error
-              ? payload.error
-              : "Search failed",
+            !Array.isArray(payload) && payload.error ? payload.error : "Search failed",
           );
         }
 
@@ -151,9 +161,7 @@ export default function MerchantRedeemPage() {
         }
 
         setResults([]);
-        setSearchError(
-          error instanceof Error ? error.message : "Search failed",
-        );
+        setSearchError(error instanceof Error ? error.message : "Search failed");
       } finally {
         setIsSearching(false);
       }
@@ -179,7 +187,7 @@ export default function MerchantRedeemPage() {
 
       const payload = (await response.json()) as RedeemResponse | { error?: string };
 
-      if (!response.ok) {
+      if (!response.ok || !("ok" in payload) || payload.ok !== true) {
         const message =
           "error" in payload
             ? normalizeErrorMessage(payload.error)
@@ -189,10 +197,21 @@ export default function MerchantRedeemPage() {
         return;
       }
 
-      const body = payload as RedeemResponse;
-      const successMessage = "REDEEMED +15 CREDIT";
+      const body = payload;
+      const isBonus = body.is_bonus_position === true;
+      const successMessage = isBonus
+        ? (body.bonus_reward_text ?? "BONUS DROP").toUpperCase()
+        : "REDEEMED +15 CREDIT";
+
       setResults((current) => current.filter((item) => item.claim_id !== claimId));
-      setRecentSuccess({ claimId, message: successMessage });
+      setRecentSuccess({
+        claimId,
+        message: successMessage,
+        is_bonus_position: isBonus,
+        bonus_reward_text: body.bonus_reward_text ?? null,
+        bonus_reward_description: body.bonus_reward_description ?? null,
+        position_number: body.position_number,
+      });
       pushToast("success", successMessage);
     } catch {
       setRecentSuccess(null);
@@ -202,13 +221,21 @@ export default function MerchantRedeemPage() {
     }
   }
 
+  const bonusPositionLabel =
+    typeof recentSuccess?.position_number === "number"
+      ? `POSITION #${recentSuccess.position_number}`
+      : "POSITION #--";
+
   return (
     <div className="redeem-page">
-      <PageHeader
-        eyebrow="OPERATIONS"
-        title="Redeem"
-        subtitle="Search by last four digits or a claim code, then redeem on behalf of the customer."
-      />
+      <header className="redeem-page-header">
+        <p className="redeem-page-eyebrow">OPERATIONS</p>
+        <h1 className="redeem-page-title">Redeem</h1>
+        <p className="redeem-page-subtitle">
+          Search by last four digits or a claim code, then redeem on behalf of the
+          customer.
+        </p>
+      </header>
 
       <section className="redeem-search-shell">
         <div className="redeem-search-card">
@@ -235,9 +262,35 @@ export default function MerchantRedeemPage() {
         </div>
 
         {recentSuccess ? (
-          <div className="redeem-inline-success" role="status">
-            <span className="redeem-inline-success-label">LATEST</span>
-            <span>{recentSuccess.message}</span>
+          <div
+            className={`redeem-inline-success${
+              recentSuccess.is_bonus_position ? " redeem-inline-success--bonus" : ""
+            }`}
+            role="status"
+          >
+            {recentSuccess.is_bonus_position ? (
+              <>
+                <span className="redeem-inline-success-label">
+                  🎁 BONUS DROP — {bonusPositionLabel}
+                </span>
+                <span className="redeem-inline-success-bonus">
+                  {recentSuccess.bonus_reward_text ?? "BONUS PRIZE"}
+                </span>
+                {recentSuccess.bonus_reward_description ? (
+                  <p className="redeem-inline-success-description">
+                    {recentSuccess.bonus_reward_description}
+                  </p>
+                ) : null}
+                <span className="redeem-inline-success-hint">
+                  HAND THIS TO THE CUSTOMER
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="redeem-inline-success-label">LATEST</span>
+                <span>{recentSuccess.message}</span>
+              </>
+            )}
           </div>
         ) : null}
       </section>
@@ -247,7 +300,7 @@ export default function MerchantRedeemPage() {
       ) : results.length === 0 && !isSearching && !searchError ? (
         <EmptyState
           title="No claims ready"
-          description="No claims found in 'claimed' state matching that input."
+          description="No claims found in claimed state matching that input."
         />
       ) : (
         <section className="redeem-results-section" aria-live="polite">

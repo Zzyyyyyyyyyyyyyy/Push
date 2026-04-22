@@ -4,6 +4,40 @@
   gap: 24px;
 }
 
+.redeem-page-header {
+  display: grid;
+  gap: 10px;
+}
+
+.redeem-page-eyebrow {
+  color: var(--primary);
+  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.redeem-page-title {
+  color: var(--dark);
+  font-family: var(--font-display, "Darky", sans-serif);
+  font-size: clamp(44px, 7vw, 76px);
+  font-weight: 900;
+  letter-spacing: -0.06em;
+  line-height: 0.9;
+  margin: 0;
+}
+
+.redeem-page-subtitle {
+  color: var(--graphite);
+  font-family: var(--font-display, "Darky", sans-serif);
+  font-size: clamp(18px, 2.4vw, 24px);
+  line-height: 1.15;
+  margin: 0;
+  max-width: 28ch;
+}
+
 .redeem-search-shell {
   display: grid;
   gap: 16px;
@@ -28,9 +62,10 @@
 .redeem-search-label,
 .redeem-results-label,
 .redeem-inline-success-label,
+.redeem-inline-success-hint,
 .redeem-result-meta dt {
   color: var(--primary);
-  font-family: var(--font-body);
+  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -44,7 +79,7 @@
   border-radius: 0;
   box-shadow: inset 0 0 0 1px rgba(0, 48, 73, 0.04);
   color: var(--dark);
-  font-family: var(--font-body);
+  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
   font-size: clamp(28px, 6vw, 52px);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -67,7 +102,7 @@
   align-items: center;
   color: var(--graphite);
   display: flex;
-  font-family: var(--font-body);
+  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
   font-size: 12px;
   font-weight: 700;
   gap: 12px;
@@ -90,9 +125,50 @@
 
 .redeem-inline-success span:last-child {
   color: var(--dark);
-  font-family: var(--font-body);
+  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
   font-size: 14px;
   font-weight: 700;
+}
+
+.redeem-inline-success--bonus {
+  --gold-flash: #F1C40F;
+  align-items: start;
+  background: var(--gold-flash);
+  border: 1px solid var(--dark);
+  border-left: 1px solid var(--dark);
+  border-radius: 0;
+  box-shadow: 8px 8px 0 rgba(0, 48, 73, 0.24);
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+}
+
+.redeem-inline-success--bonus .redeem-inline-success-label,
+.redeem-inline-success--bonus .redeem-inline-success-hint {
+  color: var(--dark);
+}
+
+.redeem-inline-success-bonus {
+  color: var(--dark);
+  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
+  font-size: clamp(24px, 4vw, 32px);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.redeem-inline-success-description {
+  color: var(--dark);
+  font-family: var(--font-display, "Darky", sans-serif);
+  font-size: clamp(18px, 2vw, 24px);
+  line-height: 1.05;
+  margin: 0;
+  max-width: 28ch;
+}
+
+.redeem-inline-success-hint {
+  display: inline-block;
 }
 
 .redeem-results-section {
@@ -132,7 +208,7 @@
 
 .redeem-result-handle {
   color: var(--dark);
-  font-family: var(--font-display);
+  font-family: var(--font-display, "Darky", sans-serif);
   font-size: clamp(24px, 3vw, 36px);
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -144,7 +220,7 @@
 .redeem-result-campaign,
 .redeem-result-meta dd {
   color: var(--graphite);
-  font-family: var(--font-body);
+  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
 }
 
 .redeem-result-time {
@@ -157,7 +233,7 @@
 
 .redeem-result-offer {
   color: var(--dark);
-  font-family: var(--font-display);
+  font-family: var(--font-display, "Darky", sans-serif);
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -201,7 +277,7 @@
   border-radius: 0;
   box-shadow: 3px 3px 0 var(--accent);
   color: var(--surface-bright);
-  font-family: var(--font-body);
+  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -239,7 +315,7 @@
 .redeem-toast {
   box-shadow: 4px 4px 0 var(--dark);
   color: var(--dark);
-  font-family: var(--font-body);
+  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.06em;

@@ -21,7 +21,7 @@
   align-items: center;
   color: var(--dark);
   display: inline-flex;
-  font-family: var(--font-display);
+  font-family: var(--font-display, "Darky", sans-serif);
   font-size: 24px;
   font-style: italic;
   font-weight: 900;
@@ -39,7 +39,7 @@
 
 .rt-topbar-email {
   color: var(--text-muted);
-  font-family: var(--font-body);
+  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
   font-size: 10px;
   font-weight: 700;
   justify-self: center;
@@ -57,7 +57,7 @@
   border: 1px solid var(--dark);
   color: var(--dark);
   display: inline-flex;
-  font-family: var(--font-body);
+  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
   font-size: 11px;
   font-weight: 700;
   justify-content: center;
@@ -101,7 +101,7 @@
 .rt-toast {
   background: var(--primary);
   color: var(--surface-elevated);
-  font-family: var(--font-body);
+  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
   font-size: 12px;
   font-weight: 700;
   left: 12px;
@@ -134,7 +134,7 @@
 .rt-search-status,
 .rt-redeem-button,
 .rt-signout {
-  font-family: var(--font-body);
+  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -164,7 +164,7 @@
   border-left: 1px solid var(--line);
   color: var(--graphite);
   display: inline-flex;
-  font-family: var(--font-body);
+  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
   font-size: 10px;
   font-weight: 700;
   gap: 6px;
@@ -190,7 +190,7 @@
   background: var(--surface-bright);
   border: 1px solid var(--dark);
   color: var(--dark);
-  font-family: var(--font-body);
+  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
   font-size: clamp(28px, 8vw, 40px);
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -215,8 +215,10 @@
 .rt-search-error,
 .rt-result-source,
 .rt-result-meta,
-.rt-empty-copy {
-  font-family: var(--font-body);
+.rt-empty-copy,
+.rt-success-remaining,
+.rt-success-footer {
+  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
 }
 
 .rt-search-helper,
@@ -248,7 +250,7 @@
 
 .rt-empty-title {
   color: var(--text-muted);
-  font-family: var(--font-display);
+  font-family: var(--font-display, "Darky", sans-serif);
   font-size: clamp(32px, 11vw, 56px);
   font-weight: 900;
   letter-spacing: -0.05em;
@@ -285,11 +287,12 @@
 }
 
 .rt-result-offer {
-  font-family: var(--font-display);
+  font-family: var(--font-display, "Darky", sans-serif);
   font-size: clamp(26px, 7vw, 36px);
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 0.95;
+  margin: 0;
   text-transform: uppercase;
 }
 
@@ -298,6 +301,7 @@
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
+  margin: 0;
   text-transform: uppercase;
 }
 
@@ -305,6 +309,7 @@
   color: var(--graphite);
   font-size: 12px;
   letter-spacing: 0.08em;
+  margin: 0;
   text-transform: uppercase;
 }
 
@@ -340,8 +345,9 @@
 
 .rt-success-mark,
 .rt-success-title,
-.rt-success-credit {
-  font-family: var(--font-display);
+.rt-success-credit,
+.rt-success-description {
+  font-family: var(--font-display, "Darky", sans-serif);
 }
 
 .rt-success-mark {
@@ -373,11 +379,61 @@
 
 .rt-success-remaining {
   color: var(--dark);
-  font-family: var(--font-body);
   font-size: 16px;
   font-weight: 700;
   letter-spacing: 0.08em;
   margin-top: 12px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.rt-success-flash--bonus {
+  --gold-flash: #F1C40F;
+  background: var(--gold-flash);
+  border: 1px solid var(--dark);
+  border-radius: 0;
+  box-shadow: 10px 10px 0 rgba(0, 48, 73, 0.22);
+  gap: 8px;
+}
+
+.rt-success-flash--bonus .rt-success-mark,
+.rt-success-flash--bonus .rt-success-title,
+.rt-success-flash--bonus .rt-success-description,
+.rt-success-flash--bonus .rt-success-footer {
+  color: var(--dark);
+}
+
+.rt-success-flash--bonus .rt-success-mark {
+  font-size: clamp(72px, 18vw, 120px);
+  line-height: 1;
+}
+
+.rt-success-bonus {
+  color: var(--dark);
+  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
+  font-size: clamp(28px, 8vw, 40px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  margin-top: 8px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.rt-success-description {
+  font-size: clamp(22px, 6vw, 34px);
+  font-weight: 700;
+  line-height: 0.98;
+  margin-top: 8px;
+  max-width: 14ch;
+  text-align: center;
+}
+
+.rt-success-footer {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  margin-top: 14px;
   text-align: center;
   text-transform: uppercase;
 }
