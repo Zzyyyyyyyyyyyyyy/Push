@@ -22,6 +22,7 @@ type HeroOfferRow = {
   value_numeric: number | string | null;
   value_text: string | null;
   max_redemptions_total: number | null;
+  redeemed_count: number | null;
   valid_until: string | null;
 };
 
@@ -262,12 +263,32 @@ export async function POST(request: Request) {
 
     const { data: heroOffer, error: heroOfferError } = await supabase
       .from("hero_offers")
-      .select("id, campaign_id, type, value_numeric, value_text, max_redemptions_total, valid_until")
+      .select("id, campaign_id, type, value_numeric, value_text, max_redemptions_total, redeemed_count, valid_until")
       .eq("campaign_id", context.campaign.id)
       .single<HeroOfferRow>();
 
     if (heroOfferError) {
       throw new Error(heroOfferError.message);
+    }
+
+    // Refuse to hand out claim codes for an offer that can no longer redeem.
+    // Without this, customers get a code from /api/attribution/claim that
+    // only fails at the counter when the merchant RPC returns
+    // offer_expired / offer_sold_out — a terrible UX surprise.
+    if (heroOffer.valid_until && new Date(heroOffer.valid_until) <= new Date()) {
+      return NextResponse.json(
+        { error: "offer_expired" },
+        { status: 410 },
+      );
+    }
+    if (
+      heroOffer.max_redemptions_total !== null &&
+      (heroOffer.redeemed_count ?? 0) >= heroOffer.max_redemptions_total
+    ) {
+      return NextResponse.json(
+        { error: "offer_sold_out" },
+        { status: 410 },
+      );
     }
 
     const { data: click, error: clickError } = await supabase
