@@ -59,6 +59,12 @@ export function getHeroOfferColumns(heroOffer: HeroOffer) {
     max_redemptions_total: heroOffer.max_redemptions_total,
     valid_from: heroOffer.valid_from ?? null,
     valid_until: heroOffer.valid_until ?? null,
+    bonus_positions:
+      heroOffer.bonus_positions && heroOffer.bonus_positions.length > 0
+        ? heroOffer.bonus_positions
+        : null,
+    bonus_reward_text: heroOffer.bonus_reward_text ?? null,
+    bonus_reward_description: heroOffer.bonus_reward_description ?? null,
   };
 }
 
@@ -98,6 +104,9 @@ type HeroOfferRow = {
   max_redemptions_total: number | null;
   valid_from: string | null;
   valid_until: string | null;
+  bonus_positions: number[] | null;
+  bonus_reward_text: string | null;
+  bonus_reward_description: string | null;
 };
 
 export class ApiError extends Error {
@@ -215,6 +224,65 @@ function normalizeStatus(value: unknown): CampaignStatus | undefined {
   return value as CampaignStatus;
 }
 
+const MAX_BONUS_POSITIONS = 20;
+
+// Accepts: number[]  OR  string like "3,7,15" / "3 7 15" / "3; 7; 15"
+// Returns: sorted-ascending unique positive int[]  (or undefined if blank)
+function parseBonusPositions(
+  value: unknown,
+  maxRedemptionsTotal: number | null,
+): number[] | undefined {
+  if (value === undefined || value === null || value === "") {
+    return undefined;
+  }
+
+  let raw: unknown[];
+  if (Array.isArray(value)) {
+    raw = value;
+  } else if (typeof value === "string") {
+    raw = value
+      .split(/[,\s;]+/u)
+      .map((part) => part.trim())
+      .filter((part) => part.length > 0);
+  } else {
+    throw new ApiError(
+      422,
+      "hero_offer.bonus_positions must be an array or comma-separated string",
+    );
+  }
+
+  if (raw.length === 0) {
+    return undefined;
+  }
+
+  if (raw.length > MAX_BONUS_POSITIONS) {
+    throw new ApiError(
+      422,
+      `hero_offer.bonus_positions accepts at most ${MAX_BONUS_POSITIONS} entries`,
+    );
+  }
+
+  const parsed: number[] = [];
+  for (const item of raw) {
+    const n = asNumber(item, "hero_offer.bonus_positions[]");
+    if (!Number.isInteger(n) || n < 1) {
+      throw new ApiError(
+        422,
+        "hero_offer.bonus_positions must contain positive integers (≥ 1)",
+      );
+    }
+    if (maxRedemptionsTotal !== null && n > maxRedemptionsTotal) {
+      throw new ApiError(
+        422,
+        `hero_offer.bonus_positions: position ${n} exceeds max_redemptions_total (${maxRedemptionsTotal})`,
+      );
+    }
+    parsed.push(n);
+  }
+
+  return [...new Set(parsed)].sort((a, b) => a - b);
+}
+
 function parseHeroOffer(value: unknown, required: boolean): HeroOffer | undefined {
   if (value === undefined) {
     if (required) {
@@ -250,6 +318,30 @@ function parseHeroOffer(value: unknown, required: boolean): HeroOffer | undefine
     throw new ApiError(422, "hero_offer.type is invalid");
   }
 
+  // ── Mystery Drop (v3): bonus positions + reward text ──
+  const bonusPositions = parseBonusPositions(
+    value.bonus_positions,
+    maxRedemptionsTotal ?? null,
+  );
+  const bonusRewardText = asOptionalString(value.bonus_reward_text);
+  const bonusRewardDescription = asOptionalString(value.bonus_reward_description);
+
+  if (bonusPositions && bonusPositions.length > 0 && !bonusRewardText) {
+    throw new ApiError(
+      422,
+      "hero_offer.bonus_reward_text is required when bonus_positions is set",
+    );
+  }
+
+  const bonusFields: Pick<
+    HeroOffer,
+    "bonus_positions" | "bonus_reward_text" | "bonus_reward_description"
+  > = {
+    bonus_positions: bonusPositions,
+    bonus_reward_text: bonusRewardText,
+    bonus_reward_description: bonusRewardDescription,
+  };
+
   if (type === "percent_off") {
     const parsed = asNumber(offerValue, "hero_offer.value");
     if (!Number.isInteger(parsed) || parsed < 0 || parsed > 100) {
@@ -262,6 +354,7 @@ function parseHeroOffer(value: unknown, required: boolean): HeroOffer | undefine
       max_redemptions_total: maxRedemptionsTotal ?? null,
       valid_from: validFrom,
       valid_until: validUntil,
+      ...bonusFields,
     };
   }
 
@@ -277,6 +370,7 @@ function parseHeroOffer(value: unknown, required: boolean): HeroOffer | undefine
       max_redemptions_total: maxRedemptionsTotal ?? null,
       valid_from: validFrom,
       valid_until: validUntil,
+      ...bonusFields,
     };
   }
 
@@ -288,6 +382,7 @@ function parseHeroOffer(value: unknown, required: boolean): HeroOffer | undefine
     max_redemptions_total: maxRedemptionsTotal ?? null,
     valid_from: validFrom,
     valid_until: validUntil,
+    ...bonusFields,
   };
 }
 
@@ -548,7 +643,7 @@ export async function getTenantCampaigns(
       supabase
         .from("hero_offers")
         .select(
-          "campaign_id, type, value_numeric, value_text, max_redemptions_per_customer, max_redemptions_total, valid_from, valid_until",
+          "campaign_id, type, value_numeric, value_text, max_redemptions_per_customer, max_redemptions_total, valid_from, valid_until, bonus_positions, bonus_reward_text, bonus_reward_description",
         )
         .in("campaign_id", campaignIds),
     ]);
@@ -577,6 +672,12 @@ export async function getTenantCampaigns(
       max_redemptions_total: row.max_redemptions_total,
       valid_from: row.valid_from ?? undefined,
       valid_until: row.valid_until ?? undefined,
+      bonus_positions:
+        row.bonus_positions && row.bonus_positions.length > 0
+          ? row.bonus_positions
+          : undefined,
+      bonus_reward_text: row.bonus_reward_text ?? undefined,
+      bonus_reward_description: row.bonus_reward_description ?? undefined,
     } satisfies HeroOffer;
     offerMap.set(row.campaign_id, offer);
   }

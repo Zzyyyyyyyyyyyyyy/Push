@@ -1100,6 +1100,12 @@ const merchantReal = {
         redemption_id?: string;
         offer_remaining?: number;
         error?: string;
+        // Mystery Drop (v3): set by merchant_redeem_claim RPC when the
+        // new redemption count matches a hero_offers.bonus_positions entry.
+        position_number?: number;
+        is_bonus_position?: boolean;
+        bonus_reward_text?: string | null;
+        bonus_reward_description?: string | null;
       }>(`/merchant/redeem`, {
         method: "POST",
         body: JSON.stringify({ claim_id, location_id }),
