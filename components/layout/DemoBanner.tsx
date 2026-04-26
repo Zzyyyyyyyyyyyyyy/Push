@@ -20,7 +20,7 @@ export function DemoBanner() {
         left: 0,
         right: 0,
         zIndex: 9999,
-        background: "#c1121f",
+        background: "var(--editorial-pink)",
         height: "40px",
         display: "flex",
         alignItems: "center",
@@ -31,12 +31,12 @@ export function DemoBanner() {
     >
       <span
         style={{
-          fontFamily: "var(--font-body, 'CS Genio Mono', monospace)",
-          fontSize: "11px",
-          fontWeight: 700,
-          letterSpacing: "0.08em",
+          fontFamily: "var(--font-mono, 'CS Genio Mono', monospace)",
+          fontSize: "14px",
+          fontWeight: 500,
+          letterSpacing: "0",
           textTransform: "uppercase",
-          color: "#f5f2ec",
+          color: "var(--snow)",
         }}
       >
         Demo mode
@@ -44,7 +44,7 @@ export function DemoBanner() {
           style={{
             fontWeight: 400,
             textTransform: "none",
-            letterSpacing: "0.02em",
+            letterSpacing: "0",
             opacity: 0.75,
             marginLeft: "12px",
           }}
@@ -55,23 +55,24 @@ export function DemoBanner() {
       <button
         onClick={() => exitDemoMode()}
         style={{
-          background: "rgba(245,242,236,0.15)",
-          border: "1px solid rgba(245,242,236,0.4)",
-          color: "#f5f2ec",
-          fontFamily: "var(--font-body, 'CS Genio Mono', monospace)",
-          fontSize: "10px",
-          fontWeight: 700,
-          letterSpacing: "0.1em",
+          background: "transparent",
+          border: "1px solid var(--snow)",
+          borderRadius: "var(--r-sm)",
+          color: "var(--snow)",
+          fontFamily: "var(--font-mono, 'CS Genio Mono', monospace)",
+          fontSize: "12px",
+          fontWeight: 600,
+          letterSpacing: "0.04em",
           textTransform: "uppercase",
           padding: "4px 12px",
           cursor: "pointer",
-          transition: "background 0.15s ease",
+          transition: "transform 180ms var(--spring), background 180ms ease",
         }}
         onMouseEnter={(e) =>
-          (e.currentTarget.style.background = "rgba(245,242,236,0.25)")
+          (e.currentTarget.style.transform = "translate(1px, 1px)")
         }
         onMouseLeave={(e) =>
-          (e.currentTarget.style.background = "rgba(245,242,236,0.15)")
+          (e.currentTarget.style.transform = "none")
         }
       >
         Exit

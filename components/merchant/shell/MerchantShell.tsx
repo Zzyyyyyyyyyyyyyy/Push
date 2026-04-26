@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase';
@@ -145,7 +145,7 @@ function IconSignOut() {
 
 const sections: NavSection[] = [
   {
-    label: 'CAMPAIGNS',
+    label: 'CORE',
     items: [
       { label: 'Dashboard', href: '/merchant/dashboard', icon: <IconDashboard /> },
       { label: 'Campaigns', href: '/merchant/campaigns', icon: <IconCampaigns /> },
@@ -183,7 +183,11 @@ function NavItem({ href, icon, label, badge }: NavItemProps) {
   const isActive = pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <Link href={href} className={[`ms-nav-item`, isActive ? 'ms-nav-item--active' : ''].filter(Boolean).join(' ')}>
+    <Link
+      href={href}
+      aria-current={isActive ? 'page' : undefined}
+      className={[`ms-nav-item`, isActive ? 'ms-nav-item--active' : ''].filter(Boolean).join(' ')}
+    >
       <span className="ms-nav-item-icon">{icon}</span>
       <span className="ms-nav-item-label">{label}</span>
       {typeof badge === 'number' ? <span className="ms-nav-item-badge">{badge}</span> : null}
@@ -193,20 +197,7 @@ function NavItem({ href, icon, label, badge }: NavItemProps) {
 
 function RedeemTerminalLink() {
   return (
-    <Link
-      href="/redeem-terminal"
-      style={{
-        color: "rgba(245, 242, 236, 0.76)",
-        display: "inline-flex",
-        fontFamily: "'CSGenioMono', sans-serif",
-        fontSize: "10px",
-        fontWeight: 700,
-        letterSpacing: "0.1em",
-        marginLeft: "48px",
-        marginTop: "4px",
-        textTransform: "uppercase",
-      }}
-    >
+    <Link href="/redeem-terminal" className="ms-redeem-terminal-link">
       OPEN TERMINAL →
     </Link>
   );
@@ -214,9 +205,12 @@ function RedeemTerminalLink() {
 
 export function MerchantShell({ children }: MerchantShellProps) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [supabase] = useState(() => createClient());
   const [userEmail, setUserEmail] = useState('');
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -239,6 +233,30 @@ export function MerchantShell({ children }: MerchantShellProps) {
     };
   }, [supabase]);
 
+  useEffect(() => {
+    setIsSidebarOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const tagName = target?.tagName;
+      const isTyping =
+        target?.isContentEditable ||
+        tagName === 'INPUT' ||
+        tagName === 'TEXTAREA' ||
+        tagName === 'SELECT';
+
+      if (event.key === '/' && !isTyping) {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+
+    window.addEventListener('keydown', handleShortcut);
+    return () => window.removeEventListener('keydown', handleShortcut);
+  }, []);
+
   async function handleSignOut() {
     setIsSigningOut(true);
     await supabase.auth.signOut();
@@ -248,15 +266,59 @@ export function MerchantShell({ children }: MerchantShellProps) {
 
   return (
     <div className="ms-shell">
-      <header className="ms-top-nav">
-        <div className="ms-top-nav-logo" aria-label="Push Merchant">
-          Push
-          <span className="ms-top-nav-logo-dot" />
+      <button
+        type="button"
+        className="ms-mobile-toggle"
+        aria-label="Open merchant navigation"
+        aria-expanded={isSidebarOpen}
+        onClick={() => setIsSidebarOpen((value) => !value)}
+      >
+        <span />
+        <span />
+        <span />
+      </button>
+
+      <button
+        type="button"
+        className={['ms-sidebar-scrim', isSidebarOpen ? 'is-open' : ''].filter(Boolean).join(' ')}
+        aria-label="Close merchant navigation"
+        onClick={() => setIsSidebarOpen(false)}
+      />
+
+      <aside className={['ms-sidebar', 'lg-surface', isSidebarOpen ? 'is-open' : ''].filter(Boolean).join(' ')} aria-label="Merchant navigation">
+        <div className="ms-sidebar-logo" aria-label="Push Merchant">
+          <span className="ms-sidebar-monogram">P</span>
+          <span className="ms-sidebar-wordmark">PUSH</span>
         </div>
-        <div className="ms-top-nav-title">PUSH MERCHANT CONSOLE</div>
-        <div className="ms-top-nav-right">
+
+        <div className="ms-sidebar-search">
+          <span className="ms-sidebar-search-icon" aria-hidden="true">
+            <svg viewBox="0 0 16 16" fill="none">
+              <circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.5" />
+              <path d="m10.5 10.5 3 3" stroke="currentColor" strokeWidth="1.5" />
+            </svg>
+          </span>
+          <input ref={searchInputRef} className="ms-sidebar-search-input" type="search" placeholder="Search..." data-shortcut="/" aria-label="Search merchant console" />
+        </div>
+
+        <nav className="ms-nav">
+          {sections.map((section) => (
+            <section className="ms-nav-section" key={section.label}>
+              <h2 className="ms-nav-section-label">{section.label}</h2>
+              <div className="ms-nav-items">
+                {section.items.map((item) => (
+                  <div className="ms-nav-item-wrap" key={item.href}>
+                    <NavItem {...item} />
+                    {item.href === '/merchant/redeem' ? <RedeemTerminalLink /> : null}
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </nav>
+
+        <div className="ms-sidebar-footer">
           {userEmail ? <div className="ms-user-email">{userEmail}</div> : null}
-          <div className="ms-avatar" aria-hidden="true" />
           <button type="button" className="ms-signout-btn" disabled={isSigningOut} onClick={handleSignOut}>
             <span className="ms-signout-btn-icon">
               <IconSignOut />
@@ -264,29 +326,9 @@ export function MerchantShell({ children }: MerchantShellProps) {
             <span>{isSigningOut ? 'Signing out' : 'Sign out'}</span>
           </button>
         </div>
-      </header>
+      </aside>
 
-      <div className="ms-frame">
-        <aside className="ms-sidebar" aria-label="Merchant navigation">
-          <nav className="ms-nav">
-            {sections.map((section) => (
-              <section className="ms-nav-section" key={section.label}>
-                <h2 className="ms-nav-section-label">{section.label}</h2>
-                <div className="ms-nav-items">
-                  {section.items.map((item) => (
-                    <div key={item.href}>
-                      <NavItem {...item} />
-                      {item.href === "/merchant/redeem" ? <RedeemTerminalLink /> : null}
-                    </div>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </nav>
-        </aside>
-
-        <main className="ms-main-content">{children}</main>
-      </div>
+      <main className="ms-main-content">{children}</main>
     </div>
   );
 }
