@@ -10,12 +10,6 @@ import { InputRow } from "@/components/settings/InputRow";
 import { Modal, PageHeader, StatusBadge } from "@/components/merchant/shared";
 import "@/components/settings/settings.css";
 
-/* ── Demo detection ─────────────────────────────────────────── */
-function checkDemoMode(): boolean {
-  if (typeof document === "undefined") return false;
-  return document.cookie.includes("push-demo-role=merchant");
-}
-
 /* ── Types ──────────────────────────────────────────────────── */
 
 type NotifChannel = { email: boolean; push: boolean; sms: boolean };
@@ -62,6 +56,19 @@ interface MerchantSettings {
     adPreferences: boolean;
   };
 }
+
+type SettingsSnapshot = {
+  settings: MerchantSettings;
+  team: TeamMember[];
+  apiKeys: ApiKey[];
+};
+
+type SettingsApiResponse = {
+  profile?: Record<string, unknown>;
+  team?: { members?: unknown[] };
+  api_keys?: { active?: unknown[] };
+  notification_prefs?: Record<string, unknown>;
+};
 
 /* ── Defaults ───────────────────────────────────────────────── */
 
@@ -130,10 +137,6 @@ const DEFAULT_KEYS: ApiKey[] = [
     lastUsed: null,
   },
 ];
-
-const SETTINGS_KEY = "push-demo-merchant-settings";
-const TEAM_KEY = "push-demo-merchant-team";
-const KEYS_KEY = "push-demo-merchant-api-keys";
 
 /* ── Nav ────────────────────────────────────────────────────── */
 
@@ -218,6 +221,217 @@ const SECTION_COPY: Record<string, { title: string; description: string }> = {
     description: "Irreversible actions — proceed carefully",
   },
 };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function toBoolean(value: unknown, fallback = false): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
+
+function mapNotificationPrefs(
+  prefs: Record<string, unknown> | undefined,
+): MerchantNotifSettings {
+  if (!prefs) {
+    return DEFAULT_SETTINGS.notifications;
+  }
+
+  const nested = isRecord(prefs.notifications) ? prefs.notifications : null;
+
+  const resolveChannel = (
+    key: keyof MerchantNotifSettings,
+    fallback: NotifChannel,
+    legacyKey?: string,
+  ): NotifChannel => {
+    const fromNested = nested && isRecord(nested[key]) ? nested[key] : null;
+    if (fromNested) {
+      return {
+        email: toBoolean(fromNested.email, fallback.email),
+        push: toBoolean(fromNested.push, fallback.push),
+        sms: toBoolean(fromNested.sms, fallback.sms),
+      };
+    }
+
+    const enabled = legacyKey ? toBoolean(prefs[legacyKey], fallback.email) : fallback.email;
+    return { email: enabled, push: enabled, sms: fallback.sms };
+  };
+
+  return {
+    newApplication: resolveChannel("newApplication", DEFAULT_SETTINGS.notifications.newApplication, "new_applicant"),
+    campaignFilled: resolveChannel("campaignFilled", DEFAULT_SETTINGS.notifications.campaignFilled),
+    proofSubmitted: resolveChannel("proofSubmitted", DEFAULT_SETTINGS.notifications.proofSubmitted),
+    paymentProcessed: resolveChannel("paymentProcessed", DEFAULT_SETTINGS.notifications.paymentProcessed),
+    campaignExpiring: resolveChannel("campaignExpiring", DEFAULT_SETTINGS.notifications.campaignExpiring, "campaign_end"),
+    weeklyReport: resolveChannel("weeklyReport", DEFAULT_SETTINGS.notifications.weeklyReport),
+    newQrScan: resolveChannel("newQrScan", DEFAULT_SETTINGS.notifications.newQrScan),
+    creatorMilestone: resolveChannel("creatorMilestone", DEFAULT_SETTINGS.notifications.creatorMilestone),
+    marketingUpdates: resolveChannel("marketingUpdates", DEFAULT_SETTINGS.notifications.marketingUpdates),
+  };
+}
+
+function normalizeTeamMember(value: unknown, index: number): TeamMember | null {
+  if (!isRecord(value)) return null;
+
+  return {
+    id: typeof value.id === "string" ? value.id : `tm_${index + 1}`,
+    name: typeof value.name === "string" ? value.name : "Unknown member",
+    email: typeof value.email === "string" ? value.email : "",
+    role:
+      value.role === "owner" || value.role === "admin" || value.role === "viewer"
+        ? value.role
+        : "viewer",
+    lastActive: typeof value.lastActive === "string"
+      ? value.lastActive
+      : typeof value.last_active === "string"
+        ? value.last_active
+        : null,
+  };
+}
+
+function normalizeApiKey(value: unknown, index: number): ApiKey | null {
+  if (!isRecord(value)) return null;
+
+  const scopes = Array.isArray(value.scopes)
+    ? value.scopes.filter((scope): scope is string => typeof scope === "string")
+    : [];
+
+  return {
+    id: typeof value.id === "string" ? value.id : `key_${index + 1}`,
+    name: typeof value.name === "string" ? value.name : "API Key",
+    prefix:
+      typeof value.prefix === "string"
+        ? value.prefix
+        : typeof value.key_preview === "string"
+          ? value.key_preview
+          : "pk_live_****",
+    scopes,
+    createdAt:
+      typeof value.createdAt === "string"
+        ? value.createdAt
+        : typeof value.created_at === "string"
+          ? value.created_at
+          : new Date().toISOString(),
+    lastUsed:
+      typeof value.lastUsed === "string"
+        ? value.lastUsed
+        : typeof value.last_used === "string"
+          ? value.last_used
+          : null,
+  };
+}
+
+function buildSnapshotFromResponse(payload: SettingsApiResponse): SettingsSnapshot {
+  const profile = isRecord(payload.profile) ? payload.profile : {};
+  const notificationPrefs = isRecord(payload.notification_prefs)
+    ? payload.notification_prefs
+    : undefined;
+  const teamMembers = Array.isArray(payload.team?.members)
+    ? payload.team.members
+        .map(normalizeTeamMember)
+        .filter((member): member is TeamMember => member !== null)
+    : DEFAULT_TEAM;
+  const apiKeys = Array.isArray(payload.api_keys?.active)
+    ? payload.api_keys.active
+        .map(normalizeApiKey)
+        .filter((key): key is ApiKey => key !== null)
+    : DEFAULT_KEYS;
+
+  return {
+    settings: {
+      legalName:
+        typeof profile.legal_name === "string"
+          ? profile.legal_name
+          : typeof profile.display_name === "string"
+            ? profile.display_name
+            : DEFAULT_SETTINGS.legalName,
+      dba:
+        typeof profile.dba === "string"
+          ? profile.dba
+          : typeof profile.display_name === "string"
+            ? profile.display_name
+            : DEFAULT_SETTINGS.dba,
+      industry:
+        typeof profile.industry === "string"
+          ? profile.industry
+          : DEFAULT_SETTINGS.industry,
+      website:
+        typeof profile.website === "string"
+          ? profile.website
+          : DEFAULT_SETTINGS.website,
+      logoUrl:
+        typeof profile.logo_url === "string" && profile.logo_url.length > 0
+          ? profile.logo_url
+          : DEFAULT_SETTINGS.logoUrl,
+      notifications: mapNotificationPrefs(notificationPrefs),
+      privacy: isRecord(profile.privacy)
+        ? {
+            showOnDirectory: toBoolean(
+              profile.privacy.showOnDirectory,
+              DEFAULT_SETTINGS.privacy.showOnDirectory,
+            ),
+            adPreferences: toBoolean(
+              profile.privacy.adPreferences,
+              DEFAULT_SETTINGS.privacy.adPreferences,
+            ),
+          }
+        : DEFAULT_SETTINGS.privacy,
+    },
+    team: teamMembers,
+    apiKeys,
+  };
+}
+
+function buildSectionPayload(
+  activeSection: string,
+  settings: MerchantSettings,
+  team: TeamMember[],
+  apiKeys: ApiKey[],
+) {
+  if (activeSection === "team") {
+    return {
+      section: "team" as const,
+      data: { members: team },
+    };
+  }
+
+  if (activeSection === "api-keys") {
+    return {
+      section: "api_keys" as const,
+      data: {
+        active: apiKeys.map(({ fullKey, ...key }) => key),
+      },
+    };
+  }
+
+  if (activeSection === "notifications") {
+    return {
+      section: "notification_prefs" as const,
+      data: {
+        notifications: settings.notifications,
+        email: Object.values(settings.notifications).some((channel) => channel.email),
+        sms: Object.values(settings.notifications).some((channel) => channel.sms),
+        new_applicant: Object.values(settings.notifications.newApplication).some(Boolean),
+        campaign_end: Object.values(settings.notifications.campaignExpiring).some(Boolean),
+      },
+    };
+  }
+
+  return {
+    section: "profile" as const,
+    data: {
+      display_name: settings.dba || settings.legalName,
+      legal_name: settings.legalName,
+      dba: settings.dba,
+      industry: settings.industry,
+      website: settings.website,
+      logo_url: settings.logoUrl ?? "",
+      privacy: settings.privacy,
+      billing_section: activeSection === "billing",
+      danger_section: activeSection === "danger",
+    },
+  };
+}
 
 /* ── Confirm modal ──────────────────────────────────────────── */
 
@@ -427,11 +641,15 @@ function NewKeyModal({
 
 export default function MerchantSettingsPage() {
   const router = useRouter();
-  const [isDemo, setIsDemo] = useState(false);
   const [activeSection, setActiveSection] = useState("business");
   const [settings, setSettings] = useState<MerchantSettings>(DEFAULT_SETTINGS);
   const [team, setTeam] = useState<TeamMember[]>(DEFAULT_TEAM);
   const [apiKeys, setApiKeys] = useState<ApiKey[]>(DEFAULT_KEYS);
+  const [savedSnapshot, setSavedSnapshot] = useState<SettingsSnapshot>({
+    settings: DEFAULT_SETTINGS,
+    team: DEFAULT_TEAM,
+    apiKeys: DEFAULT_KEYS,
+  });
   const [newKeyRevealed, setNewKeyRevealed] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">(
@@ -449,20 +667,39 @@ export default function MerchantSettingsPage() {
 
   /* load */
   useEffect(() => {
-    const demo = checkDemoMode();
-    setIsDemo(demo);
-    if (demo) {
+    let cancelled = false;
+
+    const loadSettings = async () => {
       try {
-        const s = localStorage.getItem(SETTINGS_KEY);
-        if (s) setSettings(JSON.parse(s));
-        const t = localStorage.getItem(TEAM_KEY);
-        if (t) setTeam(JSON.parse(t));
-        const k = localStorage.getItem(KEYS_KEY);
-        if (k) setApiKeys(JSON.parse(k));
+        const response = await fetch("/api/merchant/settings");
+        if (!response.ok) {
+          throw new Error("Failed to load settings");
+        }
+
+        const payload = (await response.json()) as SettingsApiResponse;
+        if (cancelled) return;
+
+        const snapshot = buildSnapshotFromResponse(payload);
+        setSettings(snapshot.settings);
+        setTeam(snapshot.team);
+        setApiKeys(snapshot.apiKeys);
+        setSavedSnapshot(snapshot);
       } catch {
-        /* use defaults */
+        if (!cancelled) {
+          setSavedSnapshot({
+            settings: DEFAULT_SETTINGS,
+            team: DEFAULT_TEAM,
+            apiKeys: DEFAULT_KEYS,
+          });
+        }
       }
-    }
+    };
+
+    void loadSettings();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const patch = useCallback(
@@ -503,22 +740,23 @@ export default function MerchantSettingsPage() {
 
   const save = useCallback(async () => {
     setSaveStatus("saving");
-    if (isDemo) {
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-      localStorage.setItem(TEAM_KEY, JSON.stringify(team));
-      localStorage.setItem(KEYS_KEY, JSON.stringify(apiKeys));
-      await new Promise((r) => setTimeout(r, 500));
-    } else {
-      await fetch("/api/merchant/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settings),
-      });
+    const payload = buildSectionPayload(activeSection, settings, team, apiKeys);
+    const response = await fetch("/api/merchant/settings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      setSaveStatus("idle");
+      return;
     }
+
+    setSavedSnapshot({ settings, team, apiKeys });
     setSaveStatus("saved");
     setDirty(false);
     setTimeout(() => setSaveStatus("idle"), 2500);
-  }, [isDemo, settings, team, apiKeys]);
+  }, [activeSection, apiKeys, settings, team]);
 
   const notifAny = (key: keyof MerchantNotifSettings) =>
     Object.values(settings.notifications[key]).some(Boolean);
@@ -548,16 +786,16 @@ export default function MerchantSettingsPage() {
       role,
       lastActive: null,
     };
-    const updated = [...team, newMember];
-    setTeam(updated);
-    if (isDemo) localStorage.setItem(TEAM_KEY, JSON.stringify(updated));
+    setTeam((prev) => [...prev, newMember]);
+    setDirty(true);
+    setSaveStatus("idle");
     setModal(null);
   };
 
   const handleRemoveMember = (memberId: string) => {
-    const updated = team.filter((m) => m.id !== memberId);
-    setTeam(updated);
-    if (isDemo) localStorage.setItem(TEAM_KEY, JSON.stringify(updated));
+    setTeam((prev) => prev.filter((member) => member.id !== memberId));
+    setDirty(true);
+    setSaveStatus("idle");
     setModal(null);
   };
 
@@ -572,21 +810,17 @@ export default function MerchantSettingsPage() {
       lastUsed: null,
       fullKey: rawKey,
     };
-    const updated = [...apiKeys, newKey];
-    setApiKeys(updated);
+    setApiKeys((prev) => [...prev, newKey]);
     setNewKeyRevealed(rawKey);
-    if (isDemo)
-      localStorage.setItem(
-        KEYS_KEY,
-        JSON.stringify(updated.map((k) => ({ ...k, fullKey: undefined }))),
-      );
+    setDirty(true);
+    setSaveStatus("idle");
     setModal(null);
   };
 
   const handleRevokeKey = (keyId: string) => {
-    const updated = apiKeys.filter((k) => k.id !== keyId);
-    setApiKeys(updated);
-    if (isDemo) localStorage.setItem(KEYS_KEY, JSON.stringify(updated));
+    setApiKeys((prev) => prev.filter((key) => key.id !== keyId));
+    setDirty(true);
+    setSaveStatus("idle");
     setModal(null);
   };
 
@@ -1089,8 +1323,11 @@ export default function MerchantSettingsPage() {
             <button
               className="btn btn--ghost btn--sm"
               onClick={() => {
-                setSettings(DEFAULT_SETTINGS);
+                setSettings(savedSnapshot.settings);
+                setTeam(savedSnapshot.team);
+                setApiKeys(savedSnapshot.apiKeys);
                 setDirty(false);
+                setSaveStatus("idle");
               }}
             >
               Discard

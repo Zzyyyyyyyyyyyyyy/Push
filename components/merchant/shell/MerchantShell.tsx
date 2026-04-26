@@ -1,8 +1,9 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { createClient } from '@/lib/supabase';
 import './merchant-shell.css';
 
 interface MerchantShellProps {
@@ -68,6 +69,16 @@ function IconQRCodes() {
   );
 }
 
+function IconRedeem() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M2.5 5.5h11v5h-11v-5Z" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M5.5 5.5V4a1.5 1.5 0 0 1 3 0v1.5" stroke="currentColor" strokeWidth="1.5" />
+      <path d="m6.5 8 1 1 2-2" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
 function IconLocations() {
   return (
     <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -77,14 +88,6 @@ function IconLocations() {
   );
 }
 
-function IconDisputes() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M8 2.5 2.5 5v3.7c0 2.6 1.8 4.8 5.5 4.8s5.5-2.2 5.5-4.8V5L8 2.5Z" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M8 5.8v3.1M8 11.2h.01" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
-  );
-}
 
 function IconMessages() {
   return (
@@ -109,15 +112,6 @@ function IconBilling() {
     <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
       <path d="M4 2.5h8v11l-2-1-2 1-2-1-2 1v-11Z" stroke="currentColor" strokeWidth="1.5" />
       <path d="M6 6h4M6 8.5h4" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
-  );
-}
-
-function IconIntegrations() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M6 3.5h4v3H6v-3ZM3 9.5h4v3H3v-3ZM9 9.5h4v3H9v-3Z" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M8 6.5V9.5M5 9.5h6" stroke="currentColor" strokeWidth="1.5" />
     </svg>
   );
 }
@@ -163,8 +157,8 @@ const sections: NavSection[] = [
     label: 'OPERATIONS',
     items: [
       { label: 'QR Codes', href: '/merchant/qr-codes', icon: <IconQRCodes /> },
+      { label: 'Redeem', href: '/merchant/redeem', icon: <IconRedeem /> },
       { label: 'Locations', href: '/merchant/locations', icon: <IconLocations /> },
-      { label: 'Disputes', href: '/merchant/disputes', icon: <IconDisputes />, badge: 2 },
       { label: 'Messages', href: '/merchant/messages', icon: <IconMessages />, badge: 4 },
     ],
   },
@@ -173,7 +167,6 @@ const sections: NavSection[] = [
     items: [
       { label: 'Payments', href: '/merchant/payments', icon: <IconPayments /> },
       { label: 'Billing', href: '/merchant/billing', icon: <IconBilling /> },
-      { label: 'Integrations', href: '/merchant/integrations', icon: <IconIntegrations /> },
     ],
   },
   {
@@ -198,7 +191,61 @@ function NavItem({ href, icon, label, badge }: NavItemProps) {
   );
 }
 
+function RedeemTerminalLink() {
+  return (
+    <Link
+      href="/redeem-terminal"
+      style={{
+        color: "rgba(245, 242, 236, 0.76)",
+        display: "inline-flex",
+        fontFamily: "'CSGenioMono', sans-serif",
+        fontSize: "10px",
+        fontWeight: 700,
+        letterSpacing: "0.1em",
+        marginLeft: "48px",
+        marginTop: "4px",
+        textTransform: "uppercase",
+      }}
+    >
+      OPEN TERMINAL →
+    </Link>
+  );
+}
+
 export function MerchantShell({ children }: MerchantShellProps) {
+  const router = useRouter();
+  const [supabase] = useState(() => createClient());
+  const [userEmail, setUserEmail] = useState('');
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    void supabase.auth.getUser().then(({ data }) => {
+      if (isMounted) {
+        setUserEmail(data.user?.email ?? '');
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_, session) => {
+      setUserEmail(session?.user?.email ?? '');
+    });
+
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
+  }, [supabase]);
+
+  async function handleSignOut() {
+    setIsSigningOut(true);
+    await supabase.auth.signOut();
+    router.push('/auth/login');
+    router.refresh();
+  }
+
   return (
     <div className="ms-shell">
       <header className="ms-top-nav">
@@ -208,12 +255,13 @@ export function MerchantShell({ children }: MerchantShellProps) {
         </div>
         <div className="ms-top-nav-title">PUSH MERCHANT CONSOLE</div>
         <div className="ms-top-nav-right">
+          {userEmail ? <div className="ms-user-email">{userEmail}</div> : null}
           <div className="ms-avatar" aria-hidden="true" />
-          <button type="button" className="ms-signout-btn">
+          <button type="button" className="ms-signout-btn" disabled={isSigningOut} onClick={handleSignOut}>
             <span className="ms-signout-btn-icon">
               <IconSignOut />
             </span>
-            <span>Sign out</span>
+            <span>{isSigningOut ? 'Signing out' : 'Sign out'}</span>
           </button>
         </div>
       </header>
@@ -226,7 +274,10 @@ export function MerchantShell({ children }: MerchantShellProps) {
                 <h2 className="ms-nav-section-label">{section.label}</h2>
                 <div className="ms-nav-items">
                   {section.items.map((item) => (
-                    <NavItem key={item.href} {...item} />
+                    <div key={item.href}>
+                      <NavItem {...item} />
+                      {item.href === "/merchant/redeem" ? <RedeemTerminalLink /> : null}
+                    </div>
                   ))}
                 </div>
               </section>

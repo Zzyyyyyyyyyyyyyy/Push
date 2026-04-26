@@ -6,6 +6,267 @@
 > 数据 AI 按本文档实现。
 >
 > ---
+
+## 🎁 v3 产品增强：Mystery Drop 盲盒奖励（2026-04-22，已实现并验证）
+
+在 v2 的四层归因基础上加一个**游戏化层**——creator 发布活动时可以指定"**第 N 个到店的人中大奖**"，客人到店兑换那一刻才揭晓。
+
+### 客人侧体验
+
+**Creator 视频文案样例**：
+> "前 50 杯 Free Latte！而且第 3、第 7、第 15 位到店的朋友可以额外拿一台 Breville 咖啡机 🎁 — 谁抢到看手速"
+
+**客人点链接 → landing**：
+- 正常展示 creator 推荐 + offer + 门店列表
+- **NOT 显示实时余量**，也 NOT 显示"你是第几位"——保持神秘
+- 客人领取 6 位兑换码或留手机号
+
+**到店核销**：
+- 客人报手机后四位 → 店员在 `/merchant/redeem` 或 `/redeem-terminal` 输入
+- 系统原子事务检查：`redeemed_count + 1 === bonus_position`？
+- 如果是 → **店员屏幕跳出"🎁 BONUS DROP: Free espresso machine"**，店员告诉客人
+- 如果不是 → 店员正常发 Free Latte，客人不知道自己错过了 bonus（不会失望）
+
+### 设计原理
+
+1. **真实稀缺 + 假装余量未知**：客人不知道还剩几个，不敢拖延 → 促进到店转化
+2. **失败无感**：没抢到 bonus 的人照样拿到标准 offer，不会失望走掉
+3. **社交裂变**：抢到 bonus 的客人大概率会晒社交，creator 关联流量二次发酵
+4. **归因完整性不变**：所有点击、到店、兑换仍然 100% 归因到 creator，bonus 只是客人视角的额外惊喜
+
+### 技术实现清单
+
+**新列 / 新表**：
+- `hero_offers.bonus_positions: int[]` — e.g. `{3, 7, 15}`（可选，null = 无 bonus）
+- `hero_offers.bonus_reward_text: text` — "Free espresso machine"
+- `hero_offers.bonus_reward_description: text` — 店员看的详细描述
+- 可选：`offer_bonus_drops` 独立表（若未来要 per-position 不同奖励）
+- 新 migration：`031_mystery_drop.sql`
+
+**RPC `merchant_redeem_claim` 扩展**：
+返回 JSON 加两字段：
+```json
+{
+  "is_bonus_position": true,
+  "bonus_reward_text": "Free espresso machine",
+  "position_number": 7
+}
+```
+逻辑：在事务里 `new_count = redeemed_count + 1`，查 `bonus_positions @> ARRAY[new_count]`，匹配则标记并记录到 `offer_redemptions.is_bonus_drop` 列。
+
+**Campaign wizard step 5（Hero Offer）扩展**：
+- 新 field："Bonus drops (optional)"
+- 输入形态：逗号分隔位置列表 + 奖励描述
+- 例："3, 7, 15 → Free espresso machine"
+
+**店员端 UI 变化**：
+- `/merchant/redeem` / `/redeem-terminal` 的成功闪屏：如果 `is_bonus_position`，背景换成金色 + 大字"BONUS DROP!" + 奖励图 / 文字
+- 店员看到必须当面告诉客人；该瞬间是 moment-of-truth
+
+**Creator 端**（合作者 B 范围，本仓库不做）：
+- Creator campaign 卡片显示 bonus 信息
+- Creator 分析页显示"截至今天，你带来的客人中 N 人中了 bonus"
+
+### 归因数据不变
+
+无论客人是否中 bonus，都写入：
+- `click_events` — 点击归因
+- `offer_claims` — 领取
+- `visit_events` — 到店
+- `offer_redemptions` — 兑换（多一列 `is_bonus_drop: boolean`）
+- `credit_ledger` — 客人积分（+5 / +10 / 可选 +50 if bonus）
+
+商家看到的 per-creator 归因依然完整。
+
+### 实施结果（2026-04-22）
+
+- ✅ **031 migration** applied live：`hero_offers` 加 `bonus_positions int[]` (GIN-indexed) / `bonus_reward_text` / `bonus_reward_description`；`offer_redemptions` 加 `is_bonus_drop boolean` (partial btree index)；RPC `merchant_redeem_claim` 扩展为原子检查 `bonus_positions @> ARRAY[new_count]`，匹配时返回 `{is_bonus_position, bonus_reward_text, bonus_reward_description, position_number}` 并在 `credit_ledger` 多写一条 `+50 bonus_drop`（总积分 +65 而非 +15）
+- ✅ **032 migration** applied live：放宽 `offer_redemptions.verification_id` 为 nullable（v1 OCR 时代遗留的 NOT NULL 约束，v2 RPC 根本不写这一列，之前 RPC 在生产会直接 NULL violation）
+- ✅ **TS 类型 + 解析器** 扩展：`HeroOffer` 加三字段；`lib/api/campaigns.ts` 的 `parseHeroOffer` 接受 `number[]` 或逗号/空格/分号分隔字符串，去重+排序+cap 20；`getHeroOfferColumns` 写新列；`redeem.execute()` 返回类型加 bonus 字段
+- ✅ **Wizard step 5 UI**（`app/merchant/campaigns/new/page.tsx`）：在 Hero Offer 里加 "BONUS DROPS (OPTIONAL)" 子区块 — 三个字段（positions、reward text、reward description），全英文，Editorial Hard Modern 风格（border-radius 0、offset shadow、CSGenioMono eyebrow），实时解析校验
+- ✅ **Redeem UI 金色特效**：
+  - `/merchant/redeem` — inline success 卡片有 `.redeem-inline-success--bonus` 变体，金色背景 + 🎁 标题 + bonus reward + "HAND THIS TO THE CUSTOMER" 店员提示
+  - `/redeem-terminal` — 全屏 `.rt-success-flash--bonus` 变体，🎁 + "BONUS DROP!" 巨字 + reward 描述 + "+65 CREDIT" + "POSITION #N — HAND PRIZE TO CUSTOMER"
+- ✅ **End-to-end RPC smoke test**：live DB 里跑事务 — bonus_positions=`{1,3}`，依次 redeem 3 个 claim，位置 1/3 返回 `is_bonus_position=true`，位置 2 返回 false；`offer_redemptions.is_bonus_drop` 写表 `t/f/t` 正确；测试后整事务 ROLLBACK，线上数据无污染
+- ⏳ **`/scan/[shortCode]` 客人端 landing 是否暗示"有神秘奖励"** — 产品决定待定，代码保持不暗示（保持神秘）
+- ⏳ **UI 真机点一遍 Chrome MCP**：建议 user 手动跑一遍 wizard 创建带 bonus 的 campaign + `/redeem-terminal` 兑换到 bonus 位置
+
+---
+
+## 📌 v2 产品方向调整（2026-04-20）
+
+原 §4 归因系统用的是"客人扫 creator 的 QR → 拍收据上传 → Claude Vision OCR"流程。
+产品方向调整后，改为**四层无摩擦归因 + 客户 credit 系统**：
+
+### 新流程
+
+```
+1. Creator 发 IG 视频 + 链接 (push.to/s/ABC123)
+        ↓
+2. 客人点链接 → 写 click_events（归因立即建立，不依赖后续动作）
+        ↓
+3. Landing 显示：creator 推荐 / offer 信息 / 限量 10 / 有效 2 天 / 门店地址
+   + 大按钮"领取"（可选留手机号）
+        ↓
+4. 点领取 → 写 offer_claims（留了手机号的升级为永久身份）
+        ↓
+5. 客人到店 → 告诉店员"我叫 X，手机后四位 ****"
+   店员在 /merchant/redeem 输 4 位数字搜 → tap claim → 原子核销
+        ↓
+6. 写 visit_events + offer_redemptions + credit_ledger
+   + 归因 creator 再次确认
+```
+
+### 五个定稿决定
+
+| 决定点 | 选择 | 理由 |
+|---|---|---|
+| **身份机制** | 混合 — 默认匿名 cookie，到一定积分提示留手机号升级 | 零摩擦进入 + 可选永久绑定 |
+| **到店 track** | 手机号后四位（店员在 merchant app 搜） | 比扫码 / code / NFC 都轻；客人永远记得自己手机号 |
+| **Landing 展示余量** | 只显 "限量 10 / 有效 2 天"，**不显实时剩余** | 避免恐慌抢购；兑完再按实际拒绝 |
+| **Claude Vision OCR** | **砍掉** | 归因早在点链接时建立，事后证明是绕远路 |
+| **Credit 兑换什么** | **先占位，数据先攒**（方向 D）| 建 credit_ledger 表装数据，具体兑换 reward 以后再定 |
+
+### 数据模型（四张核心表 + ledger）
+
+```
+click_events        — 点链接（归因 101）
+  {click_id, short_code, creator_id, campaign_id, merchant_id,
+   customer_session_id (cookie), push_user_id (null until phone linked),
+   ip_hash, user_agent, referrer, clicked_at}
+
+offer_claims        — 客人"声明想领"（可选）
+  {claim_id, click_id, hero_offer_id, customer_session_id,
+   phone_hash (nullable), claimed_at, status ('claimed'|'redeemed'|'expired')}
+
+visit_events        — 客人到店（店员 manual 确认 / 未来 GPS）
+  {visit_id, customer_session_id, push_user_id, merchant_id, location_id,
+   source ('staff'|'gps'|'manual'), confirmed_at, confirmed_by_user_id}
+
+offer_redemptions   — 兑换（已有表，改为绑 claim 而不是 ai_verification）
+  {redemption_id, claim_id, visit_id, hero_offer_id,
+   redeemed_by_merchant_id, redeemed_at}
+
+credit_ledger       — Credit 账本（未来兑 reward 用）
+  {id, push_user_id, merchant_id (nullable = platform-wide),
+   amount (signed), reason, linked_entity_id, created_at}
+  
+  规则：click +1, visit +5, redemption +10
+
+customer_users      — 统一客人身份（cookie 升级版）
+  {push_user_id, cookie_ids[], phone_hash (nullable), email (nullable),
+   total_credit, first_seen_at}
+```
+
+### 原 §4 归因设计（v1）状态
+
+§4 描述的 "QR 扫码 → OCR 收据" 流程在 Wave 2 backend 已实现并提交（`lib/attribution/verify/*` + `ai_verifications` 表 + `/api/attribution/verify`）。v2 调整后这部分**全部砍掉**，相关代码在 `feat(api): v2 attribution rework` 那次 commit 删除。归因数据源改为 `click_events`，不再依赖 OCR 决策。
+
+### 实施进度（最后更新 2026-04-21，live Supabase + 真数据 UI 验证通）
+
+**后端全上线**：
+- ✅ **v2 migrations**（020 + 021 + 后续 022/023/024/025 对齐修复）
+- ✅ **Live Supabase project** `push-merchant`（us-east-1），27 张表 + 1 RPC 全部活
+- ✅ **API routes**：31 条，覆盖完整 v2 流（click/claim/redeem/search + 所有 merchant CRUD + analytics + messages + billing + settings + notifications）
+- ✅ **RPC `merchant_redeem_claim`**：原子事务锁 + 时窗/库存检查 + 写 visit + redemption + credit ledger + 更新 offer 计数
+- ✅ **Frontend**：
+  - `/scan/[shortCode]` v2 landing（真实后端数据通了）
+  - `/merchant/redeem` 店员搜兑换页
+  - MerchantShell + Redeem 导航项
+  - Campaign wizard step 5 加 valid_from / valid_until 字段
+  - **NEW**：`/auth/login` + `/auth/signup` + `/api/auth/provision-tenant`（商家注册 + 登录接 Supabase Auth）
+  - MerchantShell signout 接通 Supabase
+  - middleware.ts 保护 `/merchant/*`（仅 production）
+- ✅ **v1 OCR 链路全删**
+- ✅ **Analytics 迁移**到 `click_events + visit_events + offer_redemptions`
+- ✅ **4 agent 并行审计 & 修复**（Wave 2026-04-21）：所有 API route 的 schema 对齐、queries.ts 重写、service-role 客户端切换、缺失列补齐
+- ✅ **Smoke test 20 端点 + POST click 全 HTTP 200**，end-to-end 真实写入 Supabase 验证
+- ✅ **UI 真数据渲染**（最后 Wave 2026-04-21）：Chrome 浏览过 T1-T14 14 个流程，剔除所有 server component 的 mock 兜底。改动：
+  - `USE_MOCK` 逻辑去掉 `typeof window === 'undefined'` 兜底（之前强制所有 SSR 走 mock）
+  - `apiFetch` 加 `cache: 'no-store'`（Next 16 默认缓存 fetch 会 pin 第一次 mock 响应）
+  - Dashboard / Campaigns / Applicants / QR Codes / Analytics / Messages / Campaigns[id] 全部从 MOCK_* 切成真实 API 响应
+  - page.tsx vs Client.tsx 拆分（去除 styled-jsx 在 server component 报错）
+  - null-safe 数字渲染（formatUsd(value ?? 0)、campaign.tags ?? []）→ 消除 $NaN / NaN spots
+  - budget cents/100 显示修复
+  - 验证：Dashboard 显示 0 active（2 total draft） / 0 pending / $0 MTD / 5 reach == 真实 click_events 数
+
+**待办**：
+- ⏳ **Credit 兑换 reward 系统** — 表已建，兑换机制等产品方向（占位 D）
+- ✅ **Mystery Drop 盲盒奖励**（v3，Wave 8 complete）— 031 + 032 migration live，TS + wizard + 两个 redeem 页面全部接通；RPC smoke test 事务验证通过（pos 1/3 bonus，pos 2 非 bonus）
+- ✅ **028 seed 扩展**（Wave 7 complete）：用 `SELECT auth.users WHERE email` 替硬编码 UUID + `row_number() CTE` 替 `max(uuid)`。应用到 live DB 后 applications=6 / qr_codes=3 / click_events=17 / offer_claims=3 / threads=2 / messages=6 / notifications=3 / billing_invoices=2 / payments=2；商家页面都有真实内容了
+- ✅ **Campaign wizard E2E**（Wave 7 complete）：curl POST 完整 payload → 真实 DB 原子插入 1 campaigns + 1 hero_offers + 2 campaign_locations；坏 UUID 友好回退到 "Campaign not found"；migration 029 relax 了 `category/commission_split/tier_target/content_type/platform` 为 nullable（TS 类型不需要这些字段）
+- ⏳ **Creator 端**（合作者 B 负责，非本仓库）
+- ⏳ **Stripe 真实支付**：billing 端点只存 metadata，TODO 注释在位
+- ⏳ **邮件/短信通知发送**：notifications 表有行但无 worker
+- ⏳ **push_score / tier 重算 job**：schema 有列，逻辑缺
+- ⏳ **恢复严格 RLS**：Wave 4 dev 阶段对 merchants/locations/campaigns 等开了 public SELECT 方便调试；上线前要改回 `is_tenant_member(tenant_id)` 门禁
+- ⏳ **Wave 9 Round 3 codex 审查 deferred 两项**：
+  - `/api/merchant/qr-codes/[id]/analytics` 仍在读 v1 `ai_verifications`；v2 应该读 `offer_claims / visit_events / offer_redemptions`。现状：QR 分析页 verified 永远显示 0（不影响 campaign-level 分析，只影响 per-QR 分析卡片）
+  - 两个 redeem UI (`/merchant/redeem` + `/redeem-terminal`) 都没传 `location_id` 给 POST，导致 `visit_events.location_id` 一直为 null，`lib/api/analytics.ts` 聚合到 "unknown"。需要让店员端能选或默认当前门店
+- ⏳ **creators 显示字段**：schema 已加 name/avatar_url 但 seed 是空 —— 自动化 job 或 seed 补齐
+
+---
+
+## 🗓️ 进度追踪（最后更新 2026-04-20）
+
+### ✅ 已完成
+
+**后端数据层（Wave 1 + Wave 2）** — 详见 [BACKEND.md](BACKEND.md)：
+- 22 个 Supabase migrations（`001-018` 基础 + 4 个 `019_*` 扩展）+ RLS + demo seed
+- 27 个 Next.js API routes，覆盖 §5 全部 10 组契约（campaigns / applicants / qr-codes / locations / attribution scan & verify / analytics / messages / billing / notifications / settings / payments）
+- 归因核心链：Claude Vision OCR、Jaccard+Levenshtein 名称匹配、Haversine 地理匹配、4 条 MVP fraud 规则、last-click 30d 窗口、OCR 缓存
+- 服务端 helpers：`lib/supabase/{service,tenant}.ts`、`lib/api/*.ts`（8 模块）、`lib/attribution/verify/*.ts`（6 模块）、`lib/pdf/poster.ts`
+- 前端接缝：`lib/data/api-client.ts` mock→real fetch 全翻好，保留 `NEXT_PUBLIC_USE_MOCK=1` 本地回退
+
+**Wave 2 UI（前期）** — 已融合进本分支：
+- Campaign 发布 5 步 wizard（新增"适用门店"+"优惠内容"2 步）
+- Campaign 详情 per-location 归因拆分显示
+- QR codes 页显示每个 QR 的 creator 归属 + 归因营收
+- Analytics 页 per-location / per-creator 视图
+- `/scan/[shortCode]/{page,verify/page}.tsx` 公开扫码 landing + 收据上传（740 + 995 行）
+
+**Wave 3 UI（本轮 2026-04-20 完成）** — 11 个商家页面全部接通真实后端：
+
+| 页面 | 数据源 |
+|---|---|
+| `/merchant/dashboard` | `getAttributionSummary()` + `api.merchant.getCampaigns/Applicants()` |
+| `/merchant/campaigns` 列表 | `api.merchant.getCampaigns()`（async server component） |
+| `/merchant/campaigns/[id]` | `getAttributionSummary({campaignId})` |
+| `/merchant/campaigns/new` | `createCampaign(payload)` |
+| `/merchant/applicants` | `api.merchant.getApplicants(filters)` |
+| `/merchant/analytics` | `getAttributionSummary()` |
+| `/merchant/qr-codes` | `api.merchant.qrCodes.list()`（server fetch, initialQRs prop） |
+| `/merchant/locations` 列表 + map + [id] | `api.merchant.getLocations()` / `getLocation(id)` |
+| `/merchant/messages` | `api.merchant.messages.*` |
+| `/merchant/settings` | `fetch /api/merchant/settings` GET on mount + section-scoped PATCH |
+| `/merchant/payments` | `api.merchant.payments()` |
+| `/merchant/billing` | **新建** — invoice 表、topup、payment methods（Stripe TODO） |
+| `/merchant/notifications` | **新建** — 列表 + mark-read + 按日期分组 |
+
+**目录文档**：
+- [ARCHITECTURE.md](ARCHITECTURE.md) — 全目录结构 + 每文件职责 + 数据流图
+- [BACKEND.md](BACKEND.md) — 27 API endpoints 完整接入手册
+- [.claude/plan.md](.claude/plan.md) — Wave 1/2 实施计划过程产物
+
+**移除**：
+- Disputes 整块（前后端均无计划）— `app/merchant/disputes/**`、`lib/disputes/**`、`components/disputes/**`、MerchantShell 导航项已删
+
+### ⏳ 后续待办（本仓库范围内）
+
+- **Supabase Auth 前端接入**（signup / login）— **P0 阻塞**：所有写端点需要 session，目前 `requireTenantId()` 抛错时所有商家 API 返回 500。需要建 `/auth/login`, `/auth/signup`, 以及 `app_metadata.tenant_id` 写入逻辑。
+- **Stripe 集成** — `app/api/merchant/billing/{payment-methods,topup}/route.ts` 和 `billing/page.tsx` 都有 `// TODO: Stripe integration` — 目前只写 metadata，不实际收款
+- **邮件/短信通知发送 worker** — `notifications` 表只写行，没消费者
+- **push_score / tier 重算 job** — `creators.push_score` / `tier` schema 有列，逻辑缺；建议 Supabase Edge Function + pg_cron 每日跑
+- **Fraud 规则扩展** — 当前 MVP 4 条；完整 10 条见 `网页背景资料/06_ATTRIBUTION_VERIFICATION.md` §7
+- **人工反馈回路** — `manual_review` 后的决策没回写 `agent_runs`，无法用于 OCR + 名称匹配器的持续优化
+- **`requireTenantId()` 500 → 401 语义** — 小修复，一次性改所有 `app/api/merchant/**/route.ts` 的 catch 分支
+
+### 🚫 非本仓库范围（不做）
+
+- Creator 端（`/creator/*`、`/api/creator/*`）— **合作者 B 负责**
+- 合并到公共 monorepo / 共享组件包 — 合并时再决定（见 §2 合并清单）
+
+---
 >
 > ## ⚠️ 当前范围（2026-04 快照）
 >

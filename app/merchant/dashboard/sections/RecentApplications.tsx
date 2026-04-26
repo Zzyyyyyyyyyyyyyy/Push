@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { StatusBadge, TierBadge } from '@/components/merchant/shared';
+import { EmptyState, StatusBadge, TierBadge } from '@/components/merchant/shared';
 import type { Application } from '../types';
 
 interface RecentApplicationsProps {
@@ -39,7 +39,12 @@ export function RecentApplications({ applications }: RecentApplicationsProps) {
 
       <div className="db-list-surface">
         {recentApplications.length === 0 ? (
-          <p className="db-empty-copy">No applications received yet.</p>
+          <EmptyState
+            title="No applications yet"
+            description="Applications from creators will show up here once campaigns start receiving interest."
+            ctaLabel="View campaigns"
+            ctaHref="/merchant/campaigns"
+          />
         ) : (
           recentApplications.map((application) => {
             const status = mapApplicationStatus(application.status);

@@ -51,6 +51,18 @@
   gap: 12px;
 }
 
+.ms-user-email {
+  color: rgba(245, 242, 236, 0.52);
+  font-family: 'CSGenioMono', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
 .ms-avatar {
   background: var(--primary);
   height: 32px;
@@ -76,6 +88,11 @@
 .ms-signout-btn:hover {
   border-color: rgba(255, 255, 255, 0.3);
   color: var(--surface);
+}
+
+.ms-signout-btn:disabled {
+  cursor: wait;
+  opacity: 0.72;
 }
 
 .ms-signout-btn-icon {
@@ -200,6 +217,10 @@
 
 @media (max-width: 960px) {
   .ms-top-nav-title {
+    display: none;
+  }
+
+  .ms-user-email {
     display: none;
   }
 

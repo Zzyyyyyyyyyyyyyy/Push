@@ -26,6 +26,19 @@
   gap: var(--space-4);
 }
 
+.ap-toast {
+  align-self: flex-start;
+  border: 1px solid var(--line);
+  background: var(--surface-elevated);
+  color: var(--dark);
+  font-family: "CSGenioMono", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 10px 14px;
+  text-transform: uppercase;
+}
+
 .ap-card-grid {
   display: grid;
   gap: var(--space-2);
@@ -137,6 +150,11 @@
   border-radius: 0;
   min-width: 116px;
   padding: 12px 18px;
+}
+
+.ap-action-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .ap-action-link {

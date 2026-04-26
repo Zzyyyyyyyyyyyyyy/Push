@@ -27,6 +27,9 @@ type FormData = {
   dueDate: string;
   applicable_location_ids: string[];
   hero_offer: HeroOfferDraft;
+  // Mystery Drop (v3): raw user text for bonus positions. Parsed on change +
+  // on submit into hero_offer.bonus_positions: number[].
+  bonusPositionsInput: string;
 };
 
 type FormErrorKey =
@@ -43,8 +46,31 @@ type FormErrorKey =
   | "hero_offer_type"
   | "hero_offer_value"
   | "hero_offer_description"
+  | "hero_offer_valid_from"
+  | "hero_offer_valid_until"
   | "hero_offer_max_redemptions_per_customer"
-  | "hero_offer_max_redemptions_total";
+  | "hero_offer_max_redemptions_total"
+  | "hero_offer_bonus_positions"
+  | "hero_offer_bonus_reward_text";
+
+const MAX_BONUS_POSITIONS = 20;
+
+// Mirror of server-side parseBonusPositions in lib/api/campaigns.ts.
+// Returns sorted unique positive int[]  OR  undefined if input is blank  OR
+// the string "INVALID" sentinel if input has non-numeric tokens.
+function parseBonusPositionsInput(raw: string): number[] | "INVALID" | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const tokens = trimmed.split(/[,\s;]+/u).filter(Boolean);
+  if (tokens.length === 0) return undefined;
+  const nums: number[] = [];
+  for (const token of tokens) {
+    const n = Number(token);
+    if (!Number.isInteger(n) || n < 1) return "INVALID";
+    nums.push(n);
+  }
+  return [...new Set(nums)].sort((a, b) => a - b);
+}
 
 type FormErrors = Partial<Record<FormErrorKey, string>>;
 
@@ -55,38 +81,38 @@ const STEP_META: Record<
   { indicator: string; rail: string; description: string }
 > = {
   1: {
-    indicator: "基础信息",
-    rail: "基础信息 / Basics",
+    indicator: "BASICS",
+    rail: "BASICS",
     description:
       "Name the campaign, choose a category, and define the creator brief.",
   },
   2: {
-    indicator: "预算分成",
-    rail: "预算 & 分成 / Budget",
+    indicator: "BUDGET",
+    rail: "BUDGET",
     description:
       "Set the budget, creator tier, and how campaign value is allocated.",
   },
   3: {
-    indicator: "交付要求",
-    rail: "交付要求 / Deliverables",
+    indicator: "DELIVERABLES",
+    rail: "DELIVERABLES",
     description:
       "Define the content format, target platform, and delivery deadline.",
   },
   4: {
-    indicator: "适用门店",
-    rail: "适用门店 / Locations",
+    indicator: "APPLICABLE LOCATIONS",
+    rail: "APPLICABLE LOCATIONS",
     description:
       "Choose exactly where customers can redeem the offer in-store.",
   },
   5: {
-    indicator: "优惠内容",
-    rail: "优惠内容 / Hero Offer",
+    indicator: "HERO OFFER",
+    rail: "HERO OFFER",
     description:
       "Configure the offer customers receive when they show this campaign.",
   },
   6: {
-    indicator: "预览发布",
-    rail: "预览 / Review",
+    indicator: "REVIEW",
+    rail: "REVIEW",
     description: "Verify all campaign details before publishing.",
   },
 };
@@ -120,28 +146,62 @@ const HERO_OFFER_TYPES: Array<{
   },
 ];
 
-const EMPTY: FormData = {
-  name: "",
-  category: "",
-  description: "",
-  budget: "",
-  tier: "",
-  commissionSplit: "70",
-  contentType: "",
-  platform: "",
-  dueDate: "",
-  applicable_location_ids: [],
-  hero_offer: {
-    type: undefined,
-    value: "",
-    max_redemptions_per_customer: 1,
-    max_redemptions_total: null,
-    description: "",
-  },
-};
-
 function todayISO(): string {
   return new Date().toISOString().split("T")[0];
+}
+
+function toDateTimeLocalValue(date: Date): string {
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return localDate.toISOString().slice(0, 16);
+}
+
+function addDaysToDateTimeLocal(value: string, days: number): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  date.setDate(date.getDate() + days);
+  return toDateTimeLocalValue(date);
+}
+
+function toIsoFromDateTimeLocal(value?: string): string | undefined {
+  if (!value) {
+    return undefined;
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return undefined;
+  }
+  return date.toISOString();
+}
+
+function createEmptyForm(): FormData {
+  const campaignStart = toDateTimeLocalValue(new Date());
+  return {
+    name: "",
+    category: "",
+    description: "",
+    budget: "",
+    tier: "",
+    commissionSplit: "70",
+    contentType: "",
+    platform: "",
+    dueDate: "",
+    applicable_location_ids: [],
+    hero_offer: {
+      type: undefined,
+      value: "",
+      max_redemptions_per_customer: 1,
+      max_redemptions_total: null,
+      description: "",
+      valid_from: campaignStart,
+      valid_until: addDaysToDateTimeLocal(campaignStart, 2),
+      bonus_positions: undefined,
+      bonus_reward_text: "",
+      bonus_reward_description: "",
+    },
+    bonusPositionsInput: "",
+  };
 }
 
 function capitalize(value: string) {
@@ -248,7 +308,7 @@ function StepIndicator({ current }: { current: Step }) {
 export default function CampaignNewPage() {
   const router = useRouter();
   const [step, setStep] = useState<Step>(1);
-  const [form, setForm] = useState<FormData>(EMPTY);
+  const [form, setForm] = useState<FormData>(() => createEmptyForm());
   const [errors, setErrors] = useState<FormErrors>({});
   const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -401,6 +461,26 @@ export default function CampaignNewPage() {
         nextErrors.hero_offer_description = "Description is required.";
       }
 
+      if (!form.hero_offer.valid_until) {
+        nextErrors.hero_offer_valid_until = "Valid until is required.";
+      } else {
+        const validUntil = new Date(form.hero_offer.valid_until);
+        const validFrom = form.hero_offer.valid_from
+          ? new Date(form.hero_offer.valid_from)
+          : null;
+
+        if (Number.isNaN(validUntil.getTime())) {
+          nextErrors.hero_offer_valid_until = "Enter a valid end time.";
+        } else if (
+          validFrom &&
+          !Number.isNaN(validFrom.getTime()) &&
+          validUntil < validFrom
+        ) {
+          nextErrors.hero_offer_valid_until =
+            "Valid until must be after valid from.";
+        }
+      }
+
       if (
         typeof perCustomer !== "number" ||
         Number.isNaN(perCustomer) ||
@@ -419,6 +499,34 @@ export default function CampaignNewPage() {
       ) {
         nextErrors.hero_offer_max_redemptions_total =
           "Total campaign limit must be 1 or more.";
+      }
+
+      // Mystery Drop (v3) — bonus positions + reward text validation.
+      const bonusRaw = form.bonusPositionsInput.trim();
+      const bonusRewardText = form.hero_offer.bonus_reward_text?.trim() ?? "";
+
+      if (bonusRaw) {
+        const parsed = parseBonusPositionsInput(bonusRaw);
+        if (parsed === "INVALID") {
+          nextErrors.hero_offer_bonus_positions =
+            "Positions must be positive integers separated by commas or spaces.";
+        } else if (Array.isArray(parsed)) {
+          if (parsed.length > MAX_BONUS_POSITIONS) {
+            nextErrors.hero_offer_bonus_positions = `At most ${MAX_BONUS_POSITIONS} bonus positions.`;
+          } else if (
+            typeof totalLimit === "number" &&
+            !Number.isNaN(totalLimit) &&
+            totalLimit > 0 &&
+            parsed.some((n) => n > totalLimit)
+          ) {
+            nextErrors.hero_offer_bonus_positions = `Each position must be ≤ total campaign limit (${totalLimit}).`;
+          }
+
+          if (!nextErrors.hero_offer_bonus_positions && !bonusRewardText) {
+            nextErrors.hero_offer_bonus_reward_text =
+              "Reward text is required when bonus positions are set.";
+          }
+        }
       }
     }
 
@@ -511,12 +619,26 @@ export default function CampaignNewPage() {
       return null;
     }
 
+    // Mystery Drop (v3) — re-parse the raw input on submit; validation passed.
+    const parsedBonus = parseBonusPositionsInput(form.bonusPositionsInput);
+    const bonusPositions = Array.isArray(parsedBonus) && parsedBonus.length > 0
+      ? parsedBonus
+      : undefined;
+    const bonusRewardText = form.hero_offer.bonus_reward_text?.trim();
+    const bonusRewardDescription = form.hero_offer.bonus_reward_description?.trim();
+
     return {
       type: offerType,
       value,
       max_redemptions_per_customer: perCustomer,
       max_redemptions_total: form.hero_offer.max_redemptions_total ?? null,
       description,
+      valid_from: toIsoFromDateTimeLocal(form.hero_offer.valid_from),
+      valid_until: toIsoFromDateTimeLocal(form.hero_offer.valid_until),
+      bonus_positions: bonusPositions,
+      bonus_reward_text: bonusPositions && bonusRewardText ? bonusRewardText : undefined,
+      bonus_reward_description:
+        bonusPositions && bonusRewardDescription ? bonusRewardDescription : undefined,
     };
   }
 
@@ -638,7 +760,7 @@ export default function CampaignNewPage() {
               className={`cn-step-section${step === 1 ? " cn-step-section--visible" : ""}`}
               aria-label="Step 1: Basics"
             >
-              <h2 className="cn-section-heading">基础信息 / Basics</h2>
+              <h2 className="cn-section-heading">BASICS</h2>
 
               <div className="cn-field">
                 <label htmlFor="cw-name">Campaign Name</label>
@@ -715,7 +837,7 @@ export default function CampaignNewPage() {
               className={`cn-step-section${step === 2 ? " cn-step-section--visible" : ""}`}
               aria-label="Step 2: Budget and Split"
             >
-              <h2 className="cn-section-heading">预算 &amp; 分成 / Budget</h2>
+              <h2 className="cn-section-heading">BUDGET</h2>
 
               <div className="cn-field">
                 <label htmlFor="cw-budget">Campaign Budget</label>
@@ -828,7 +950,7 @@ export default function CampaignNewPage() {
               className={`cn-step-section${step === 3 ? " cn-step-section--visible" : ""}`}
               aria-label="Step 3: Deliverables"
             >
-              <h2 className="cn-section-heading">交付要求 / Deliverables</h2>
+              <h2 className="cn-section-heading">DELIVERABLES</h2>
 
               <div className="cn-field">
                 <label>Content Type</label>
@@ -924,7 +1046,7 @@ export default function CampaignNewPage() {
               aria-label="Step 4: Applicable Locations"
             >
               <h2 className="cn-section-heading">
-                适用门店 / Applicable Locations
+                APPLICABLE LOCATIONS
               </h2>
               <p className="cn-section-copy">
                 Select which locations accept this offer. At least one required.
@@ -936,14 +1058,14 @@ export default function CampaignNewPage() {
                   className="cn-btn cn-btn--outline"
                   onClick={setAllLocations}
                 >
-                  全选
+                  SELECT ALL
                 </button>
                 <button
                   type="button"
                   className="cn-btn cn-btn--outline"
                   onClick={clearLocations}
                 >
-                  清空
+                  CLEAR
                 </button>
               </div>
 
@@ -1024,7 +1146,7 @@ export default function CampaignNewPage() {
               className={`cn-step-section${step === 5 ? " cn-step-section--visible" : ""}`}
               aria-label="Step 5: Hero Offer"
             >
-              <h2 className="cn-section-heading">优惠内容 / Hero Offer</h2>
+              <h2 className="cn-section-heading">HERO OFFER</h2>
               <p className="cn-section-copy">
                 What discount will customers get when they show this campaign?
               </p>
@@ -1226,6 +1348,59 @@ export default function CampaignNewPage() {
 
               <div className="cn-limit-grid">
                 <div className="cn-field">
+                  <label htmlFor="cw-hero-valid-from">Valid From</label>
+                  <input
+                    id="cw-hero-valid-from"
+                    type="datetime-local"
+                    className={
+                      errors.hero_offer_valid_from ? "cn-input--error" : undefined
+                    }
+                    value={form.hero_offer.valid_from ?? ""}
+                    onChange={(event) =>
+                      setHeroOffer(
+                        { valid_from: event.target.value || undefined },
+                        ["hero_offer_valid_from", "hero_offer_valid_until"],
+                      )
+                    }
+                  />
+                  {errors.hero_offer_valid_from && (
+                    <span className="cn-error-msg" role="alert">
+                      {errors.hero_offer_valid_from}
+                    </span>
+                  )}
+                </div>
+
+                <div className="cn-field">
+                  <label htmlFor="cw-hero-valid-until">Valid Until</label>
+                  <input
+                    id="cw-hero-valid-until"
+                    type="datetime-local"
+                    required
+                    className={
+                      errors.hero_offer_valid_until ? "cn-input--error" : undefined
+                    }
+                    value={form.hero_offer.valid_until ?? ""}
+                    onChange={(event) =>
+                      setHeroOffer(
+                        { valid_until: event.target.value },
+                        ["hero_offer_valid_until"],
+                      )
+                    }
+                  />
+                  {errors.hero_offer_valid_until ? (
+                    <span className="cn-error-msg" role="alert">
+                      {errors.hero_offer_valid_until}
+                    </span>
+                  ) : (
+                    <span className="cn-field-hint">
+                      HOW LONG THE OFFER IS VALID (CUSTOMER MUST REDEEM IN-STORE WITHIN THIS WINDOW)
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="cn-limit-grid">
+                <div className="cn-field">
                   <label htmlFor="cw-hero-per-customer">
                     Per Customer Limit
                   </label>
@@ -1298,6 +1473,113 @@ export default function CampaignNewPage() {
                 </div>
               </div>
 
+              {/* ── Mystery Drop (v3) — optional bonus positions ── */}
+              <div className="cn-bonus-drop">
+                <div className="cn-bonus-drop-header">
+                  <span className="cn-bonus-drop-eyebrow">BONUS DROPS (OPTIONAL)</span>
+                  <span className="cn-bonus-drop-icon" aria-hidden="true">🎁</span>
+                </div>
+                <p className="cn-bonus-drop-copy">
+                  Pick customer positions that win a bigger prize. The N-th redeemer
+                  will see a BONUS DROP flash at the register. Leave blank to skip.
+                </p>
+
+                <div className="cn-field">
+                  <label htmlFor="cw-hero-bonus-positions">
+                    Bonus Positions
+                  </label>
+                  <input
+                    id="cw-hero-bonus-positions"
+                    type="text"
+                    placeholder="e.g. 3, 7, 15"
+                    autoComplete="off"
+                    className={
+                      errors.hero_offer_bonus_positions ? "cn-input--error" : undefined
+                    }
+                    value={form.bonusPositionsInput}
+                    onChange={(event) => {
+                      const raw = event.target.value;
+                      setForm((current) => ({
+                        ...current,
+                        bonusPositionsInput: raw,
+                        hero_offer: {
+                          ...current.hero_offer,
+                          bonus_positions: (() => {
+                            const parsed = parseBonusPositionsInput(raw);
+                            return Array.isArray(parsed) ? parsed : undefined;
+                          })(),
+                        },
+                      }));
+                      setErrors((current) => ({
+                        ...current,
+                        hero_offer_bonus_positions: undefined,
+                      }));
+                    }}
+                  />
+                  {errors.hero_offer_bonus_positions ? (
+                    <span className="cn-error-msg" role="alert">
+                      {errors.hero_offer_bonus_positions}
+                    </span>
+                  ) : (
+                    <span className="cn-field-hint">
+                      Comma or space separated positive integers. Max 20 entries.
+                    </span>
+                  )}
+                </div>
+
+                <div className="cn-field">
+                  <label htmlFor="cw-hero-bonus-reward-text">
+                    Bonus Reward (Short)
+                  </label>
+                  <input
+                    id="cw-hero-bonus-reward-text"
+                    type="text"
+                    maxLength={60}
+                    placeholder="Free espresso machine"
+                    autoComplete="off"
+                    className={
+                      errors.hero_offer_bonus_reward_text ? "cn-input--error" : undefined
+                    }
+                    value={form.hero_offer.bonus_reward_text ?? ""}
+                    onChange={(event) =>
+                      setHeroOffer(
+                        { bonus_reward_text: event.target.value },
+                        ["hero_offer_bonus_reward_text"],
+                      )
+                    }
+                  />
+                  {errors.hero_offer_bonus_reward_text ? (
+                    <span className="cn-error-msg" role="alert">
+                      {errors.hero_offer_bonus_reward_text}
+                    </span>
+                  ) : (
+                    <span className="cn-field-hint">
+                      Headline shown on the staff screen when a bonus hits. Up to 60 chars.
+                    </span>
+                  )}
+                </div>
+
+                <div className="cn-field">
+                  <label htmlFor="cw-hero-bonus-reward-description">
+                    Bonus Reward Detail
+                  </label>
+                  <textarea
+                    id="cw-hero-bonus-reward-description"
+                    rows={3}
+                    placeholder="Shown to the cashier with the flash so they can hand it to the customer."
+                    value={form.hero_offer.bonus_reward_description ?? ""}
+                    onChange={(event) =>
+                      setHeroOffer({
+                        bonus_reward_description: event.target.value,
+                      })
+                    }
+                  />
+                  <span className="cn-field-hint">
+                    Optional — extra context for the cashier.
+                  </span>
+                </div>
+              </div>
+
               <div className="cn-nav">
                 <button
                   type="button"
@@ -1321,7 +1603,7 @@ export default function CampaignNewPage() {
               className={`cn-step-section${step === 6 ? " cn-step-section--visible" : ""}`}
               aria-label="Step 6: Review and Launch"
             >
-              <h2 className="cn-section-heading">预览 / Review</h2>
+              <h2 className="cn-section-heading">REVIEW</h2>
 
               <div className="cn-summary">
                 <p className="cn-summary-heading">Campaign Summary</p>
@@ -1414,6 +1696,12 @@ export default function CampaignNewPage() {
                       </span>
                       <span className="cn-summary-value">
                         {form.hero_offer.description?.trim() || "—"}
+                      </span>
+                      <span className="cn-summary-value">
+                        Valid from: {form.hero_offer.valid_from || "—"}
+                      </span>
+                      <span className="cn-summary-value">
+                        Valid until: {form.hero_offer.valid_until || "—"}
                       </span>
                       <span className="cn-summary-value">
                         Per customer:{" "}

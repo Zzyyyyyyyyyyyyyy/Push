@@ -47,6 +47,10 @@ import {
   type PosterType,
 } from "@/lib/attribution/mock-qr-codes-extended";
 import { MOCK_CAMPAIGNS } from "@/app/merchant/campaigns/mock";
+import {
+  MOCK_LOCATIONS,
+  type Location as MerchantLocation,
+} from "@/lib/merchant/mock-locations";
 
 import {
   MOCK_PAYOUT_METHODS,
@@ -195,19 +199,62 @@ async function exploreFn(filters: ExploreFilters = {}): Promise<ExploreResult> {
   };
 }
 
+// Mock vs real API selection:
+// - NEXT_PUBLIC_USE_MOCK=1 → always use localStorage mock (offline dev)
+// - Otherwise → hit real /api/* routes (server or browser). apiFetch() uses
+//   apiBaseUrl() to build absolute URLs in SSR context, and cache:'no-store'
+//   to avoid Next 16's default fetch cache swallowing fresh data.
 const USE_MOCK =
-  typeof process !== "undefined"
-    ? process.env.NEXT_PUBLIC_USE_MOCK === "1"
-    : false;
+  typeof process !== "undefined" &&
+  process.env.NEXT_PUBLIC_USE_MOCK === "1";
+
+function apiBaseUrl(): string {
+  if (typeof window !== "undefined") return "";
+  if (process.env.NEXT_PUBLIC_APP_URL) return process.env.NEXT_PUBLIC_APP_URL;
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  const port = process.env.PORT ?? "3931";
+  return `http://localhost:${port}`;
+}
 
 async function apiFetch<T>(
   path: string,
   options?: RequestInit,
 ): Promise<ApiResult<T>> {
   try {
-    const res = await fetch(`/api${path}`, {
-      headers: { "Content-Type": "application/json" },
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...((options?.headers as Record<string, string>) ?? {}),
+    };
+
+    // Server components call this helper too. Because we use an ABSOLUTE URL
+    // via apiBaseUrl(), Next won't auto-forward the incoming request's
+    // cookies — so any API route that calls requireTenantId()/auth.getUser()
+    // would see no session and 500 in prod. Pull cookies from next/headers
+    // and forward them explicitly. Dynamic import keeps this helper usable
+    // from client components (where next/headers must not be bundled).
+    if (typeof window === "undefined") {
+      try {
+        const { cookies } = await import("next/headers");
+        const store = await cookies();
+        const cookieHeader = store
+          .getAll()
+          .map((c) => `${c.name}=${c.value}`)
+          .join("; ");
+        if (cookieHeader && !headers.Cookie && !headers.cookie) {
+          headers.Cookie = cookieHeader;
+        }
+      } catch {
+        // Not inside a request scope (build-time, background worker, etc.).
+        // No cookies to forward — fall through to anonymous request.
+      }
+    }
+
+    const res = await fetch(`${apiBaseUrl()}/api${path}`, {
+      // Next 16 caches fetch() by default; opt out so server components
+      // always see fresh data from our own API (which already hits DB).
+      cache: "no-store",
       ...options,
+      headers,
     });
     const json = await res.json();
     if (!res.ok)
@@ -227,6 +274,21 @@ async function apiFetch<T>(
 
 function mockOk<T>(data: T): ApiResult<T> {
   return { ok: true, data };
+}
+
+function qs(params: Record<string, string | number | boolean | null | undefined>): string {
+  const search = new URLSearchParams();
+
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === "") {
+      continue;
+    }
+
+    search.set(key, String(value));
+  }
+
+  const value = search.toString();
+  return value ? `?${value}` : "";
 }
 
 export type SubmitContentPayload = {
@@ -302,6 +364,75 @@ export type AttributionSummary = {
     scans: number;
     verified: number;
   }>;
+};
+
+export type InvoiceLineItem = {
+  id: string;
+  invoice_id: string;
+  description: string;
+  quantity: number;
+  unit_amount_cents: number;
+  total_amount_cents: number;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+};
+
+export type Invoice = {
+  id: string;
+  tenant_id: string;
+  merchant_id: string;
+  status: string;
+  subtotal_cents: number;
+  fees_cents: number;
+  total_cents: number;
+  issued_at: string;
+  due_at: string | null;
+  paid_at: string | null;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+  updated_at: string;
+  line_items?: InvoiceLineItem[];
+};
+
+export type PaymentMethod = {
+  id: string;
+  merchant_id: string;
+  provider: string;
+  provider_ref: string;
+  brand: string;
+  last4: string;
+  exp_month: number | null;
+  exp_year: number | null;
+  is_default: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type WalletTransaction = {
+  amount_cents: number;
+  id?: string;
+  wallet_id?: string;
+  merchant_id?: string;
+  tenant_id?: string;
+  type?: string;
+  balance_after_cents?: number | null;
+  reference?: string | null;
+  metadata?: Record<string, unknown> | null;
+  created_at?: string;
+  updated_at?: string;
+  [key: string]: unknown;
+};
+
+export type Notification = {
+  id: string;
+  recipient_user_id: string;
+  kind: string;
+  title: string;
+  body: string;
+  link: string | null;
+  read_at: string | null;
+  created_at: string;
+  updated_at: string;
 };
 
 function roundMetric(value: number): number {
@@ -662,6 +793,14 @@ const merchantMock = {
     return mockOk(mockStore.read<Payment[]>("merchant-payments", []));
   },
 
+  async getLocations(): Promise<MerchantLocation[]> {
+    return MOCK_LOCATIONS;
+  },
+
+  async getLocation(id: string): Promise<MerchantLocation | undefined> {
+    return MOCK_LOCATIONS.find((location) => location.id === id);
+  },
+
   getApplicants(filters: ApplicantFilters = {}): {
     data: MockApplication[];
     total: number;
@@ -755,7 +894,72 @@ const merchantMock = {
       return _qrStore.length < before;
     },
   },
+  billing: {
+    async listInvoices(_params: { from?: string; to?: string } = {}): Promise<ApiResult<Invoice[]>> {
+      return mockOk([]);
+    },
+    async getInvoice(id: string): Promise<ApiResult<Invoice>> {
+      return mockOk({
+        id,
+        tenant_id: "",
+        merchant_id: "",
+        status: "pending",
+        subtotal_cents: 0,
+        fees_cents: 0,
+        total_cents: 0,
+        issued_at: new Date().toISOString(),
+        due_at: null,
+        paid_at: null,
+        metadata: null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        line_items: [],
+      });
+    },
+    async addPaymentMethod(data: {
+      brand: string;
+      last_four: string;
+      external_provider?: string;
+      external_id?: string;
+    }): Promise<ApiResult<PaymentMethod>> {
+      return mockOk({
+        id: `pm-${Date.now()}`,
+        merchant_id: "demo-merchant-001",
+        provider: data.external_provider ?? "manual",
+        provider_ref: data.external_id ?? `manual:${Date.now()}`,
+        brand: data.brand,
+        last4: data.last_four,
+        exp_month: null,
+        exp_year: null,
+        is_default: false,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+    },
+    async topup(amount_cents: number): Promise<ApiResult<WalletTransaction>> {
+      return mockOk({
+        id: `txn-${Date.now()}`,
+        type: "topup",
+        amount_cents,
+        created_at: new Date().toISOString(),
+      });
+    },
+  },
+  notifications: {
+    async list(): Promise<ApiResult<Notification[]>> {
+      return mockOk([]);
+    },
+    async markRead(_id: string): Promise<ApiResult<{ read_at: string }>> {
+      return mockOk({ read_at: new Date().toISOString() });
+    },
+  },
 };
+
+async function unwrap<T>(result: Promise<ApiResult<T>>): Promise<T> {
+  const r = await result;
+  if (!r.ok) throw new Error(r.error);
+  return r.data;
+}
 
 const merchantReal = {
   getCampaigns: () => apiFetch<Campaign[]>("/merchant/campaigns"),
@@ -765,38 +969,204 @@ const merchantReal = {
       body: JSON.stringify(data),
     }),
   payments: () => apiFetch<Payment[]>("/merchant/payments"),
-  getApplicants: merchantMock.getApplicants,
-  decideApplication: merchantMock.decideApplication,
-  batchDecide: merchantMock.batchDecide,
-  qrCodes: merchantMock.qrCodes,
+  async getLocations(): Promise<MerchantLocation[]> {
+    return unwrap(apiFetch<MerchantLocation[]>("/merchant/locations"));
+  },
+  async getLocation(id: string): Promise<MerchantLocation | undefined> {
+    try {
+      return await unwrap(apiFetch<MerchantLocation>(`/merchant/locations/${id}`));
+    } catch {
+      return undefined;
+    }
+  },
+
+  async getApplicants(
+    filters: ApplicantFilters = {},
+  ): Promise<{ data: MockApplication[]; total: number }> {
+    const qs = new URLSearchParams();
+    if (filters.campaignId) qs.set("campaignId", filters.campaignId);
+    if (filters.status?.length) qs.set("status", filters.status.join(","));
+    if (filters.tiers?.length) qs.set("tiers", filters.tiers.join(","));
+    if (filters.sort) qs.set("sort", filters.sort);
+    if (filters.search) qs.set("search", filters.search);
+    if (typeof filters.page === "number") qs.set("page", String(filters.page));
+    if (typeof filters.limit === "number")
+      qs.set("limit", String(filters.limit));
+    const path = `/merchant/applicants${qs.toString() ? `?${qs}` : ""}`;
+    return unwrap(
+      apiFetch<{ data: MockApplication[]; total: number }>(path),
+    );
+  },
+
+  async decideApplication(
+    id: string,
+    decision: "accept" | "decline" | "shortlist",
+  ): Promise<MockApplication | null> {
+    try {
+      return await unwrap(
+        apiFetch<MockApplication>(`/merchant/applicants/${id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ decision }),
+        }),
+      );
+    } catch {
+      return null;
+    }
+  },
+
+  async batchDecide(
+    ids: string[],
+    decision: "accept" | "decline" | "shortlist",
+  ): Promise<MockApplication[]> {
+    return unwrap(
+      apiFetch<MockApplication[]>(`/merchant/applicants/batch-decision`, {
+        method: "POST",
+        body: JSON.stringify({ ids, decision }),
+      }),
+    );
+  },
+
+  qrCodes: {
+    async list(params: QRListParams = {}): Promise<QRCodeRecord[]> {
+      const qs = new URLSearchParams();
+      if (params.campaign_id) qs.set("campaignId", params.campaign_id);
+      if (params.poster_type) qs.set("posterType", params.poster_type);
+      if (params.status) qs.set("status", params.status);
+      const path = `/merchant/qr-codes${qs.toString() ? `?${qs}` : ""}`;
+      return unwrap(apiFetch<QRCodeRecord[]>(path));
+    },
+    async create(input: QRCreateInput): Promise<QRCodeRecord> {
+      return unwrap(
+        apiFetch<QRCodeRecord>(`/merchant/qr-codes`, {
+          method: "POST",
+          body: JSON.stringify(input),
+        }),
+      );
+    },
+    async get(id: string): Promise<QRCodeRecord | undefined> {
+      try {
+        return await unwrap(
+          apiFetch<QRCodeRecord>(`/merchant/qr-codes/${id}`),
+        );
+      } catch {
+        return undefined;
+      }
+    },
+    async update(
+      id: string,
+      input: QRUpdateInput,
+    ): Promise<QRCodeRecord | null> {
+      try {
+        return await unwrap(
+          apiFetch<QRCodeRecord>(`/merchant/qr-codes/${id}`, {
+            method: "PATCH",
+            body: JSON.stringify(input),
+          }),
+        );
+      } catch {
+        return null;
+      }
+    },
+    async delete(id: string): Promise<boolean> {
+      try {
+        await unwrap(
+          apiFetch<{ deleted: boolean }>(`/merchant/qr-codes/${id}`, {
+            method: "DELETE",
+          }),
+        );
+        return true;
+      } catch {
+        return false;
+      }
+    },
+  },
+  billing: {
+    listInvoices: (params: { from?: string; to?: string } = {}) =>
+      apiFetch<Invoice[]>(`/merchant/billing/invoices${qs(params)}`),
+    getInvoice: (id: string) => apiFetch<Invoice>(`/merchant/billing/invoices/${id}`),
+    addPaymentMethod: (data: {
+      brand: string;
+      last_four: string;
+      external_provider?: string;
+      external_id?: string;
+    }) =>
+      apiFetch<PaymentMethod>(`/merchant/billing/payment-methods`, {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    topup: (amount_cents: number) =>
+      apiFetch<WalletTransaction>(`/merchant/billing/topup`, {
+        method: "POST",
+        body: JSON.stringify({ amount_cents }),
+      }),
+  },
+  notifications: {
+    list: () => apiFetch<Notification[]>(`/merchant/notifications`),
+    markRead: (id: string) =>
+      apiFetch<{ read_at: string }>(`/merchant/notifications/${id}/read`, {
+        method: "PATCH",
+      }),
+  },
+  redeem: {
+    search: (q: string) =>
+      apiFetch<
+        Array<{
+          claim_id: string;
+          claim_code: string;
+          creator: { handle: string; name: string };
+          hero_offer: { type: string; value_numeric: number | null; value_text: string | null };
+          campaign: { title: string };
+          claimed_at: string;
+          status: string;
+          phone_last_4: string | null;
+        }>
+      >(`/merchant/redeem/search?q=${encodeURIComponent(q)}`),
+    execute: (claim_id: string, location_id?: string) =>
+      apiFetch<{
+        ok: boolean;
+        visit_id?: string;
+        redemption_id?: string;
+        offer_remaining?: number;
+        error?: string;
+        // Mystery Drop (v3): set by merchant_redeem_claim RPC when the
+        // new redemption count matches a hero_offers.bonus_positions entry.
+        position_number?: number;
+        is_bonus_position?: boolean;
+        bonus_reward_text?: string | null;
+        bonus_reward_description?: string | null;
+      }>(`/merchant/redeem`, {
+        method: "POST",
+        body: JSON.stringify({ claim_id, location_id }),
+      }),
+  },
 };
 
 // ── Attribution endpoints ─────────────────────────────────────────────────────
 
-const attributionMock = {
-  scan(qrId: string): ApiResult<ScanEvent> {
-    const event: ScanEvent = {
-      id: `scan-${Date.now()}`,
-      qr_id: qrId,
-      scanned_at: new Date().toISOString(),
-      verified: false,
-    };
-    const existing = mockStore.read<ScanEvent[]>(`scans-${qrId}`, []);
-    mockStore.write(`scans-${qrId}`, [...existing, event]);
-    return mockOk(event);
-  },
+// v2 attribution: click = landing hit (record attribution), claim = opt-in
+// offer reservation. v1 scan/verify/OCR pipeline is removed. Pages call
+// /api/attribution/click and /api/attribution/claim directly via fetch;
+// these helpers exist for completeness and for code not on /scan/[shortCode].
 
-  verify(qrId: string, evidence: string): ApiResult<ScanEvent> {
-    const existing = mockStore.read<ScanEvent[]>(`scans-${qrId}`, []);
-    const last = existing[existing.length - 1];
-    if (!last) return { ok: false, error: "No scan found for this QR code" };
-    const updated: ScanEvent = {
-      ...last,
-      verified: true,
-      evidence_url: evidence,
+const attributionMock = {
+  click(shortCode: string): ApiResult<{ click_id: string }> {
+    const event = {
+      click_id: `click-${Date.now()}`,
+      short_code: shortCode,
     };
-    mockStore.write(`scans-${qrId}`, [...existing.slice(0, -1), updated]);
-    return mockOk(updated);
+    const existing = mockStore.read<typeof event[]>(`clicks-${shortCode}`, []);
+    mockStore.write(`clicks-${shortCode}`, [...existing, event]);
+    return mockOk({ click_id: event.click_id });
+  },
+  claim(
+    _shortCode: string,
+    _clickId: string,
+    _phone?: string,
+  ): ApiResult<{ claim_id: string; claim_code: string }> {
+    return mockOk({
+      claim_id: `claim-${Date.now()}`,
+      claim_code: Math.random().toString(36).slice(2, 8).toUpperCase(),
+    });
   },
   getSummary(
     params: Parameters<typeof buildAttributionSummary>[0] = {},
@@ -806,13 +1176,34 @@ const attributionMock = {
 };
 
 const attributionReal = {
-  scan: (qrId: string) =>
-    apiFetch<ScanEvent>(`/attribution/scan/${qrId}`, { method: "POST" }),
-  verify: (qrId: string, evidence: string) =>
-    apiFetch<ScanEvent>(`/attribution/verify`, {
+  click: (shortCode: string) =>
+    apiFetch<{ click_id: string }>(`/attribution/click`, {
       method: "POST",
-      body: JSON.stringify({ qrId, evidence }),
+      body: JSON.stringify({ short_code: shortCode }),
     }),
+  claim: (shortCode: string, clickId: string, phone?: string) =>
+    apiFetch<{ claim_id: string; claim_code: string }>(`/attribution/claim`, {
+      method: "POST",
+      body: JSON.stringify({ short_code: shortCode, click_id: clickId, phone }),
+    }),
+  async getSummary(
+    params: {
+      campaignId?: string;
+      creatorId?: string;
+      locationId?: string;
+      from?: string;
+      to?: string;
+    } = {},
+  ): Promise<AttributionSummary> {
+    const qs = new URLSearchParams();
+    if (params.campaignId) qs.set("campaignId", params.campaignId);
+    if (params.creatorId) qs.set("creatorId", params.creatorId);
+    if (params.locationId) qs.set("locationId", params.locationId);
+    if (params.from) qs.set("from", params.from);
+    if (params.to) qs.set("to", params.to);
+    const path = `/merchant/attribution/summary${qs.toString() ? `?${qs}` : ""}`;
+    return unwrap(apiFetch<AttributionSummary>(path));
+  },
 };
 
 export async function getAttributionSummary(params: {
@@ -822,17 +1213,29 @@ export async function getAttributionSummary(params: {
   from?: string;
   to?: string;
 }): Promise<AttributionSummary> {
-  return attributionMock.getSummary(params);
+  if (USE_MOCK) return attributionMock.getSummary(params);
+  return attributionReal.getSummary(params);
 }
 
 export async function createCampaign(
   payload: CampaignCreatePayload,
 ): Promise<Campaign> {
-  const result = merchantMock.createCampaign(payload);
-  if (!result.ok) {
-    throw new Error(result.error);
+  if (USE_MOCK) {
+    const result = merchantMock.createCampaign(payload);
+    if (!result.ok) throw new Error(result.error);
+    return result.data;
   }
-  return result.data;
+  return unwrap(merchantReal.createCampaign(payload));
+}
+
+export async function getLocations(): Promise<MerchantLocation[]> {
+  return USE_MOCK ? merchantMock.getLocations() : merchantReal.getLocations();
+}
+
+export async function getLocation(
+  id: string,
+): Promise<MerchantLocation | undefined> {
+  return USE_MOCK ? merchantMock.getLocation(id) : merchantReal.getLocation(id);
 }
 
 // ── Public API surface ────────────────────────────────────────────────────────

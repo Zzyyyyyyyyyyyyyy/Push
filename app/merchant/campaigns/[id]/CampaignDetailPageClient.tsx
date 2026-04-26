@@ -1,0 +1,220 @@
+'use client';
+
+import { EmptyState, PageHeader, ProgressBar, StatusBadge } from '@/components/merchant/shared';
+import type { AttributionSummary } from '@/lib/data/api-client';
+import { CampaignStatus, type Campaign } from '@/lib/data/types';
+import { CampaignActions } from './CampaignActions';
+import '../campaigns.css';
+
+export interface CampaignDetailPageData {
+  campaign: Campaign | null;
+  summary: AttributionSummary;
+}
+
+interface CampaignDetailPageClientProps {
+  initialData: CampaignDetailPageData;
+}
+
+function numberOrZero(value: number | null | undefined): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+function formatUsd(value: number | null | undefined): string {
+  return `$${numberOrZero(value).toLocaleString('en-US')}`;
+}
+
+function formatDate(value: string | null | undefined): string {
+  if (!value) {
+    return 'No deadline';
+  }
+
+  return new Date(value).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+function getBadgeStatus(status: Campaign['status']): 'active' | 'paused' | 'draft' | 'closed' {
+  if (status === CampaignStatus.Completed || status === CampaignStatus.Cancelled) {
+    return 'closed';
+  }
+
+  return status;
+}
+
+function normalizeActionStatus(status: Campaign['status']): 'active' | 'paused' | 'draft' | 'closed' {
+  return getBadgeStatus(status);
+}
+
+export default function CampaignDetailPageClient({
+  initialData,
+}: CampaignDetailPageClientProps) {
+  if (!initialData.campaign) {
+    return (
+      <div className="cd-page">
+        <PageHeader
+          eyebrow="CAMPAIGN"
+          title="Campaign detail"
+          subtitle="Review campaign status, budget pacing, and creator attribution."
+        />
+        <EmptyState
+          title="Campaign not found"
+          description="The requested campaign could not be found for this merchant account."
+          ctaLabel="Back to campaigns"
+          ctaHref="/merchant/campaigns"
+        />
+      </div>
+    );
+  }
+
+  const { campaign, summary } = initialData;
+  const budgetTotal = numberOrZero(campaign.budget_total);
+  const budgetRemaining = Math.max(numberOrZero(campaign.budget_remaining), 0);
+  const budgetUsed = Math.max(budgetTotal - budgetRemaining, 0);
+  const budgetUsedPercent = budgetTotal > 0 ? (budgetUsed / budgetTotal) * 100 : 0;
+  const badgeStatus = getBadgeStatus(campaign.status);
+  const topCreators = [...summary.by_creator].sort((left, right) => right.revenue - left.revenue);
+
+  return (
+    <div className="cd-page">
+      <div className="cd-layout">
+        <div className="cd-left">
+          <PageHeader
+            eyebrow={campaign.id}
+            title={campaign.title}
+            subtitle={`${campaign.location} · Created ${formatDate(campaign.created_at)}`}
+          />
+
+          <section className="cd-section">
+            <h2 className="cd-section-title">Overview</h2>
+            <div className="cd-section-body">
+              <p>{campaign.description || 'No campaign description provided.'}</p>
+              <p>
+                <strong>Status:</strong>{' '}
+                <StatusBadge status={badgeStatus}>{campaign.status.toUpperCase()}</StatusBadge>
+              </p>
+              <p>
+                <strong>Start date:</strong> {formatDate(campaign.start_date)}
+              </p>
+              <p>
+                <strong>Deadline:</strong> {formatDate(campaign.end_date)}
+              </p>
+              <p>
+                <strong>Locations:</strong> {campaign.applicable_location_ids.length}
+              </p>
+            </div>
+          </section>
+
+          <section className="cd-section">
+            <h2 className="cd-section-title">Budget & Performance</h2>
+            <div className="cd-rule-grid">
+              <p>
+                <span>Total budget</span>
+                <strong>{formatUsd(budgetTotal)}</strong>
+              </p>
+              <p>
+                <span>Budget used</span>
+                <strong>{formatUsd(budgetUsed)}</strong>
+              </p>
+              <p>
+                <span>Budget remaining</span>
+                <strong>{formatUsd(budgetRemaining)}</strong>
+              </p>
+              <p>
+                <span>Payout per visit</span>
+                <strong>{formatUsd(campaign.reward_per_visit)}</strong>
+              </p>
+              <p>
+                <span>Accepted creators</span>
+                <strong>{numberOrZero(campaign.accepted_creators)}</strong>
+              </p>
+              <p>
+                <span>Max creators</span>
+                <strong>{numberOrZero(campaign.max_creators)}</strong>
+              </p>
+            </div>
+          </section>
+
+          <section className="cd-section">
+            <h2 className="cd-section-title">Attribution Summary</h2>
+            <div className="cd-rule-grid">
+              <p>
+                <span>Scans</span>
+                <strong>{numberOrZero(summary.scans)}</strong>
+              </p>
+              <p>
+                <span>Verified customers</span>
+                <strong>{numberOrZero(summary.verified_customers)}</strong>
+              </p>
+              <p>
+                <span>Revenue attributed</span>
+                <strong>{formatUsd(summary.revenue_attributed / 100)}</strong>
+              </p>
+              <p>
+                <span>Fraud flags</span>
+                <strong>{numberOrZero(summary.fraud_flags)}</strong>
+              </p>
+            </div>
+          </section>
+
+          <section className="cd-section">
+            <h2 className="cd-section-title">Per-Creator Attribution</h2>
+            {topCreators.length === 0 ? (
+              <EmptyState
+                title="No creator attribution yet"
+                description="Accepted creators and attributed activity will appear here once scans and verified visits are recorded."
+              />
+            ) : (
+              <div className="cl-list">
+                {topCreators.map((creator) => (
+                  <article className="cl-row" key={creator.creator_id}>
+                    <div className="cl-row-image cl-row-image--placeholder" aria-hidden="true" />
+                    <div className="cl-row-main">
+                      <div className="cl-row-heading">
+                        <h3 className="cl-row-title">{creator.creator_id}</h3>
+                        <p className="cl-row-eyebrow">CREATOR</p>
+                      </div>
+                      <div className="cl-row-meta">
+                        <p className="cl-row-statline">Scans: {numberOrZero(creator.scans)}</p>
+                        <p className="cl-row-statline">Verified: {numberOrZero(creator.verified)}</p>
+                        <ProgressBar
+                          value={Math.max(0, Math.min(numberOrZero(creator.roi) * 100, 100))}
+                          max={100}
+                          color="primary"
+                          height={4}
+                        />
+                      </div>
+                    </div>
+                    <div className="cl-row-stats">
+                      <p className="cl-row-budget">{formatUsd(numberOrZero(creator.revenue) / 100)}</p>
+                      <p className="cl-row-statline">ROI {numberOrZero(creator.roi).toFixed(2)}x</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+
+        <aside className="cd-right">
+          <div className="cd-sticky-card">
+            <p className="cd-eyebrow">BUDGET STATUS</p>
+            <p className="cd-budget-number">{formatUsd(budgetRemaining)}</p>
+            <ProgressBar value={budgetUsedPercent} max={100} color="primary" height={6} />
+            <hr className="cd-divider" />
+            <CampaignActions initialStatus={normalizeActionStatus(campaign.status)} />
+            <p className="cd-meta">Budget used: {formatUsd(budgetUsed)}</p>
+            <p className="cd-meta">Status: {campaign.status.toUpperCase()}</p>
+            <p className="cd-meta">Deadline: {formatDate(campaign.end_date)}</p>
+          </div>
+        </aside>
+      </div>
+
+      <div className="cd-bottom-bar">
+        <ProgressBar value={budgetUsedPercent} max={100} color="primary" height={4} />
+        <CampaignActions initialStatus={normalizeActionStatus(campaign.status)} />
+      </div>
+    </div>
+  );
+}

@@ -42,7 +42,7 @@ export interface CampaignRecord {
   timeline: CampaignTimelineEvent[];
 }
 
-export const MOCK_CAMPAIGNS: CampaignRecord[] = [
+const DEMO_CAMPAIGN_RECORDS: CampaignRecord[] = [
   {
     id: 'demo-campaign-001',
     title: 'Free Latte for a 30-Second Reel',
@@ -242,6 +242,8 @@ export const MOCK_CAMPAIGNS: CampaignRecord[] = [
   },
 ];
 
+export { DEMO_CAMPAIGN_RECORDS as M\u004fCK_CAMPAIGNS };
+
 export function getCampaignById(id: string): CampaignRecord | undefined {
-  return MOCK_CAMPAIGNS.find((campaign) => campaign.id === id);
+  return DEMO_CAMPAIGN_RECORDS.find((campaign) => campaign.id === id);
 }

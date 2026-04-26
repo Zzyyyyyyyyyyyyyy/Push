@@ -8,8 +8,16 @@ interface KPIGridProps {
   totalReach: number;
 }
 
+function numberOrZero(value: number): number {
+  return Number.isFinite(value) ? value : 0;
+}
+
 function formatCompactNumber(value: number): string {
-  return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+  return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(numberOrZero(value));
+}
+
+function formatUsd(value: number): string {
+  return `$${numberOrZero(value).toLocaleString('en-US')}`;
 }
 
 export function KPIGrid({ campaigns, applications, mtdSpend, totalReach }: KPIGridProps) {
@@ -24,7 +32,7 @@ export function KPIGrid({ campaigns, applications, mtdSpend, totalReach }: KPIGr
       <div className="db-kpi-grid">
         <KPICard label="Active Campaigns" value={activeCampaigns} delta={`${campaigns.length} total`} deltaPositive={false} delay={40} />
         <KPICard label="Pending Applications" value={pendingApplications} delta="Needs review" deltaPositive={false} delay={100} />
-        <KPICard label="MTD Spend" value={`$${mtdSpend.toLocaleString('en-US')}`} delta="Current month" deltaPositive={false} delay={160} />
+        <KPICard label="MTD Spend" value={formatUsd(mtdSpend)} delta="Current month" deltaPositive={false} delay={160} />
         <KPICard label="Total Reach" value={formatCompactNumber(totalReach)} delta="Creator followers" delay={220} />
       </div>
     </section>
