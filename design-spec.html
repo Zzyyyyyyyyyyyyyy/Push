@@ -1,0 +1,2613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Push — Design System v12</title>
+<style>
+
+/* ─── FONTS ─────────────────────────────────────────────────────────────────
+   Three project fonts only. @font-face below assumes fonts are available
+   locally (via Push codebase /public/fonts/). Fallbacks shown in parens.   */
+@font-face {
+  font-family: 'Magvix';
+  font-weight: 400;
+  font-style: normal;
+  src: local('Magvix Regular'), local('Magvix');
+}
+@font-face {
+  font-family: 'Magvix';
+  font-weight: 400;
+  font-style: italic;
+  src: local('Magvix Italic');
+}
+@font-face {
+  font-family: 'Darky';
+  font-weight: 100 900;
+  font-style: normal;
+  src: local('Darky');
+}
+@font-face {
+  font-family: 'CS Genio Mono';
+  font-weight: 400 600;
+  font-style: normal;
+  src: local('CS Genio Mono');
+}
+
+/* ─── TOKENS ─────────────────────────────────────────────────────────────── */
+:root {
+  /* Figma-extracted color palette (node 1:42) */
+  --fig-bg1:    #0F0E0E;   /* Background 1 — near black          */
+  --fig-bg2:    #1F1F1F;   /* Background 2                        */
+  --fig-div:    #555659;   /* Divider                             */
+  --fig-p3:     #8C8D92;   /* Paragraph 3                         */
+  --fig-p4:     #D1D2D8;   /* Paragraph 4 / links                 */
+  --fig-h1:     #F6F8FB;   /* Headline 1 — near white             */
+  --fig-white:  #FFFFFF;   /* Background 4 — pure white           */
+  --fig-orange: #FF5700;   /* Background 5 — orange accent        */
+  --fig-green:  #32CE57;   /* Background 6 — green accent         */
+  --fig-blue:   #A3CAFF;   /* Background 7 — blue accent          */
+
+  /* Panel radius — all panels use 8px */
+  --panel-r: 8px;
+
+  /* Shadows */
+  --shadow-1: 0 1px 3px rgba(0,0,0,0.10), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-2: 0 4px 12px rgba(0,0,0,0.14), 0 2px 4px rgba(0,0,0,0.06);
+  --shadow-3: 0 12px 32px rgba(0,0,0,0.18), 0 4px 8px rgba(0,0,0,0.08);
+  --shadow-glass: 0 8px 32px rgba(0,0,0,0.10), 0 1px 0 rgba(255,255,255,0.50) inset;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--fig-bg1);
+  color: var(--fig-p4);
+  font-family: 'CS Genio Mono', 'Courier New', monospace;
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+/* ─── NAV ────────────────────────────────────────────────────────────────── */
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(15,14,14,0.88);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 40px;
+  height: 56px;
+}
+
+.nav-mono {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fig-p4);
+  margin-right: auto;
+}
+
+nav a {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--fig-p3);
+  padding: 6px 12px;
+  border-radius: 50vh;
+  background: rgba(255,255,255,0.06);
+  transition: background 0.15s, color 0.15s;
+}
+nav a:hover { background: rgba(255,255,255,0.12); color: var(--fig-h1); }
+
+/* ─── LAYOUT ─────────────────────────────────────────────────────────────── */
+.container {
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 0 64px;
+}
+
+section {
+  padding: 96px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+
+.section-eyebrow {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: var(--fig-p3);
+  margin-bottom: 16px;
+}
+
+.section-title {
+  font-family: 'Darky', Georgia, serif;
+  font-size: 40px;
+  font-weight: 800;
+  color: var(--fig-h1);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  margin-bottom: 56px;
+}
+
+/* ─── PANEL ──────────────────────────────────────────────────────────────── */
+.panel {
+  background: var(--fig-bg2);
+  border-radius: var(--panel-r);   /* 8px — all panels */
+  padding: 40px;
+  margin-bottom: 24px;
+}
+
+.panel-label {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: var(--fig-p3);
+  margin-bottom: 32px;
+}
+
+/* ─── TYPOGRAPHY SECTION ─────────────────────────────────────────────────── */
+.type-sample {
+  padding: 32px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.type-sample:last-child { border-bottom: none; }
+
+.type-meta {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.type-meta span {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--fig-p3);
+  padding: 4px 10px;
+  border: 1px solid rgba(255,255,255,0.10);
+  border-radius: 4px;
+}
+
+/* Type scale — Figma v12 */
+.t-magvix-hero {
+  font-family: 'Magvix', Georgia, serif;
+  font-size: clamp(64px, 9vw, 200px);
+  font-weight: 400;
+  font-style: normal;
+  line-height: 0.85;
+  letter-spacing: -0.02em;
+  color: var(--fig-h1);
+}
+
+.t-darky-display {
+  font-family: 'Darky', Georgia, serif;
+  font-size: clamp(56px, 8vw, 128px);
+  font-weight: 900;
+  line-height: 0.85;
+  letter-spacing: -0.03em;
+  color: var(--fig-h1);
+}
+
+.t-darky-large {
+  font-family: 'Darky', Georgia, serif;
+  font-size: 110px;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.036em;
+  color: var(--fig-h1);
+}
+
+.t-magvix-italic {
+  font-family: 'Magvix', Georgia, serif;
+  font-size: 80px;
+  font-weight: 400;
+  font-style: italic;
+  line-height: 0.90;
+  letter-spacing: -0.025em;
+  color: var(--fig-h1);
+}
+
+.t-body {
+  font-family: 'CS Genio Mono', 'Courier New', monospace;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.40;
+  letter-spacing: -0.1em;
+  color: var(--fig-p4);
+}
+
+.t-caption {
+  font-family: 'CS Genio Mono', 'Courier New', monospace;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.40;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: var(--fig-p3);
+}
+
+/* ─── COLOR SECTION ──────────────────────────────────────────────────────── */
+.color-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+  margin-bottom: 48px;
+}
+
+.color-swatch {
+  border-radius: var(--panel-r);
+  overflow: hidden;
+}
+
+.swatch-fill {
+  height: 80px;
+  width: 100%;
+  border-radius: var(--panel-r) var(--panel-r) 0 0;
+}
+
+.swatch-info {
+  background: var(--fig-bg2);
+  padding: 12px 14px;
+  border-radius: 0 0 var(--panel-r) var(--panel-r);
+}
+
+.swatch-name {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--fig-h1);
+  margin-bottom: 2px;
+}
+
+.swatch-hex {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--fig-p3);
+}
+
+.color-row-2 {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+}
+
+/* ─── BUTTONS ────────────────────────────────────────────────────────────── */
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 32px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  border: none;
+  border-radius: 8px;
+  padding: 14px 28px;
+  transition: transform 0.12s ease;
+}
+
+.btn:hover { transform: translate(2px, 2px); }
+.btn:active { transform: translate(3px, 3px) scale(0.98); }
+
+.btn-primary   { background: var(--fig-orange); color: var(--fig-white); }
+.btn-secondary { background: var(--fig-blue);   color: var(--fig-bg1);   }
+.btn-ink       { background: var(--fig-bg1);    color: var(--fig-h1);    border: 1px solid rgba(255,255,255,0.12); }
+.btn-ghost     { background: transparent;        color: var(--fig-h1);    border: 1px solid rgba(255,255,255,0.30); }
+.btn-pill      {
+  background: rgba(255,255,255,0.08);
+  color: var(--fig-p4);
+  border-radius: 50vh;
+  padding: 8px 18px;
+}
+
+.btn-label {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--fig-p3);
+  margin-top: 8px;
+  display: block;
+  text-align: center;
+}
+
+.btn-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ─── LIQUID GLASS ───────────────────────────────────────────────────────── */
+.glass-demo-wrap {
+  position: relative;
+  border-radius: var(--panel-r);
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--fig-orange) 0%, #1F1F1F 60%);
+  padding: 64px 40px;
+  display: flex;
+  align-items: flex-end;
+  min-height: 280px;
+}
+
+.glass-tile {
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-glass);
+  border-radius: var(--panel-r);
+  padding: 20px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.30);
+}
+
+.glass-tile-label {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(15,14,14,0.70);
+  margin-bottom: 6px;
+}
+
+.glass-tile-value {
+  font-family: 'Darky', Georgia, serif;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--fig-bg1);
+}
+
+.glass-use-cases {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 32px;
+}
+
+.glass-use-case {
+  background: var(--fig-bg2);
+  border-radius: var(--panel-r);
+  padding: 24px;
+  border: 1px solid rgba(255,255,255,0.06);
+}
+
+.glass-uc-title {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fig-h1);
+  margin-bottom: 8px;
+}
+
+.glass-uc-desc {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 12px;
+  color: var(--fig-p3);
+  line-height: 1.50;
+}
+
+/* ─── SPACING / GRID ─────────────────────────────────────────────────────── */
+.grid-demo {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 24px;
+  margin-bottom: 32px;
+}
+
+.grid-col {
+  height: 40px;
+  background: rgba(255, 87, 0, 0.15);
+  border: 1px solid rgba(255, 87, 0, 0.30);
+  border-radius: 4px;
+}
+
+.spacing-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.spacing-block {
+  background: var(--fig-orange);
+  opacity: 0.7;
+  border-radius: 4px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.spacing-label {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--fig-p3);
+}
+
+/* ─── PANEL RADIUS REF ───────────────────────────────────────────────────── */
+.radius-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.radius-card {
+  padding: 32px 24px;
+  background: var(--fig-bg2);
+  border: 1px solid rgba(255,255,255,0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.radius-demo-box {
+  width: 80px;
+  height: 80px;
+  background: linear-gradient(135deg, rgba(255,87,0,0.2), rgba(163,202,255,0.2));
+  border: 2px solid rgba(255,255,255,0.15);
+}
+
+.radius-val {
+  font-family: 'Darky', Georgia, serif;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--fig-h1);
+  letter-spacing: -0.02em;
+}
+
+.radius-name {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--fig-p3);
+  text-align: center;
+}
+
+/* ─── FOOTER (Figma node 1:218 exact spec) ───────────────────────────────
+   bg: #171614
+   border-radius: 8px 8px 0 0 (top-left + top-right only — bottom flat)
+   padding: 120px 64px 32px
+   Left: Magvix Regular 200px wordmark, color #F6F8FB, lh 0.85, ls -0.04em
+   Right: Two columns (LINKS / CONNECT), pill-labeled, links right-aligned
+         underlined, 20px, #D1D2D8
+   Bottom: copyright 16px #D1D2D8 right-aligned                             */
+footer {
+  background: #171614;
+  border-radius: 8px 8px 0 0;
+  padding: 120px 64px 32px;
+  position: relative;
+  overflow: hidden;
+}
+
+.footer-inner {
+  max-width: 1140px;
+  margin: 0 auto;
+  display: flex;
+  align-items: flex-end;
+  gap: 80px;
+}
+
+.footer-wordmark {
+  font-family: 'Magvix', Georgia, serif;
+  font-size: clamp(80px, 14vw, 200px);
+  font-weight: 400;
+  font-style: normal;
+  line-height: 0.85;
+  letter-spacing: -0.04em;
+  color: #F6F8FB;
+  flex-shrink: 0;
+}
+
+.footer-cols {
+  display: flex;
+  gap: 64px;
+  align-items: flex-start;
+  margin-left: auto;
+  padding-bottom: 8px;
+}
+
+.footer-col-label {
+  display: inline-block;
+  font-family: 'CS Genio Mono', 'Courier New', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: #D1D2D8;
+  border: 1px solid rgba(209,210,216,0.40);
+  border-radius: 50vh;
+  padding: 4px 12px;
+  margin-bottom: 20px;
+}
+
+.footer-col ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.footer-col a {
+  font-family: 'CS Genio Mono', 'Courier New', monospace;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.40;
+  letter-spacing: -0.01em;
+  color: #D1D2D8;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-align: right;
+  display: block;
+  transition: color 0.12s;
+}
+.footer-col a:hover { color: #F6F8FB; }
+
+.footer-bottom {
+  max-width: 1140px;
+  margin: 80px auto 0;
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  padding-top: 24px;
+}
+
+.footer-copy {
+  font-family: 'CS Genio Mono', 'Courier New', monospace;
+  font-size: 12px;
+  color: rgba(209,210,216,0.60);
+  letter-spacing: 0.02em;
+}
+
+/* ─── DIVIDER ─────────────────────────────────────────────────────────────── */
+.divider-italic {
+  font-family: 'Magvix', Georgia, serif;
+  font-size: 32px;
+  font-weight: 400;
+  font-style: italic;
+  color: var(--fig-div);
+  text-align: center;
+  padding: 24px 0;
+  letter-spacing: 0.02em;
+}
+
+/* ─── COMPONENT LIBRARY ─────────────────────────────────────────────────── */
+
+/* Variant labels */
+.comp-variant-label {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--fig-p3);
+  margin-bottom: 12px;
+  margin-top: 24px;
+}
+.comp-variant-label:first-child { margin-top: 0; }
+
+.comp-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+
+/* 20.1 NAV ITEM */
+.nav-item-demo {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 18px;
+  border-radius: 50vh;
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: transform 180ms ease;
+}
+.nav-item-demo:hover { transform: translate(2px, 2px); }
+.nav-item-home    { background: #FF5700; color: #fff; }
+.nav-item-archive { background: #32CE57; color: #0F0E0E; }
+.nav-item-about   { background: #A3CAFF; color: #0F0E0E; }
+.nav-item-text    { background: transparent; color: var(--fig-p4); border: 1px solid rgba(255,255,255,0.15); }
+
+/* 20.2 NAVIGATION */
+.ga-nav-demo {
+  background: #1F1F1F;
+  border-radius: 8px;
+  padding: 24px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.ga-nav-mono {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: #0F0E0E;
+  color: #F6F8FB;
+  display: grid; place-items: center;
+  font-family: 'Darky', Georgia, serif;
+  font-size: 14px; font-weight: 700;
+  letter-spacing: -0.02em;
+  flex-shrink: 0;
+}
+.ga-nav-pills { display: flex; gap: 8px; }
+
+/* 20.3/4 ARTICLE CARDS */
+.article-large-demo {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 40px;
+  background: #0F0E0E;
+  border-radius: 8px;
+  padding: 40px;
+  margin-bottom: 24px;
+}
+.article-photo {
+  aspect-ratio: 4/5;
+  background: linear-gradient(135deg, #1F1F1F, #2a2a2a);
+  border-radius: 8px;
+  display: grid; place-items: center;
+}
+.article-photo-placeholder {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 10px; letter-spacing: 0.3em;
+  text-transform: uppercase; color: var(--fig-div);
+}
+.article-caption {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 12px; color: #555659;
+  margin-top: 8px;
+}
+.article-large-text { display: flex; flex-direction: column; justify-content: center; gap: 16px; }
+.article-headline {
+  font-family: 'Darky', Georgia, serif;
+  font-size: clamp(28px, 4vw, 56px);
+  font-weight: 700;
+  color: #F6F8FB;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.article-body {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 16px; line-height: 1.55; color: #8C8D92;
+}
+.article-meta {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 11px; text-transform: uppercase; letter-spacing: 0.2em; color: #555659;
+}
+
+/* Article - small grid */
+.article-small-demo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  background: #0F0E0E;
+  border-radius: 8px;
+  padding: 40px;
+  margin-bottom: 24px;
+}
+.article-small-card { display: flex; flex-direction: column; gap: 0; cursor: pointer; transition: transform 180ms ease; }
+.article-small-card:hover { transform: translate(2px, 2px); }
+.article-small-img {
+  aspect-ratio: 4/5;
+  background: linear-gradient(160deg, #1F1F1F 0%, #2d2d2d 100%);
+  border-radius: 8px;
+}
+.article-small-img.img2 { background: linear-gradient(160deg, #2a1a10 0%, #1a2010 100%); }
+.article-small-caption {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 12px; color: #555659; margin-top: 8px;
+}
+.article-small-title {
+  font-family: 'Darky', Georgia, serif;
+  font-size: 18px; font-weight: 700; color: #F6F8FB;
+  margin-top: 12px; line-height: 1.1;
+}
+
+/* 20.5 BUTTON - LARGE */
+.btn-large-demo {
+  width: 100%; height: 160px;
+  display: grid; place-items: center;
+  font-family: 'Magvix', Georgia, serif;
+  font-style: italic;
+  font-size: clamp(40px, 6vw, 80px);
+  color: #F6F8FB;
+  background: transparent;
+  border: 1px solid #555659;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 240ms ease, color 240ms ease, border-color 240ms ease;
+  margin-bottom: 16px;
+}
+.btn-large-demo:hover { background: #FF5700; color: #0F0E0E; border-color: transparent; }
+
+/* 20.6 BUTTON - SMALL */
+.btn-small-demo {
+  display: inline-flex; align-items: center;
+  padding: 14px 28px;
+  background: #1F1F1F;
+  color: #F6F8FB;
+  border-radius: 8px;
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 16px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.04em;
+  cursor: pointer; border: none;
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.btn-small-demo:hover { transform: translate(2px, 2px); }
+.btn-small-demo:active { transform: translate(3px, 3px) scale(0.98); }
+
+/* 20.7 TABLE ROW */
+.table-demo { width: 100%; }
+.table-header-row {
+  display: grid;
+  grid-template-columns: 2fr 80px 1fr 2fr;
+  padding: 0 0 16px;
+  border-bottom: 1px dotted rgba(255,255,255,0.25);
+  gap: 24px;
+}
+.table-header-cell {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.2em; color: #555659;
+}
+.table-header-cell:last-child { text-align: right; }
+.table-row-demo {
+  display: grid;
+  grid-template-columns: 2fr 80px 1fr 2fr;
+  align-items: center;
+  padding: 20px 0;
+  border-bottom: 1px dotted rgba(255,255,255,0.10);
+  gap: 24px;
+  cursor: pointer;
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.table-row-demo:hover { transform: translate(2px, 2px); }
+.table-row-demo:last-child { border-bottom: none; }
+.tr-title { font-family: 'Darky', Georgia, serif; font-size: 20px; font-weight: 700; color: #F6F8FB; }
+.tr-meta  { font-family: 'CS Genio Mono', monospace; font-size: 14px; color: #8C8D92; }
+.tr-desc  { font-family: 'CS Genio Mono', monospace; font-size: 14px; color: #555659; text-align: right; }
+
+/* 20.8 SUBSCRIBE CONTAINER */
+.subscribe-demo {
+  background: #FF5700;
+  border-radius: 8px;
+  padding: 64px 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+.subscribe-grommets-left,
+.subscribe-grommets-right {
+  position: absolute; top: 0; bottom: 0;
+  display: flex; flex-direction: column;
+  justify-content: space-around;
+  padding: 24px 0;
+  pointer-events: none;
+}
+.subscribe-grommets-left  { left: 16px; }
+.subscribe-grommets-right { right: 16px; }
+.grommet {
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: #0F0E0E;
+}
+.subscribe-perf-left,
+.subscribe-perf-right {
+  position: absolute; top: 0; bottom: 0; width: 0;
+  border-left: 2px dashed rgba(0,0,0,0.28);
+  pointer-events: none;
+}
+.subscribe-perf-left  { left: 40px; }
+.subscribe-perf-right { right: 40px; }
+.subscribe-headline {
+  font-family: 'Magvix', Georgia, serif;
+  font-style: italic;
+  font-size: clamp(40px, 6vw, 80px);
+  color: #0F0E0E;
+  text-align: center;
+  line-height: 1.0;
+  letter-spacing: -0.01em;
+}
+.subscribe-body {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 16px; color: #1F1F1F;
+  text-align: center; max-width: 480px;
+  line-height: 1.55;
+}
+.subscribe-btn {
+  background: #0F0E0E; color: #F6F8FB;
+  border: none; border-radius: 8px;
+  padding: 14px 28px;
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 16px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.04em;
+  cursor: pointer; margin-top: 8px;
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.subscribe-btn:hover { transform: translate(2px, 2px); }
+
+/* 20.9 PHOTO ROW */
+.photo-row-demo {
+  display: flex; gap: 20px; width: 100%;
+  margin-bottom: 8px;
+}
+.photo-item {
+  flex: 1;
+  display: flex; flex-direction: column; gap: 8px;
+  cursor: pointer;
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.photo-item:hover { transform: translate(2px, 2px); }
+.photo-img {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  background: #1F1F1F;
+  overflow: hidden;
+  display: grid; place-items: center;
+}
+.photo-img-1 { background: linear-gradient(160deg, #2a1010 0%, #3a1a1a 100%); }
+.photo-img-2 { background: linear-gradient(160deg, #0a2010 0%, #102a18 100%); }
+.photo-img-3 { background: linear-gradient(160deg, #101020 0%, #1a1a30 100%); }
+.photo-img-4 { background: linear-gradient(160deg, #201010 0%, #2a1420 100%); }
+.photo-img-5 { background: linear-gradient(160deg, #1a1a10 0%, #201808 100%); }
+.photo-img-placeholder {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 9px; letter-spacing: 0.2em;
+  text-transform: uppercase; color: #555659;
+}
+.photo-caption {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 12px; color: #555659;
+}
+
+/* ─── ALERT / NOTE ───────────────────────────────────────────────────────── */
+.note {
+  background: rgba(255,87,0,0.08);
+  border: 1px solid rgba(255,87,0,0.25);
+  border-radius: var(--panel-r);
+  padding: 16px 20px;
+  margin-bottom: 24px;
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 12px;
+  color: var(--fig-orange);
+  line-height: 1.55;
+}
+
+/* ─── §8.12 FLOATING LIQUID GLASS NAVBAR ────────────────────────────────── */
+.nav-float {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-140%);
+  opacity: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 25% 0%, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 55%),
+    radial-gradient(ellipse at 90% 100%, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 60%),
+    rgba(255,255,255,0.22);
+  -webkit-backdrop-filter: blur(32px) saturate(180%);
+  backdrop-filter: blur(32px) saturate(180%);
+  border: 0.5px solid rgba(255,255,255,0.40);
+  border-radius: 20px;
+  box-shadow:
+    0 8px 24px rgba(10,10,10,0.08),
+    0 2px 6px rgba(10,10,10,0.05),
+    inset 0 1px 0 rgba(255,255,255,0.50),
+    inset 0 -1px 0 rgba(10,10,10,0.05);
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: max-content;
+  max-width: min(840px, calc(100vw - 32px));
+  z-index: 1000;
+  transition: opacity 280ms ease, transform 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.nav-float.is-visible {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+.nav-float__mono {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: #1a1a1a;
+  color: #fff;
+  display: grid; place-items: center;
+  font-family: 'Darky', Georgia, serif;
+  font-size: 14px; font-weight: 700;
+  flex-shrink: 0;
+}
+.nav-float__pills { display: flex; gap: 8px; }
+.nav-float__pill {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 13px; font-weight: 600;
+  letter-spacing: 0.04em; text-transform: uppercase;
+  text-decoration: none;
+  padding: 7px 16px;
+  border-radius: 50vh;
+  cursor: pointer; border: none;
+  transition: filter 120ms ease;
+  line-height: 1;
+}
+.nav-float__pill--home     { background: #ff5e2b; color: #fff; }
+.nav-float__pill--creators { background: #4ade80; color: #0a0a0a; }
+.nav-float__pill--merchants{ background: #93c5fd; color: #0a0a0a; }
+.nav-float__pill--pricing  { background: #ece9e0; color: #3a3835; }
+.nav-float__pill:hover { filter: brightness(1.10); }
+.nav-float__cta {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 13px; font-weight: 600;
+  letter-spacing: 0.04em; text-transform: uppercase;
+  background: #c1121f; color: #fff;
+  padding: 7px 18px; border-radius: 8px;
+  border: none; cursor: pointer; margin-left: 8px;
+  transition: transform 120ms ease;
+  flex-shrink: 0; line-height: 1;
+}
+.nav-float__cta:hover { transform: translate(2px, 2px); }
+
+/* Static demo stand-in */
+.nav-float-demo-wrap {
+  position: relative;
+  background: linear-gradient(160deg, #e2ddd0 0%, #ede8db 100%);
+  border-radius: 12px;
+  min-height: 148px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 24px;
+}
+.nav-float-static {
+  background:
+    radial-gradient(ellipse at 25% 0%, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 55%),
+    radial-gradient(ellipse at 90% 100%, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 60%),
+    rgba(255,255,255,0.22);
+  -webkit-backdrop-filter: blur(32px) saturate(180%);
+  backdrop-filter: blur(32px) saturate(180%);
+  border: 0.5px solid rgba(255,255,255,0.40);
+  border-radius: 20px;
+  box-shadow:
+    0 8px 24px rgba(10,10,10,0.08),
+    0 2px 6px rgba(10,10,10,0.05),
+    inset 0 1px 0 rgba(255,255,255,0.50),
+    inset 0 -1px 0 rgba(10,10,10,0.05);
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.nav-hint {
+  position: absolute;
+  bottom: 12px; right: 16px;
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 10px; letter-spacing: 0.2em;
+  text-transform: uppercase; color: rgba(26,26,26,0.40);
+}
+
+/* ─── §8.13 SIDEBAR — LIQUID GLASS (v11.1) ──────────────────────────────── */
+.sidebar-demo-wrap {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  min-height: 560px;
+  /* Page background behind the glass — simulates real dashboard bg */
+  background:
+    radial-gradient(ellipse at 15% 20%, rgba(193,18,31,0.06) 0%, transparent 45%),
+    radial-gradient(ellipse at 80% 80%, rgba(0,133,255,0.05) 0%, transparent 40%),
+    #f5f3ee;
+}
+/* The glass sidebar itself */
+.sidebar {
+  width: 248px;
+  flex-shrink: 0;
+  /* Liquid Glass full panel */
+  background:
+    radial-gradient(ellipse at 20% 0%,  rgba(255,255,255,0.60) 0%, rgba(255,255,255,0) 55%),
+    radial-gradient(ellipse at 95% 100%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 60%),
+    rgba(255,255,255,0.60);
+  -webkit-backdrop-filter: blur(32px) saturate(180%);
+  backdrop-filter: blur(32px) saturate(180%);
+  border-right: 0.5px solid rgba(255,255,255,0.40);
+  box-shadow: 1px 0 0 rgba(10,10,10,0.06), inset -1px 0 0 rgba(255,255,255,0.50);
+  display: flex;
+  flex-direction: column;
+  z-index: 2;
+}
+.sidebar__logo {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  flex-shrink: 0;
+}
+.sidebar__monogram {
+  width: 32px; height: 32px;
+  border-radius: 10px;
+  background: #1a1a1a;
+  color: #fff;
+  display: grid; place-items: center;
+  font-family: 'Darky', Georgia, serif;
+  font-size: 14px; font-weight: 700;
+  flex-shrink: 0;
+}
+.sidebar__wordmark {
+  font-family: 'Darky', Georgia, serif;
+  font-size: 16px; font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #1a1a1a;
+}
+/* Search bar */
+.sidebar__search {
+  height: 48px;
+  padding: 0 8px;
+  display: flex; align-items: center;
+  flex-shrink: 0;
+}
+.sidebar__search-wrap {
+  position: relative;
+  flex: 1;
+}
+.sidebar__search-icon {
+  position: absolute;
+  left: 10px; top: 50%;
+  transform: translateY(-50%);
+  width: 14px; height: 14px;
+  opacity: 0.40;
+  pointer-events: none;
+}
+.sidebar__search-input {
+  width: 100%;
+  height: 32px;
+  background: rgba(255,255,255,0.55);
+  border: 1px solid rgba(255,255,255,0.40);
+  border-radius: 8px;
+  padding: 0 10px 0 30px;
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 13px; color: #1a1a1a;
+  outline: none;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+.sidebar__search-input::placeholder { color: rgba(26,26,26,0.35); }
+.sidebar__search-input:focus {
+  background: rgba(255,255,255,0.78);
+  box-shadow: 0 0 0 3px rgba(193,18,31,0.08);
+}
+/* Section label */
+.sidebar__section-label {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 0.16em; text-transform: uppercase;
+  color: rgba(26,26,26,0.38);
+  padding: 16px 16px 6px;
+}
+/* Nav item */
+.sidebar__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  margin: 1px 8px;
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 14px; font-weight: 500;
+  color: rgba(26,26,26,0.55);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 180ms ease, box-shadow 180ms ease, color 180ms ease;
+}
+.sidebar__item:hover {
+  background: rgba(255,255,255,0.55);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.60);
+  color: #1a1a1a;
+}
+/* Active — elevated white card, NO left border */
+.sidebar__item.is-active {
+  background: rgba(255,255,255,0.85);
+  box-shadow:
+    0 1px 4px rgba(0,0,0,0.10),
+    0 0 1px rgba(0,0,0,0.06),
+    inset 0 1px 0 rgba(255,255,255,0.70);
+  color: #1a1a1a;
+  font-weight: 600;
+}
+.sidebar-content {
+  flex: 1;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sidebar-content-eyebrow {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 10px; font-weight: 600;
+  letter-spacing: 0.3em; text-transform: uppercase;
+  color: #8c8d92; margin-bottom: 4px;
+}
+.sidebar-content-title {
+  font-family: 'Darky', Georgia, serif;
+  font-size: 24px; font-weight: 800;
+  color: #1a1a1a; letter-spacing: -0.02em;
+}
+
+/* ─── §8.14 DASHBOARD KPI CARD GRID ─────────────────────────────────────── */
+.dashboard-demo-wrap {
+  background: #f5f3ee;
+  border-radius: 12px;
+  padding: 32px;
+}
+.dashboard-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-bottom: 24px;
+}
+@media (max-width: 768px) {
+  .dashboard-kpi-grid { grid-template-columns: 1fr 1fr; gap: 16px; }
+}
+.kpi-card {
+  background: #f8f4e8;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  padding: 24px;
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+.kpi-card:hover { transform: translate(2px, 2px); }
+.kpi-card__eyebrow {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: #61605c; margin-bottom: 8px;
+}
+.kpi-card__numeral {
+  font-family: 'Darky', Georgia, serif;
+  font-size: clamp(36px, 4.5vw, 56px);
+  font-weight: 800; line-height: 1;
+  letter-spacing: -0.03em;
+  color: #1a1a1a; margin-bottom: 8px;
+}
+.kpi-card__numeral--primary { color: #c1121f; }
+.kpi-card__delta {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 12px; font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.kpi-card__delta--up   { color: #22c55e; }
+.kpi-card__delta--down { color: #c1121f; }
+.kpi-card__delta--flat { color: #61605c; }
+
+/* ─── §8.15 CINEMA SELECTS TEXT PATTERN ─────────────────────────────────── */
+.cs-demo-wrap {
+  background: #f8f4e8;
+  border-radius: 12px;
+  padding: 32px 40px;
+}
+.cs-block__eyebrow {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 0.3em; text-transform: uppercase;
+  color: #8c8d92; margin-bottom: 8px;
+}
+.cs-block__title {
+  font-family: 'Darky', Georgia, serif;
+  font-size: 28px; font-weight: 800;
+  color: #1a1a1a; letter-spacing: -0.02em;
+  margin-bottom: 16px;
+}
+.cs-block__opening-rule {
+  width: 100%; height: 1px;
+  background: #3a3835;
+}
+.cs-row {
+  display: grid;
+  grid-template-columns: 28% 72%;
+  align-items: baseline;
+  padding: 20px 0;
+  border-bottom: 1px dotted rgba(26,26,26,0.20);
+  gap: 24px;
+}
+.cs-row:last-child { border-bottom: none; }
+.cs-row__label {
+  font-family: 'Darky', Georgia, serif;
+  font-size: 18px; font-weight: 700;
+  color: #1a1a1a; line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.cs-row__value {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 15px; font-weight: 400;
+  color: #61605c; line-height: 1.55;
+  letter-spacing: -0.01em;
+}
+.cs-row--log .cs-row__label {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 11px; font-weight: 700;
+  color: #8c8d92; letter-spacing: 0.08em;
+  text-transform: uppercase;
+  align-self: center;
+}
+.cs-row--log .cs-row__value {
+  font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.cs-status {
+  display: inline-block;
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 3px 10px; border-radius: 50vh;
+}
+.cs-status--verified { background: rgba(34,197,94,0.12); color: #16a34a; }
+.cs-status--pending  { background: rgba(191,161,112,0.18); color: #92701a; }
+.cs-status--declined { background: rgba(193,18,31,0.10); color: #c1121f; }
+.cs-divider { width: 100%; height: 1px; background: #d8d4c8; margin: 40px 0; }
+
+/* ─── HERO ───────────────────────────────────────────────────────────────── */
+.hero {
+  padding: 120px 0 96px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+
+.hero-eyebrow {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5em;
+  text-transform: uppercase;
+  color: var(--fig-orange);
+  margin-bottom: 24px;
+}
+
+.hero-title {
+  font-family: 'Magvix', Georgia, serif;
+  font-size: clamp(64px, 9vw, 160px);
+  font-weight: 400;
+  line-height: 0.85;
+  letter-spacing: -0.02em;
+  color: var(--fig-h1);
+  margin-bottom: 32px;
+}
+
+.hero-sub {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 18px;
+  color: var(--fig-p3);
+  line-height: 1.55;
+  max-width: 600px;
+  letter-spacing: -0.02em;
+}
+
+.hero-meta {
+  display: flex;
+  gap: 24px;
+  margin-top: 48px;
+}
+
+.hero-badge {
+  font-family: 'CS Genio Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--fig-p3);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 50vh;
+  padding: 6px 14px;
+}
+
+</style>
+</head>
+<body>
+
+<!-- ── FLOATING LIQUID GLASS NAV (§8.12) — appears after 80px scroll ─── -->
+<nav class="nav-float" id="navFloat" role="navigation" aria-label="Quick navigation">
+  <div class="nav-float__mono" aria-hidden="true">P</div>
+  <div class="nav-float__pills">
+    <a class="nav-float__pill nav-float__pill--home"     href="#">Home</a>
+    <a class="nav-float__pill nav-float__pill--creators" href="#">Creators</a>
+    <a class="nav-float__pill nav-float__pill--merchants"href="#">Merchants</a>
+    <a class="nav-float__pill nav-float__pill--pricing"  href="#">Pricing</a>
+  </div>
+  <button class="nav-float__cta">Get Access</button>
+</nav>
+
+<!-- ── NAV ──────────────────────────────────────────────────────────────── -->
+<nav>
+  <span class="nav-mono">(PUSH) Design System v12</span>
+  <a href="#colors">Colors</a>
+  <a href="#typography">Type</a>
+  <a href="#buttons">Buttons</a>
+  <a href="#glass">Glass</a>
+  <a href="#spacing">Spacing</a>
+  <a href="#radius">Radius</a>
+  <a href="#components">Components</a>
+  <a href="#footer-ref">Footer</a>
+</nav>
+
+<!-- ── HERO ─────────────────────────────────────────────────────────────── -->
+<div class="container">
+  <div class="hero">
+    <p class="hero-eyebrow">(SYSTEM) Figma-Synced v12 · 2026-04-26</p>
+    <h1 class="hero-title">Push</h1>
+    <p class="hero-sub">Design system reference. Colors, type, spacing, radius, liquid glass, and footer — all extracted from Figma source of truth.</p>
+    <div class="hero-meta">
+      <span class="hero-badge">3 Fonts Only</span>
+      <span class="hero-badge">Figma Colors</span>
+      <span class="hero-badge">8px Panel Radius</span>
+      <span class="hero-badge">Liquid Glass ×6</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── COLORS ────────────────────────────────────────────────────────────── -->
+<section id="colors">
+  <div class="container">
+    <p class="section-eyebrow">(§ 02) Color</p>
+    <h2 class="section-title">Figma Color Palette</h2>
+
+    <div class="note">
+      Source: Figma file vjlMQtghdV76EIAUt20r3h — node 1:42 (Color Swatches). These 10 values are the production palette. No other hex values may be used in UI (photos and SVG effects exempt).
+    </div>
+
+    <!-- Row 1: Neutrals -->
+    <p class="panel-label" style="margin-bottom:16px;">(NEUTRALS) Warm Gray + White</p>
+    <div class="color-grid">
+      <div class="color-swatch">
+        <div class="swatch-fill" style="background:#0F0E0E; border:1px solid rgba(255,255,255,0.08);"></div>
+        <div class="swatch-info">
+          <div class="swatch-name">Background 1</div>
+          <div class="swatch-hex">#0F0E0E</div>
+        </div>
+      </div>
+      <div class="color-swatch">
+        <div class="swatch-fill" style="background:#1F1F1F;"></div>
+        <div class="swatch-info">
+          <div class="swatch-name">Background 2</div>
+          <div class="swatch-hex">#1F1F1F</div>
+        </div>
+      </div>
+      <div class="color-swatch">
+        <div class="swatch-fill" style="background:#555659;"></div>
+        <div class="swatch-info">
+          <div class="swatch-name">Divider</div>
+          <div class="swatch-hex">#555659</div>
+        </div>
+      </div>
+      <div class="color-swatch">
+        <div class="swatch-fill" style="background:#8C8D92;"></div>
+        <div class="swatch-info">
+          <div class="swatch-name">Paragraph 3</div>
+          <div class="swatch-hex">#8C8D92</div>
+        </div>
+      </div>
+      <div class="color-swatch">
+        <div class="swatch-fill" style="background:#D1D2D8;"></div>
+        <div class="swatch-info">
+          <div class="swatch-name">Paragraph 4 / Links</div>
+          <div class="swatch-hex">#D1D2D8</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: Light + Accents -->
+    <p class="panel-label" style="margin-bottom:16px; margin-top:8px;">(LIGHT + ACCENTS) Headline + Brand</p>
+    <div class="color-row-2">
+      <div class="color-swatch">
+        <div class="swatch-fill" style="background:#F6F8FB;"></div>
+        <div class="swatch-info">
+          <div class="swatch-name">Headline 1</div>
+          <div class="swatch-hex">#F6F8FB</div>
+        </div>
+      </div>
+      <div class="color-swatch">
+        <div class="swatch-fill" style="background:#FFFFFF; border:1px solid rgba(255,255,255,0.08);"></div>
+        <div class="swatch-info">
+          <div class="swatch-name">Background 4</div>
+          <div class="swatch-hex">#FFFFFF</div>
+        </div>
+      </div>
+      <div class="color-swatch">
+        <div class="swatch-fill" style="background:#FF5700;"></div>
+        <div class="swatch-info">
+          <div class="swatch-name">Orange Accent</div>
+          <div class="swatch-hex">#FF5700</div>
+        </div>
+      </div>
+      <div class="color-swatch">
+        <div class="swatch-fill" style="background:#32CE57;"></div>
+        <div class="swatch-info">
+          <div class="swatch-name">Green Accent</div>
+          <div class="swatch-hex">#32CE57</div>
+        </div>
+      </div>
+      <div class="color-swatch">
+        <div class="swatch-fill" style="background:#A3CAFF;"></div>
+        <div class="swatch-info">
+          <div class="swatch-name">Blue Accent</div>
+          <div class="swatch-hex">#A3CAFF</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer color note -->
+    <div class="panel" style="margin-top:32px; display:flex; align-items:center; gap:24px;">
+      <div style="width:48px; height:48px; border-radius:8px; background:#171614; border:1px solid rgba(255,255,255,0.15); flex-shrink:0;"></div>
+      <div>
+        <div class="swatch-name" style="font-size:12px; margin-bottom:4px;">Footer Background</div>
+        <div class="swatch-hex" style="font-size:11px;">#171614 — Figma node 1:218. Used exclusively in footer. Not in main palette.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── TYPOGRAPHY ─────────────────────────────────────────────────────────── -->
+<section id="typography">
+  <div class="container">
+    <p class="section-eyebrow">(§ 03) Typography</p>
+    <h2 class="section-title">Type Hierarchy · Figma v12</h2>
+
+    <div class="note">
+      Three fonts only: <strong>Magvix</strong> (hero/wordmark/divider) · <strong>Darky</strong> (display/headings/numerals) · <strong>CS Genio Mono</strong> (body/UI/labels). No other typeface may appear in production.
+    </div>
+
+    <div class="panel">
+      <p class="panel-label">(HEADER 1) Magvix Hero</p>
+      <div class="type-sample">
+        <div class="t-magvix-hero">Push</div>
+        <div class="type-meta">
+          <span>Magvix Regular</span>
+          <span>clamp(64px, 9vw, 200px)</span>
+          <span>weight 400</span>
+          <span>lh 0.85</span>
+          <span>ls -0.02em</span>
+          <span>Hero / Wordmark only</span>
+        </div>
+      </div>
+
+      <div class="type-sample">
+        <p class="panel-label">(HEADER 2) Darky Display</p>
+        <div class="t-darky-display">Grain</div>
+        <div class="type-meta">
+          <span>Darky</span>
+          <span>clamp(56px, 8vw, 128px)</span>
+          <span>weight 900</span>
+          <span>lh 0.85</span>
+          <span>ls -0.03em</span>
+          <span>Display / Sections</span>
+        </div>
+      </div>
+
+      <div class="type-sample">
+        <p class="panel-label">(HEADER 3) Darky Large — NEW v12</p>
+        <div class="t-darky-large">Archive</div>
+        <div class="type-meta">
+          <span>Darky</span>
+          <span>110px</span>
+          <span>weight 800</span>
+          <span>lh 0.95</span>
+          <span>ls -0.036em</span>
+          <span>Large headings · Not clamp — fixed 110px</span>
+        </div>
+      </div>
+
+      <div class="type-sample">
+        <p class="panel-label">(HEADER 4) Magvix Italic</p>
+        <div class="t-magvix-italic">Signature · Divider ·</div>
+        <div class="type-meta">
+          <span>Magvix Italic</span>
+          <span>80px</span>
+          <span>weight 400</span>
+          <span>lh 0.90</span>
+          <span>ls -0.025em</span>
+          <span>Section Divider · ≤2 per page</span>
+        </div>
+      </div>
+
+      <div class="type-sample">
+        <p class="panel-label">(PARAGRAPH 1) CS Genio Mono Body</p>
+        <div class="t-body">The attribution rail for local commerce.<br>Creator posts, customer scans at the register.</div>
+        <div class="type-meta">
+          <span>CS Genio Mono</span>
+          <span>20px</span>
+          <span>weight 400</span>
+          <span>lh 1.40</span>
+          <span>ls -0.1em</span>
+          <span>Body text — all marketing copy</span>
+        </div>
+      </div>
+
+      <div class="type-sample">
+        <p class="panel-label">(CAPTION) CS Genio Mono Caption</p>
+        <div class="t-caption">posted · scanned · verified · williamsburg · 2026</div>
+        <div class="type-meta">
+          <span>CS Genio Mono</span>
+          <span>10px</span>
+          <span>weight 400</span>
+          <span>lh 1.40</span>
+          <span>ls +0.4em</span>
+          <span>UPPERCASE · Labels / Eyebrows / Metadata</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Type scale table -->
+    <div class="panel" style="overflow-x:auto;">
+      <p class="panel-label">(REFERENCE TABLE) Complete Type Scale</p>
+      <table style="width:100%; border-collapse:collapse;">
+        <thead>
+          <tr>
+            <th style="font-family:'CS Genio Mono',monospace; font-size:10px; letter-spacing:0.3em; text-transform:uppercase; color:var(--fig-p3); text-align:left; padding:8px 0; border-bottom:1px dotted rgba(255,255,255,0.10);">Role</th>
+            <th style="font-family:'CS Genio Mono',monospace; font-size:10px; letter-spacing:0.3em; text-transform:uppercase; color:var(--fig-p3); text-align:left; padding:8px 16px; border-bottom:1px dotted rgba(255,255,255,0.10);">Font</th>
+            <th style="font-family:'CS Genio Mono',monospace; font-size:10px; letter-spacing:0.3em; text-transform:uppercase; color:var(--fig-p3); text-align:left; padding:8px 16px; border-bottom:1px dotted rgba(255,255,255,0.10);">Size</th>
+            <th style="font-family:'CS Genio Mono',monospace; font-size:10px; letter-spacing:0.3em; text-transform:uppercase; color:var(--fig-p3); text-align:left; padding:8px 16px; border-bottom:1px dotted rgba(255,255,255,0.10);">Weight</th>
+            <th style="font-family:'CS Genio Mono',monospace; font-size:10px; letter-spacing:0.3em; text-transform:uppercase; color:var(--fig-p3); text-align:left; padding:8px 16px; border-bottom:1px dotted rgba(255,255,255,0.10);">LH</th>
+            <th style="font-family:'CS Genio Mono',monospace; font-size:10px; letter-spacing:0.3em; text-transform:uppercase; color:var(--fig-p3); text-align:right; padding:8px 0; border-bottom:1px dotted rgba(255,255,255,0.10);">LS</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="font-family:'Darky',Georgia,serif; font-size:16px; font-weight:700; color:var(--fig-h1); padding:12px 0; border-bottom:1px dotted rgba(255,255,255,0.06);">Header 1 / Magvix Hero</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px; border-bottom:1px dotted rgba(255,255,255,0.06);">Magvix Regular</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px; border-bottom:1px dotted rgba(255,255,255,0.06);">clamp(64, 9vw, 200)px</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px; border-bottom:1px dotted rgba(255,255,255,0.06);">400</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px; border-bottom:1px dotted rgba(255,255,255,0.06);">0.85</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 0; text-align:right; border-bottom:1px dotted rgba(255,255,255,0.06);">-0.02em</td>
+          </tr>
+          <tr>
+            <td style="font-family:'Darky',Georgia,serif; font-size:16px; font-weight:700; color:var(--fig-h1); padding:12px 0; border-bottom:1px dotted rgba(255,255,255,0.06);">Header 2 / Darky Display</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px; border-bottom:1px dotted rgba(255,255,255,0.06);">Darky</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px; border-bottom:1px dotted rgba(255,255,255,0.06);">clamp(56, 8vw, 128)px</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px; border-bottom:1px dotted rgba(255,255,255,0.06);">900</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px; border-bottom:1px dotted rgba(255,255,255,0.06);">0.85</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 0; text-align:right; border-bottom:1px dotted rgba(255,255,255,0.06);">-0.03em</td>
+          </tr>
+          <tr>
+            <td style="font-family:'Darky',Georgia,serif; font-size:16px; font-weight:700; color:var(--fig-h1); padding:12px 0; border-bottom:1px dotted rgba(255,255,255,0.06);">Header 3 / Darky Large ✦ NEW</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px; border-bottom:1px dotted rgba(255,255,255,0.06);">Darky</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px; border-bottom:1px dotted rgba(255,255,255,0.06);">110px (fixed)</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px; border-bottom:1px dotted rgba(255,255,255,0.06);">800</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px; border-bottom:1px dotted rgba(255,255,255,0.06);">0.95</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 0; text-align:right; border-bottom:1px dotted rgba(255,255,255,0.06);">-0.036em</td>
+          </tr>
+          <tr>
+            <td style="font-family:'Darky',Georgia,serif; font-size:16px; font-weight:700; color:var(--fig-h1); padding:12px 0; border-bottom:1px dotted rgba(255,255,255,0.06);">Header 4 / Magvix Italic</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px; border-bottom:1px dotted rgba(255,255,255,0.06);">Magvix Italic</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px; border-bottom:1px dotted rgba(255,255,255,0.06);">80px (fixed)</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px; border-bottom:1px dotted rgba(255,255,255,0.06);">400 italic</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px; border-bottom:1px dotted rgba(255,255,255,0.06);">0.90</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 0; text-align:right; border-bottom:1px dotted rgba(255,255,255,0.06);">-0.025em</td>
+          </tr>
+          <tr>
+            <td style="font-family:'Darky',Georgia,serif; font-size:16px; font-weight:700; color:var(--fig-h1); padding:12px 0; border-bottom:1px dotted rgba(255,255,255,0.06);">Paragraph 1 / Body</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px; border-bottom:1px dotted rgba(255,255,255,0.06);">CS Genio Mono</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px; border-bottom:1px dotted rgba(255,255,255,0.06);">20px</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px; border-bottom:1px dotted rgba(255,255,255,0.06);">400</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px; border-bottom:1px dotted rgba(255,255,255,0.06);">1.40</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 0; text-align:right; border-bottom:1px dotted rgba(255,255,255,0.06);">-0.1em</td>
+          </tr>
+          <tr>
+            <td style="font-family:'Darky',Georgia,serif; font-size:16px; font-weight:700; color:var(--fig-h1); padding:12px 0;">Caption / Eyebrow</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px;">CS Genio Mono</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px;">10px</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px;">400–600</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 16px;">1.40</td>
+            <td style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-p4); padding:12px 0; text-align:right;">+0.4em UPPERCASE</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="divider-italic">Posted · Archived · Verified ·</div>
+  </div>
+</section>
+
+<!-- ── BUTTONS ────────────────────────────────────────────────────────────── -->
+<section id="buttons">
+  <div class="container">
+    <p class="section-eyebrow">(§ 09) Buttons</p>
+    <h2 class="section-title">Unified Button System · 5 Variants</h2>
+
+    <div class="note">
+      Every button on every page renders identically. Per-page custom buttons are forbidden. All buttons use CS Genio Mono 14px 600 uppercase 0.04em + 8px radius + 14×28px padding. All get bottom-right hover shift — sole exception: GA Tri-Color nav pills.
+    </div>
+
+    <div class="panel">
+      <div class="btn-row">
+        <div class="btn-cell">
+          <button class="btn btn-primary">Get Started</button>
+          <span class="btn-label">(1) Filled Primary</span>
+        </div>
+        <div class="btn-cell">
+          <button class="btn btn-secondary">Learn More</button>
+          <span class="btn-label">(2) Filled Secondary</span>
+        </div>
+        <div class="btn-cell">
+          <button class="btn btn-ink">Dashboard</button>
+          <span class="btn-label">(3) Filled Ink</span>
+        </div>
+        <div class="btn-cell">
+          <button class="btn btn-ghost">View Docs</button>
+          <span class="btn-label">(4) Ghost</span>
+        </div>
+        <div class="btn-cell">
+          <button class="btn btn-pill">Creator ✦</button>
+          <span class="btn-label">(5) Pill</span>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid rgba(255,255,255,0.06); padding-top:32px; margin-top:16px;">
+        <p class="panel-label">(HOVER SPEC) Bottom-Right Shift Signature</p>
+        <div class="t-body" style="font-size:14px; color:var(--fig-p3);">
+          hover → <code style="color:var(--fig-orange);">transform: translate(2px, 2px)</code><br>
+          active → <code style="color:var(--fig-orange);">transform: translate(3px, 3px) scale(0.98)</code><br><br>
+          <span style="color:var(--fig-p3); font-size:12px;">Does NOT shift: GA nav pills · Ticket Panel grommets · Footer Giant Wordmark · Magvix Italic Divider</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── LIQUID GLASS ───────────────────────────────────────────────────────── -->
+<section id="glass">
+  <div class="container">
+    <p class="section-eyebrow">(§ 07) Liquid Glass</p>
+    <h2 class="section-title">Glass Morphism · 6 Use Cases</h2>
+
+    <div class="note">
+      All liquid-glass instances use the same token set: <code style="color:var(--fig-orange);">background: rgba(255,255,255,0.55)</code> + <code style="color:var(--fig-orange);">backdrop-filter: blur(12px)</code> + <code style="color:var(--fig-orange);">var(--shadow-glass)</code>. One glass tile per panel maximum.
+    </div>
+
+    <!-- Live demo -->
+    <div class="glass-demo-wrap" style="margin-bottom:32px;">
+      <div>
+        <p style="font-family:'CS Genio Mono',monospace; font-size:10px; letter-spacing:0.4em; text-transform:uppercase; color:rgba(246,248,251,0.5); margin-bottom:16px;">(CANDY PANEL STAT TILE — USE CASE 2)</p>
+        <div class="glass-tile">
+          <div class="glass-tile-label">(VERIFIED VISITS)</div>
+          <div class="glass-tile-value">1,247</div>
+          <div style="font-family:'CS Genio Mono',monospace; font-size:11px; color:rgba(15,14,14,0.55); margin-top:6px; letter-spacing:0.05em;">+34% this week</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CSS code block -->
+    <div class="panel" style="margin-bottom:32px;">
+      <p class="panel-label">(CSS TOKEN SET) Same for All 6 Use Cases</p>
+      <pre style="font-family:'CS Genio Mono',monospace; font-size:13px; line-height:1.70; color:var(--fig-p4); overflow-x:auto;"><code><span style="color:var(--fig-p3);">/* Liquid Glass — universal token set */</span>
+.glass-tile {
+  background: rgba(255, 255, 255, <span style="color:var(--fig-orange);">0.55</span>);
+  backdrop-filter: blur(<span style="color:var(--fig-orange);">12px</span>);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: <span style="color:var(--fig-orange);">var(--shadow-glass)</span>;
+  border: 1px solid rgba(255, 255, 255, <span style="color:var(--fig-orange);">0.30</span>);
+  border-radius: <span style="color:var(--fig-orange);">8px</span>;   <span style="color:var(--fig-p3);">/* --panel-r */</span>
+}</code></pre>
+    </div>
+
+    <!-- 6 use cases -->
+    <div class="glass-use-cases">
+      <div class="glass-use-case">
+        <div class="glass-uc-title">① Footer Tile Pair</div>
+        <div class="glass-uc-desc">Newsletter + Socials peek above footer top edge. Two tiles floating on dark bg.</div>
+      </div>
+      <div class="glass-use-case">
+        <div class="glass-uc-title">② Candy Panel Stat Tile</div>
+        <div class="glass-uc-desc">One per panel. KPI number with sub-label. Shown live above.</div>
+      </div>
+      <div class="glass-use-case">
+        <div class="glass-uc-title">③ Hero Photo Stat Peek</div>
+        <div class="glass-uc-desc">Full-bleed hero image: 1 glass tile anchored top-right. Hidden on mobile.</div>
+      </div>
+      <div class="glass-use-case">
+        <div class="glass-uc-title">④ Sticky Filter Rail</div>
+        <div class="glass-uc-desc">Photo Grid pages: glass pill bar sticky below nav. Horizontal filter chips.</div>
+      </div>
+      <div class="glass-use-case">
+        <div class="glass-uc-title">⑤ Photo Card Floating Badge</div>
+        <div class="glass-uc-desc">Per card: 1 small pill for tier / category / date. Floats over image.</div>
+      </div>
+      <div class="glass-use-case">
+        <div class="glass-uc-title">⑥ Scroll Progress Pill</div>
+        <div class="glass-uc-desc">Long-form pages: fixed bottom-right, fades in after hero scroll. Anchored CTA pop.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── SPACING / GRID ─────────────────────────────────────────────────────── -->
+<section id="spacing">
+  <div class="container">
+    <p class="section-eyebrow">(§ 05) Spacing &amp; Grid</p>
+    <h2 class="section-title">8px Grid · 12 Columns</h2>
+
+    <div class="panel" style="margin-bottom:32px;">
+      <p class="panel-label">(DESKTOP) 12-Column Grid · 24px Gutter · 64px Margin · 1140px Max</p>
+      <div class="grid-demo">
+        <div class="grid-col"></div><div class="grid-col"></div><div class="grid-col"></div>
+        <div class="grid-col"></div><div class="grid-col"></div><div class="grid-col"></div>
+        <div class="grid-col"></div><div class="grid-col"></div><div class="grid-col"></div>
+        <div class="grid-col"></div><div class="grid-col"></div><div class="grid-col"></div>
+      </div>
+      <p style="font-family:'CS Genio Mono',monospace; font-size:11px; color:var(--fig-p3); margin-top:8px;">
+        iPad: 8 cols / 20px gutter / 48px margin &nbsp;·&nbsp; Mobile: 4 cols / 16px gutter / 24px margin
+      </p>
+    </div>
+
+    <div class="panel">
+      <p class="panel-label">(8PX BASE UNIT) All Spacing Values</p>
+      <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:32px;">
+        <div class="spacing-row"><div class="spacing-block" style="width:8px;"></div><span class="spacing-label">8px — hairline / chip gap (4px half-grid)</span></div>
+        <div class="spacing-row"><div class="spacing-block" style="width:16px;"></div><span class="spacing-label">16px — body→CTA (mobile), btn gap (mobile)</span></div>
+        <div class="spacing-row"><div class="spacing-block" style="width:24px;"></div><span class="spacing-label">24px — H1→body, card grid gap</span></div>
+        <div class="spacing-row"><div class="spacing-block" style="width:32px;"></div><span class="spacing-label">32px — hero title→subtitle, body→CTA</span></div>
+        <div class="spacing-row"><div class="spacing-block" style="width:48px;"></div><span class="spacing-label">48px — subtitle→CTA (desktop)</span></div>
+        <div class="spacing-row"><div class="spacing-block" style="width:56px;"></div><span class="spacing-label">56px — section V padding (mobile)</span></div>
+        <div class="spacing-row"><div class="spacing-block" style="width:80px;"></div><span class="spacing-label">80px — section V padding (iPad)</span></div>
+        <div class="spacing-row"><div class="spacing-block" style="width:96px;"></div><span class="spacing-label">96px — section V padding (desktop)</span></div>
+        <div class="spacing-row"><div class="spacing-block" style="width:120px;"></div><span class="spacing-label">120px — footer top padding (Figma exact)</span></div>
+      </div>
+      <div class="note" style="margin-bottom:0;">
+        <strong>Rule:</strong> All width / height / padding / margin / gap / top / left snaps to 8px. No `padding: 22px`, no eyeball spacing. 4px half-grid only for hairlines and chip gaps.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── BORDER RADIUS ──────────────────────────────────────────────────────── -->
+<section id="radius">
+  <div class="container">
+    <p class="section-eyebrow">(§ 04) Radius</p>
+    <h2 class="section-title">Corner Radius Scale</h2>
+
+    <div class="note">
+      <strong>All panels use 8px.</strong> border-radius:0 is permitted in exactly 3 places only: full-bleed Photo Card Hero, Editorial Hero Tile billboard, image-collage card. All other surfaces follow the scale below.
+    </div>
+
+    <div class="radius-grid">
+      <div class="radius-card" style="border-radius:8px;">
+        <div class="radius-demo-box" style="border-radius:4px;"></div>
+        <div class="radius-val">4px</div>
+        <div class="radius-name">hairline chip gap</div>
+      </div>
+      <div class="radius-card" style="border-radius:8px;">
+        <div class="radius-demo-box" style="border-radius:8px;"></div>
+        <div class="radius-val">8px ✦</div>
+        <div class="radius-name">Button · Input · Panel · Card</div>
+      </div>
+      <div class="radius-card" style="border-radius:8px;">
+        <div class="radius-demo-box" style="border-radius:12px;"></div>
+        <div class="radius-val">12px</div>
+        <div class="radius-name">Icon tile (40×40)</div>
+      </div>
+      <div class="radius-card" style="border-radius:8px;">
+        <div class="radius-demo-box" style="border-radius:40px;"></div>
+        <div class="radius-val">40px</div>
+        <div class="radius-name">Footer rounded-top</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <p class="panel-label">(FOOTER EXCEPTION) Top-Only Radius — Figma Exact</p>
+      <div style="background:#171614; border-radius:8px 8px 0 0; padding:32px; margin-bottom:16px; display:flex; align-items:center; justify-content:center; min-height:100px;">
+        <span style="font-family:'CS Genio Mono',monospace; font-size:11px; letter-spacing:0.3em; text-transform:uppercase; color:rgba(209,210,216,0.5);">Footer: border-radius 8px 8px 0 0</span>
+      </div>
+      <code style="font-family:'CS Genio Mono',monospace; font-size:13px; color:var(--fig-orange);">border-radius: 8px 8px 0 0;</code>
+      <span style="font-family:'CS Genio Mono',monospace; font-size:11px; color:var(--fig-p3); margin-left:16px;">top-left + top-right only · bottom is flat · sits flush at page bottom</span>
+    </div>
+  </div>
+</section>
+
+<!-- ── COMPONENTS ─────────────────────────────────────────────────────────── -->
+<section id="components">
+  <div class="container">
+    <p class="section-eyebrow">(§ 20) Components</p>
+    <h2 class="section-title">Figma Component Library</h2>
+    <div class="note">
+      Source: Visual audit of Figma nodes 1:55 · 1:68 · 1:81 · 1:100 · 1:149 · 1:154 · 1:159 · 1:168 · 1:306. All 9 components operate in the dark Grain Archive register — #0F0E0E canvas, not the light Push marketing surface. Demos below are live HTML faithful to Figma dimensions and interaction specs.
+    </div>
+
+    <!-- 20.1 NAV ITEM -->
+    <div class="panel">
+      <p class="panel-label">(§ 20.1) Nav Item — Node 1:55 · W:650 H:92 · 6 Variants</p>
+      <p class="comp-variant-label">(PILL VARIANTS) Color-coded by page</p>
+      <div class="comp-row">
+        <button class="nav-item-demo nav-item-home">Home</button>
+        <button class="nav-item-demo nav-item-archive">Archive</button>
+        <button class="nav-item-demo nav-item-about">About</button>
+      </div>
+      <p class="comp-variant-label">(TEXT-ONLY VARIANTS) No fill — same font</p>
+      <div class="comp-row">
+        <button class="nav-item-demo nav-item-text">Home</button>
+        <button class="nav-item-demo nav-item-text">Archive</button>
+        <button class="nav-item-demo nav-item-text">About</button>
+      </div>
+      <div style="display:flex; gap:24px; margin-top:16px;">
+        <span class="comp-variant-label" style="margin:0;">(ORANGE) #FF5700</span>
+        <span class="comp-variant-label" style="margin:0;">(GREEN) #32CE57</span>
+        <span class="comp-variant-label" style="margin:0;">(BLUE) #A3CAFF</span>
+        <span class="comp-variant-label" style="margin:0;">Mono 14px 600 uppercase 0.04em · pill radius · hover shift</span>
+      </div>
+    </div>
+
+    <!-- 20.2 NAVIGATION -->
+    <div class="panel">
+      <p class="panel-label">(§ 20.2) Navigation — Node 1:68 · W:1320 H:184 · 2 Variants</p>
+      <p class="comp-variant-label">(DESKTOP) "GA" monogram left · 3 pills center</p>
+      <div class="ga-nav-demo">
+        <div class="ga-nav-mono">GA</div>
+        <div class="ga-nav-pills">
+          <button class="nav-item-demo nav-item-home" style="font-size:12px; padding:6px 14px;">Home</button>
+          <button class="nav-item-demo nav-item-archive" style="font-size:12px; padding:6px 14px;">Archive</button>
+          <button class="nav-item-demo nav-item-about" style="font-size:12px; padding:6px 14px;">About</button>
+        </div>
+      </div>
+      <p class="comp-variant-label">(MOBILE) Monogram + hamburger — pills hidden, opens overlay</p>
+      <div class="ga-nav-demo" style="max-width:375px;">
+        <div class="ga-nav-mono">GA</div>
+        <div style="font-family:'CS Genio Mono',monospace; font-size:12px; color:#555659; letter-spacing:0.1em;">☰ MENU</div>
+      </div>
+      <span class="comp-variant-label" style="display:inline-block; margin-top:0;">(RULE) bg #1F1F1F · sticky z-100 · pill hover = brightness(1.08) only — no transform shift</span>
+    </div>
+
+    <!-- 20.3 ARTICLE - LARGE -->
+    <div class="panel">
+      <p class="panel-label">(§ 20.3) Article — Large · Node 1:81 · W:1310 H:740 · 2 Variants</p>
+      <p class="comp-variant-label">(DEFAULT) Left: 4:5 photo + caption below · Right: Darky hero title</p>
+      <div class="article-large-demo">
+        <div>
+          <div class="article-photo">
+            <span class="article-photo-placeholder">(4:5 Photo)</span>
+          </div>
+          <p class="article-caption">Photography by Static Bloom · 2023</p>
+        </div>
+        <div class="article-large-text">
+          <p class="article-meta">(FILM) 2023</p>
+          <h3 class="article-headline">Light Leaks and Long Silences</h3>
+          <p class="article-body">A collection of hazy, melancholic frames from the edge of summer — shot on expired 35mm, held against the setting light.</p>
+        </div>
+      </div>
+      <span class="comp-variant-label" style="display:inline-block; margin-top:0;">(RULE) Caption appears BELOW image — never overlaid. Dark bg #0F0E0E. Both columns grid. Hover = bottom-right shift on full card.</span>
+    </div>
+
+    <!-- 20.4 ARTICLE - SMALL -->
+    <div class="panel">
+      <p class="panel-label">(§ 20.4) Article — Small · Node 1:100 · W:700 H:1236 · 6 Variants</p>
+      <p class="comp-variant-label">(DEFAULT) 2-column 4:5 portrait grid · caption BELOW image</p>
+      <div class="article-small-demo" style="max-width:560px;">
+        <div class="article-small-card">
+          <div class="article-small-img"></div>
+          <p class="article-small-caption">Photography · 2023</p>
+          <h4 class="article-small-title">Static Bloom</h4>
+        </div>
+        <div class="article-small-card">
+          <div class="article-small-img img2"></div>
+          <p class="article-small-caption">Film · 2023</p>
+          <h4 class="article-small-title">Into the Signal</h4>
+        </div>
+      </div>
+      <span class="comp-variant-label" style="display:inline-block; margin-top:0;">(RULE) ga: 4:5 ratio · 8px image radius · caption 12px #555659 · title Darky 18px #F6F8FB · 8px image→caption gap · 12px caption→title gap</span>
+    </div>
+
+    <!-- 20.5 BUTTON - LARGE -->
+    <div class="panel">
+      <p class="panel-label">(§ 20.5) Button — Large · Node 1:149 · W:1300 H:332 · 2 Variants</p>
+      <p class="comp-variant-label">(DEFAULT) Ghost/text — hover to reveal orange fill</p>
+      <button class="btn-large-demo">View all</button>
+      <span class="comp-variant-label" style="display:inline-block;">(RULE) Magvix Italic · full-width section CTA · hover: bg #FF5700 + text #0F0E0E · border: 1px solid #555659 rest, none on hover · max 1 per section</span>
+    </div>
+
+    <!-- 20.6 BUTTON - SMALL -->
+    <div class="panel">
+      <p class="panel-label">(§ 20.6) Button — Small · Node 1:154 · W:182 H:196 · 2 Variants</p>
+      <p class="comp-variant-label">(DEFAULT) Dark fill · hover shift</p>
+      <div class="comp-row" style="align-items:center; gap:24px;">
+        <button class="btn-small-demo">Subscribe</button>
+        <span class="comp-variant-label" style="margin:0;">Mono 16px 600 uppercase · bg #1F1F1F · color #F6F8FB · 8px radius · 14×28px padding · hover: translate(2,2)</span>
+      </div>
+    </div>
+
+    <!-- 20.7 TABLE ROW -->
+    <div class="panel">
+      <p class="panel-label">(§ 20.7) Table Row · Node 1:159 · W:1272 H:180 · 2 Variants</p>
+      <p class="comp-variant-label">(DESKTOP) 4-col: Title / Year / Mood / Description · dotted divider</p>
+      <div class="table-demo">
+        <div class="table-header-row">
+          <span class="table-header-cell">(TITLE)</span>
+          <span class="table-header-cell">(YEAR)</span>
+          <span class="table-header-cell">(MOOD)</span>
+          <span class="table-header-cell" style="text-align:right;">(WHY WATCH)</span>
+        </div>
+        <div class="table-row-demo">
+          <span class="tr-title">Static Bloom</span>
+          <span class="tr-meta">2023</span>
+          <span class="tr-meta">Hazy, melancholic</span>
+          <span class="tr-desc">For the light leaks and long silences</span>
+        </div>
+        <div class="table-row-demo">
+          <span class="tr-title">Signal Lost</span>
+          <span class="tr-meta">2022</span>
+          <span class="tr-meta">Quiet, drifting</span>
+          <span class="tr-desc">When the noise drops out and you hear yourself</span>
+        </div>
+        <div class="table-row-demo">
+          <span class="tr-title">Grain Archive</span>
+          <span class="tr-meta">2024</span>
+          <span class="tr-meta">Dense, layered</span>
+          <span class="tr-desc">Everything you missed the first time through</span>
+        </div>
+      </div>
+      <span class="comp-variant-label" style="display:inline-block; margin-top:16px;">(RULE) Title: Darky 20px 700 #F6F8FB · Year/Mood: Mono 14px #8C8D92 · Desc: Mono 14px #555659 right-aligned · row divider: dotted rgba(255,255,255,0.10) · hover: row shifts translate(2,2)</span>
+    </div>
+
+    <!-- 20.8 SUBSCRIBE CONTAINER -->
+    <div class="panel">
+      <p class="panel-label">(§ 20.8) Subscribe Container · Node 1:168 · W:1240 H:1340 Hug · 3 Breakpoints</p>
+      <p class="comp-variant-label">(DESKTOP) GA Orange Ticket Panel — grommets + dashed perforation + Magvix Italic centered</p>
+      <div class="subscribe-demo">
+        <div class="subscribe-grommets-left">
+          <div class="grommet"></div>
+          <div class="grommet"></div>
+          <div class="grommet"></div>
+        </div>
+        <div class="subscribe-grommets-right">
+          <div class="grommet"></div>
+          <div class="grommet"></div>
+          <div class="grommet"></div>
+        </div>
+        <div class="subscribe-perf-left"></div>
+        <div class="subscribe-perf-right"></div>
+        <p class="subscribe-headline">Tune into the signal</p>
+        <p class="subscribe-body">No noise—just deep cuts on music, film, and culture</p>
+        <button class="subscribe-btn">Subscribe</button>
+      </div>
+      <span class="comp-variant-label" style="display:inline-block;">(RULE) bg #FF5700 · Magvix Italic centered (Ticket Panel exception § 7.3) · 6 black grommets left+right · dashed perf lines · Ink-fill CTA · flat no shadow · 3 breakpoints: Desktop 64×96px → Tablet 48×56px → Mobile 32×24px</span>
+    </div>
+
+    <!-- 20.9 PHOTO ROW -->
+    <div class="panel">
+      <p class="panel-label">(§ 20.9) Photo Row · Node 1:306 · W:1360 Fill H:280 Hug · 4 Rows on Page</p>
+      <p class="comp-variant-label">(5-UP HORIZONTAL STRIP) Each row: 5 square photos · gap 20px · Link caption below</p>
+      <div class="photo-row-demo">
+        <div class="photo-item">
+          <div class="photo-img photo-img-1"><span class="photo-img-placeholder">Photo</span></div>
+          <span class="photo-caption">Link</span>
+        </div>
+        <div class="photo-item">
+          <div class="photo-img photo-img-2"><span class="photo-img-placeholder">Photo</span></div>
+          <span class="photo-caption">Link</span>
+        </div>
+        <div class="photo-item">
+          <div class="photo-img photo-img-3"><span class="photo-img-placeholder">Photo</span></div>
+          <span class="photo-caption">Link</span>
+        </div>
+        <div class="photo-item">
+          <div class="photo-img photo-img-4"><span class="photo-img-placeholder">Photo</span></div>
+          <span class="photo-caption">Link</span>
+        </div>
+        <div class="photo-item">
+          <div class="photo-img photo-img-5"><span class="photo-img-placeholder">Photo</span></div>
+          <span class="photo-caption">Link</span>
+        </div>
+      </div>
+      <span class="comp-variant-label" style="display:inline-block; margin-top:8px;">(RULE) Auto layout horizontal · gap 20px · each cell flex:1 · square aspect ratio · "Link" in Mono 12px #555659 below photo · 8px photo→caption gap · 4 separate rows (photo row 1–4) on Page 1 · hover: individual item shifts translate(2,2)</span>
+    </div>
+
+    <!-- § 20.10 Archive Hero Section -->
+    <div class="panel" style="padding:0; overflow:hidden;">
+      <p class="panel-label" style="padding:16px 24px 8px;">(§ 20.10) Archive Hero Section — Page 2 /archive · Full-Bleed Dark Hero</p>
+      <p class="comp-variant-label" style="padding:0 24px 16px;">(GA DARK REGISTER) Darky title bottom-left · photo full-bleed · #0F0E0E base · border-radius 0 exception</p>
+      <div style="position:relative; width:100%; min-height:360px; background:#0f0e0e; overflow:hidden; border-radius:0; display:flex; align-items:flex-end;">
+        <!-- Simulated BW photo via CSS gradient — replace with actual photo in production -->
+        <div style="position:absolute; inset:0; background:
+          radial-gradient(ellipse at 30% 50%, rgba(80,60,55,0.7) 0%, transparent 60%),
+          radial-gradient(ellipse at 70% 30%, rgba(60,40,35,0.5) 0%, transparent 55%),
+          linear-gradient(160deg, #1a1210 0%, #0c0a09 50%, #0f0e0e 100%);
+          opacity:0.9;"></div>
+        <!-- Grain texture overlay -->
+        <div style="position:absolute; inset:0; background-image:url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22200%22><filter id=%22n%22><feTurbulence type=%22fractalNoise%22 baseFrequency=%220.65%22 numOctaves=%223%22 stitchTiles=%22stitch%22/><feColorMatrix type=%22saturate%22 values=%220%22/></filter><rect width=%22200%22 height=%22200%22 filter=%22url(%23n)%22 opacity=%220.12%22/></svg>'); opacity:0.4;"></div>
+        <div style="position:relative; z-index:1; padding:0 64px 48px; font-family:'Darky',serif; font-size:clamp(56px,9vw,120px); font-weight:700; color:#ffffff; line-height:0.92; letter-spacing:-0.02em;">
+          Grain<br>Archive
+        </div>
+      </div>
+      <div style="background:#0f0e0e; border-top:1px solid rgba(255,255,255,0.08); padding:0; overflow:hidden;">
+        <!-- Button-large "View all" follows immediately (§ 20.5) -->
+        <div style="width:100%; padding:24px 48px; display:flex; align-items:center; justify-content:center; border-bottom:1px solid rgba(255,255,255,0.08); cursor:pointer; transition:background 180ms ease;" onmouseover="this.style.background='rgba(255,94,43,0.1)'" onmouseout="this.style.background='transparent'">
+          <span style="font-family:'Magvix',serif; font-style:italic; font-size:clamp(28px,4vw,56px); color:#ffffff; letter-spacing:-0.01em;">View all</span>
+        </div>
+      </div>
+      <span class="comp-variant-label" style="display:block; padding:8px 24px 16px;">(RULE) § 20.10 — border-radius: 0 (documented exception 1). Title anchored bottom-left: padding 0 64px 48px. Darky Bold clamp(56–160px). Background #0F0E0E. Button-large immediately follows as section separator. No hover on hero frame itself.</span>
+    </div>
+
+    <!-- § 20.11 Featured Album Section -->
+    <div class="panel" style="padding:0; overflow:hidden;">
+      <p class="panel-label" style="padding:16px 24px 8px;">(§ 20.11) Featured Album Section — Page 2 /archive · node 2:3688 · W:1780 Fill H:1446 Hug</p>
+      <p class="comp-variant-label" style="padding:0 24px 16px;">(GA DARK REGISTER) BW photo 60% + #141414 · Darky title top-left · Album art centered-right · badge pills + Magvix Italic CTA</p>
+
+      <div style="position:relative; width:100%; min-height:560px; background:#141414; overflow:hidden; display:flex; flex-direction:column; gap:32px; padding:40px 120px 60px 40px;">
+        <!-- BW photo bg (simulated) -->
+        <div style="position:absolute; inset:0;
+          background:
+            radial-gradient(ellipse at 20% 40%, rgba(90,85,80,0.5) 0%, transparent 50%),
+            radial-gradient(ellipse at 75% 20%, rgba(60,55,50,0.4) 0%, transparent 45%),
+            radial-gradient(ellipse at 60% 80%, rgba(40,35,30,0.6) 0%, transparent 55%),
+            linear-gradient(135deg, #1c1a18 0%, #141414 60%);
+          filter:grayscale(100%); opacity:0.6;"></div>
+        <!-- Grain -->
+        <div style="position:absolute; inset:0; background-image:url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22200%22><filter id=%22n%22><feTurbulence type=%22fractalNoise%22 baseFrequency=%220.65%22 numOctaves=%223%22 stitchTiles=%22stitch%22/><feColorMatrix type=%22saturate%22 values=%220%22/></filter><rect width=%22200%22 height=%22200%22 filter=%22url(%23n)%22 opacity=%220.15%22/></svg>'); opacity:0.35;"></div>
+
+        <!-- Title: top-left -->
+        <div style="position:relative; z-index:1; font-family:'Darky',serif; font-size:clamp(48px,7vw,88px); font-weight:700; color:#ffffff; line-height:0.95; letter-spacing:-0.02em;">
+          Featured<br>Album
+        </div>
+
+        <!-- Album display: shifted right -->
+        <div style="position:relative; z-index:1; display:flex; flex-direction:column; gap:24px; padding-left:min(200px,20%); align-items:flex-start;">
+          <!-- Album art card -->
+          <div style="position:relative; width:min(400px,80%); aspect-ratio:1/1; background:linear-gradient(135deg,#0038b8 0%,#1a6fff 40%,#003399 100%); overflow:hidden; border-radius:4px;">
+            <!-- Album art abstraction (blue gradient stand-in) -->
+            <div style="position:absolute; inset:0; display:flex; flex-direction:column; justify-content:space-between; padding:16px;">
+              <!-- Album title text on art -->
+              <div style="display:flex; justify-content:space-between; font-family:serif; font-size:clamp(14px,2vw,22px); font-weight:900; color:#ffffff; letter-spacing:0.05em; text-shadow:0 1px 4px rgba(0,0,0,0.5);">
+                <span>FALSE</span><span>MEMORY</span>
+              </div>
+              <!-- Center white shape (abstract) -->
+              <div style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:55%; aspect-ratio:1; background:rgba(255,255,255,0.9); clip-path:polygon(30% 0%,70% 0%,100% 30%,100% 70%,70% 100%,30% 100%,0% 70%,0% 30%); filter:blur(8px);"></div>
+            </div>
+            <!-- Badge pills -->
+            <div style="position:absolute; bottom:14px; left:14px; right:14px; display:flex; justify-content:space-between; align-items:center; z-index:2;">
+              <span style="font-family:'CS Genio Mono',monospace; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:#ffffff; border:1px solid #ffffff; padding:3px 10px; border-radius:3px; background:rgba(0,0,0,0.3);">ARTIFACT</span>
+              <span style="font-family:'CS Genio Mono',monospace; font-size:11px; font-weight:600; color:#ffffff; border:1px solid #ffffff; padding:3px 12px; border-radius:999px; background:rgba(0,0,0,0.3);">GA-03</span>
+            </div>
+          </div>
+
+          <!-- Metadata + CTA -->
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <span style="font-family:'CS Genio Mono',monospace; font-size:15px; color:#F6F8FB; letter-spacing:0.02em;">False Memory by Artifact</span>
+            <a href="#" style="font-family:'Magvix',serif; font-style:italic; font-size:22px; color:#ffffff; text-decoration:none; display:inline-flex; align-items:center; gap:8px; transition:transform 180ms cubic-bezier(0.34,1.56,0.64,1);" onmouseover="this.style.transform='translate(1px,1px)'" onmouseout="this.style.transform='none'" onmousedown="this.style.transform='translate(2px,2px) scale(0.98)'" onmouseup="this.style.transform='translate(1px,1px)'">
+              ▶ Listen now
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <span class="comp-variant-label" style="display:block; padding:8px 24px 16px;">(RULE) § 20.11 — Background: #141414 solid + BW photo at 60% opacity. Section padding: top 10 / right 290 / bottom 60 / left 10. Gap 32px (title → album display). Album display padding-left 200px. "ARTIFACT" badge: 1px white border, 4px radius. "GA-03" badge: 1px white border, pill radius. Metadata: CS Genio Mono 16px. CTA: Magvix Italic 24px. Hover shift on CTA only.</span>
+    </div>
+
+    <!-- Component discipline summary -->
+    <div class="note" style="background:rgba(163,202,255,0.06); border-color:rgba(163,202,255,0.20); color:var(--fig-blue);">
+      (DISCIPLINE § 20.12) GA register = dark canvas #0F0E0E/#141414 — never mix with light Push marketing surface in same viewport. Captions always BELOW image in GA (not overlaid). Button-large spans full width, uses Magvix Italic — max 1 per section. Photo row always 5-up desktop. Table col order: Title / Year / Mood / Desc (fixed). Subscribe container headline is centered (Ticket Panel exception). Featured Album bg always #141414 + BW photo 60% — no Brand Red/Blue CTA. Archive Hero has border-radius:0 (exception 1) — title bottom-left directly on photo.
+    </div>
+  </div>
+</section>
+
+<!-- ── DIVIDER ────────────────────────────────────────────────────────────── -->
+<div class="divider-italic container" style="max-width:1140px; margin:0 auto;">End of archive · § 20.1–20.12 complete · Fin ·</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     §8.12 — FLOATING LIQUID GLASS NAVBAR
+     ══════════════════════════════════════════════════════════════════════════ -->
+<section id="navbar-float">
+  <div class="container">
+    <p class="section-eyebrow">(§ 8.12) Floating Navbar</p>
+    <h2 class="section-title">Liquid Glass Pill Nav</h2>
+
+    <div class="note" style="background:rgba(0,133,255,0.06); border-color:rgba(0,133,255,0.22); color:#5eaaff;">
+      LIVE DEMO — Scroll down past 80px and the glass pill appears at the top of the viewport. Scroll back to the top and it fades out. The static mockup below shows the visual spec.
+    </div>
+
+    <!-- Static preview of the floating nav -->
+    <div class="panel" style="padding:0; overflow:hidden; margin-bottom:24px;">
+      <p class="panel-label" style="padding:16px 24px 8px;">(§ 8.12) Floating Liquid Glass Pill — Push Marketing Nav</p>
+      <div class="nav-float-demo-wrap">
+        <!-- Simulated page content behind nav -->
+        <div style="position:absolute; inset:0; background:
+          radial-gradient(ellipse at 30% 60%, rgba(255,94,43,0.12) 0%, transparent 55%),
+          radial-gradient(ellipse at 70% 30%, rgba(0,133,255,0.08) 0%, transparent 50%),
+          #e8e4d8;"></div>
+        <!-- Static glass pill -->
+        <div class="nav-float-static">
+          <div class="nav-float__mono">P</div>
+          <div class="nav-float__pills">
+            <span class="nav-float__pill nav-float__pill--home">Home</span>
+            <span class="nav-float__pill nav-float__pill--creators">Creators</span>
+            <span class="nav-float__pill nav-float__pill--merchants">Merchants</span>
+            <span class="nav-float__pill nav-float__pill--pricing">Pricing</span>
+          </div>
+          <button class="nav-float__cta">Get Access</button>
+        </div>
+        <span class="nav-hint">(iOS 26 Liquid Glass · scroll-triggered)</span>
+      </div>
+      <span class="comp-variant-label" style="display:block; padding:8px 24px 16px;">
+        (RULE) §8.12 — position: fixed top:16px. Threshold: 80px scroll. Transitions: opacity 280ms ease + translateY spring 400ms cubic-bezier(0.34,1.56,0.64,1). Glass: rgba(255,255,255,0.22) + blur(32px) saturate(180%) + specular radial-gradient overlays. border-radius:20px. Pills: GA Tri-Color (Orange/Green/Sky) + surface-3 Pricing. CTA: Brand Red Filled. No hover-shift on GA pills — brightness only.
+      </span>
+    </div>
+
+    <!-- Font confirmation table -->
+    <div class="panel">
+      <p class="panel-label">(§ 8.12.1) Three-Font System — Confirmation</p>
+      <div class="cs-block__opening-rule" style="margin-bottom:0;"></div>
+      <div class="cs-row" style="background:#1f1f1f08;">
+        <div class="cs-row__label" style="font-family:'Magvix',serif; font-size:22px; font-style:italic; color:var(--fig-h1);">Magvix</div>
+        <div class="cs-row__value" style="color:var(--fig-p3);">Hero · Wordmark · Italic Signature Divider · Magvix Italic CTA (GA register). Never below 28px.</div>
+      </div>
+      <div class="cs-row" style="background:#1f1f1f08;">
+        <div class="cs-row__label" style="font-family:'Darky',serif; font-size:22px; font-weight:800; color:var(--fig-h1);">Darky</div>
+        <div class="cs-row__value" style="color:var(--fig-p3);">Display · Heading · KPI Numerals · Footer Giant Wordmark. Weights 700–900.</div>
+      </div>
+      <div class="cs-row">
+        <div class="cs-row__label" style="font-family:'CS Genio Mono',monospace; font-size:16px; color:var(--fig-h1);">CS Genio Mono</div>
+        <div class="cs-row__value" style="color:var(--fig-p3);">Body · UI labels · Eyebrow · Parenthetical · Metadata captions · All button text. The system default.</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     §8.13 — SIDEBAR STANDARD (Product UI Register)
+     ══════════════════════════════════════════════════════════════════════════ -->
+<section id="sidebar">
+  <div class="container">
+    <p class="section-eyebrow">(§ 8.13) Sidebar</p>
+    <h2 class="section-title">Product UI Sidebar Standard</h2>
+
+    <div class="note" style="background:rgba(255,255,255,0.04); border-color:rgba(255,255,255,0.10); color:var(--fig-p3);">
+      Product UI register — light background #f8f4e8. Width: 248px fixed. Right hairline border. No Magvix Italic. No GA orange. Brand Red 2px active accent only.
+    </div>
+
+    <div class="panel" style="padding:0; overflow:hidden;">
+      <p class="panel-label" style="padding:16px 24px 8px;">(§ 8.13 v11.1) Liquid Glass Sidebar — Merchant Dashboard · Disputes + Messages active</p>
+
+      <div class="sidebar-demo-wrap">
+        <!-- Liquid Glass Sidebar -->
+        <nav class="sidebar">
+          <!-- Logo strip -->
+          <div class="sidebar__logo">
+            <div class="sidebar__monogram">P</div>
+            <div class="sidebar__wordmark">Push</div>
+          </div>
+
+          <!-- Search bar -->
+          <div class="sidebar__search">
+            <div class="sidebar__search-wrap">
+              <svg class="sidebar__search-icon" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M10.5 10.5L13 13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+              <input class="sidebar__search-input" type="text" placeholder="Search...">
+            </div>
+          </div>
+
+          <!-- CORE -->
+          <p class="sidebar__section-label">Core</p>
+          <a class="sidebar__item" href="#">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;opacity:0.45;"><circle cx="8" cy="8" r="3.5" stroke="currentColor" stroke-width="1.4"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            Dashboard
+          </a>
+          <a class="sidebar__item" href="#">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;opacity:0.45;"><rect x="2" y="3" width="12" height="10" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M5 3V2M11 3V2M2 7h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            Campaigns
+          </a>
+          <a class="sidebar__item" href="#">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;opacity:0.45;"><circle cx="8" cy="6" r="3" stroke="currentColor" stroke-width="1.4"/><path d="M2 14c0-2.5 2.7-4 6-4s6 1.5 6 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            Applicants
+          </a>
+          <a class="sidebar__item" href="#">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;opacity:0.45;"><polyline points="2,11 6,7 9,10 14,4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Analytics
+          </a>
+
+          <!-- OPERATIONS -->
+          <p class="sidebar__section-label">Operations</p>
+          <a class="sidebar__item" href="#">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;opacity:0.45;"><rect x="2" y="2" width="5" height="5" rx="0.5" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="2" width="5" height="5" rx="0.5" stroke="currentColor" stroke-width="1.4"/><rect x="2" y="9" width="5" height="5" rx="0.5" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="9" width="5" height="5" rx="0.5" stroke="currentColor" stroke-width="1.4"/></svg>
+            QR Codes
+          </a>
+          <a class="sidebar__item" href="#">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;opacity:0.45;"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.4"/><path d="M8 2v2M8 12v2M2 8h2M12 8h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            Locations
+          </a>
+          <!-- Active items — 8px rounded card, no left border -->
+          <a class="sidebar__item is-active" href="#">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;opacity:0.75;"><path d="M8 1L10 6H15L11 9.5L12.5 14.5L8 11.5L3.5 14.5L5 9.5L1 6H6L8 1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+            Disputes
+          </a>
+          <a class="sidebar__item is-active" href="#">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;opacity:0.75;"><rect x="2" y="3" width="12" height="9" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M2 5.5l6 4 6-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            Messages
+          </a>
+
+          <!-- BUSINESS -->
+          <p class="sidebar__section-label">Business</p>
+          <a class="sidebar__item" href="#">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;opacity:0.45;"><rect x="2" y="5" width="12" height="8" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M5 5V4a3 3 0 016 0v1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><rect x="7" y="8.5" width="2" height="2" rx="1" fill="currentColor"/></svg>
+            Payments
+          </a>
+          <a class="sidebar__item" href="#">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;opacity:0.45;"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            Billing
+          </a>
+          <a class="sidebar__item" href="#">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;opacity:0.45;"><path d="M8 2C4.7 2 2 4.7 2 8s2.7 6 6 6 6-2.7 6-6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M13 2v4h-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Integrations
+          </a>
+
+          <!-- ACCOUNT -->
+          <p class="sidebar__section-label">Account</p>
+          <a class="sidebar__item" href="#">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;opacity:0.45;"><path d="M8 2a6 6 0 100 12A6 6 0 008 2z" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="2" fill="currentColor" opacity="0.6"/></svg>
+            Notifications
+          </a>
+          <a class="sidebar__item" href="#">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;opacity:0.45;"><path d="M8 10a2 2 0 100-4 2 2 0 000 4z" stroke="currentColor" stroke-width="1.4"/><path d="M3 8a5 5 0 1010 0A5 5 0 003 8z" stroke="currentColor" stroke-width="1.4"/></svg>
+            Settings
+          </a>
+        </nav>
+
+        <!-- Content area -->
+        <div class="sidebar-content">
+          <p class="sidebar-content-eyebrow">Operations</p>
+          <p class="sidebar-content-title">Disputes & Messages</p>
+          <p style="font-family:'CS Genio Mono',monospace; font-size:13px; color:#8c8d92; margin-top:16px; line-height:1.6;">Sidebar is a single Liquid Glass panel. Active rows use an elevated white card (8px radius, box-shadow) — no left border accent. Hover gets a lighter translucent card. Section labels: CORE / OPERATIONS / BUSINESS / ACCOUNT.</p>
+        </div>
+      </div>
+
+      <span class="comp-variant-label" style="display:block; padding:8px 24px 16px;">
+        (RULE) §8.13 v11.1 — Full sidebar bg: Liquid Glass rgba(255,255,255,0.60) + blur(32px) saturate(180%). Right edge: 0.5px rgba(255,255,255,0.40). Active item: rgba(255,255,255,0.85) + box-shadow 0 1px 4px rgba(0,0,0,0.10) + 8px radius — NO left border. Hover: rgba(255,255,255,0.55) + 8px radius. Search bar: always present below logo, 32px height, 8px radius input. Section eyebrows: CORE / OPERATIONS / BUSINESS / ACCOUNT at 10px 700 uppercase. Icon: 16×16 outline SVG, opacity 0.45 idle / 0.75 active.
+      </span>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     §8.14 — DASHBOARD KPI CARD GRID (Product UI Register)
+     ══════════════════════════════════════════════════════════════════════════ -->
+<section id="dashboard">
+  <div class="container">
+    <p class="section-eyebrow">(§ 8.14) Dashboard</p>
+    <h2 class="section-title">KPI Card Grid Standard</h2>
+
+    <div class="panel" style="padding:0; overflow:hidden;">
+      <p class="panel-label" style="padding:16px 24px 8px;">(§ 8.14) KPI Cards + Secondary Cinema Selects Data — Merchant View</p>
+
+      <div style="padding:24px;">
+        <div class="dashboard-demo-wrap">
+
+          <!-- KPI Row -->
+          <div class="dashboard-kpi-grid">
+            <div class="kpi-card">
+              <p class="kpi-card__eyebrow">Store Visits (Attributed)</p>
+              <p class="kpi-card__numeral kpi-card__numeral--primary">1,284</p>
+              <p class="kpi-card__delta kpi-card__delta--up">↑ 18% vs last 30 days</p>
+            </div>
+            <div class="kpi-card">
+              <p class="kpi-card__eyebrow">Active Creators</p>
+              <p class="kpi-card__numeral">7</p>
+              <p class="kpi-card__delta kpi-card__delta--flat">— same as last period</p>
+            </div>
+            <div class="kpi-card">
+              <p class="kpi-card__eyebrow">Avg. CAC (This Month)</p>
+              <p class="kpi-card__numeral">$4.20</p>
+              <p class="kpi-card__delta kpi-card__delta--down">↓ 6% vs last 30 days</p>
+            </div>
+          </div>
+
+          <!-- Secondary data — Cinema Selects pattern below KPIs -->
+          <div class="cs-demo-wrap" style="margin-top:8px;">
+            <p class="cs-block__eyebrow">(Recent Activity)</p>
+            <p class="cs-block__title">Attribution Log</p>
+            <div class="cs-block__opening-rule"></div>
+
+            <div class="cs-row cs-row--log">
+              <div class="cs-row__label">Apr 26 · 14:03</div>
+              <div class="cs-row__value">
+                QR scan @ register — @sasha.nyc
+                <span class="cs-status cs-status--verified">Verified</span>
+              </div>
+            </div>
+            <div class="cs-row cs-row--log">
+              <div class="cs-row__label">Apr 26 · 11:47</div>
+              <div class="cs-row__value">
+                QR scan @ register — @marcus.wburg
+                <span class="cs-status cs-status--pending">Pending</span>
+              </div>
+            </div>
+            <div class="cs-row cs-row--log">
+              <div class="cs-row__label">Apr 25 · 19:22</div>
+              <div class="cs-row__value">
+                QR scan @ register — @tien.eats
+                <span class="cs-status cs-status--verified">Verified</span>
+              </div>
+            </div>
+            <div class="cs-row cs-row--log">
+              <div class="cs-row__label">Apr 25 · 16:05</div>
+              <div class="cs-row__value">
+                QR scan @ register — @city.bites
+                <span class="cs-status cs-status--declined">Declined</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <span class="comp-variant-label" style="display:block; padding:0 24px 16px;">
+        (RULE) §8.14 — 3-up desktop / 2-up iPad / 1-up mobile. Gap 24/20/16px. Card: --surface bg / --r-xl 16px / --shadow-1 / 24px padding. Eyebrow: CS Genio Mono 11px 700 uppercase 0.12em. KPI numeral: Darky 800 clamp(36–56px); primary metric in Brand Red. Delta: CS Genio Mono 12px 600; up=#22c55e / down=Brand Red / flat=--ink-3. Hover: translate(2,2). Secondary data rows use Cinema Selects pattern (§8.15).
+      </span>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     §8.15 — CINEMA SELECTS TEXT PATTERN (Q&A · Data · Prose)
+     ══════════════════════════════════════════════════════════════════════════ -->
+<section id="cinema-text">
+  <div class="container">
+    <p class="section-eyebrow">(§ 8.15) Cinema Selects Pattern</p>
+    <h2 class="section-title">Q&A · Data · Prose Layouts</h2>
+
+    <div class="note" style="background:rgba(255,255,255,0.04); border-color:rgba(255,255,255,0.10); color:var(--fig-p3);">
+      All four variants share the same dotted-hairline separator grammar. Label zone 28% (Darky 700) · Value zone 72% (CS Genio Mono 400). Opening rule: solid 1px #3a3835. Between rows: 1px dotted rgba(26,26,26,0.20).
+    </div>
+
+    <!-- Variant A — Q&A / FAQ -->
+    <div class="panel" style="padding:0; overflow:hidden; margin-bottom:16px;">
+      <p class="panel-label" style="padding:16px 24px 8px;">(§ 8.15A) Variant A — Q&A / FAQ</p>
+      <div style="padding:24px;">
+        <div class="cs-demo-wrap">
+          <p class="cs-block__eyebrow">(FAQ) How it works</p>
+          <p class="cs-block__title">Common Questions</p>
+          <div class="cs-block__opening-rule"></div>
+
+          <div class="cs-row">
+            <div class="cs-row__label">Who is Push for?</div>
+            <div class="cs-row__value">Local merchants in NYC who want creators to drive real foot traffic — not just impressions. If you run a café, barbershop, or studio, Push is built for you.</div>
+          </div>
+          <div class="cs-row">
+            <div class="cs-row__label">How does attribution work?</div>
+            <div class="cs-row__value">Creators post with a unique QR code. Customers scan it at your register. Push logs the visit in real time and charges you per verified store visit — nothing else.</div>
+          </div>
+          <div class="cs-row">
+            <div class="cs-row__label">What does it cost?</div>
+            <div class="cs-row__value">Merchants pay $4–8 per attributed visit. No monthly fee, no impressions tax. Creators earn a percentage of every verified redemption they drive.</div>
+          </div>
+          <div class="cs-row">
+            <div class="cs-row__label">Do I need a POS system?</div>
+            <div class="cs-row__value">No. Phase 0 works with any register — you just scan the QR code on a phone. A receipt-based Stripe flow handles the rest.</div>
+          </div>
+        </div>
+      </div>
+      <span class="comp-variant-label" style="display:block; padding:0 24px 16px;">
+        (RULE) §8.15A — Label: Darky 18px 700 #1a1a1a. Value: CS Genio Mono 15px 400 #61605c. Row padding 20px vertical. Bottom: 1px dotted rgba(26,26,26,0.20). Use for FAQ, founder Q&A, feature breakdowns, onboarding explanations.
+      </span>
+    </div>
+
+    <!-- Variant B — Data Event Log (shown in dashboard above; isolated example here) -->
+    <div class="panel" style="padding:0; overflow:hidden; margin-bottom:16px;">
+      <p class="panel-label" style="padding:16px 24px 8px;">(§ 8.15B) Variant B — Data Log with Status Pills</p>
+      <div style="padding:24px;">
+        <div class="cs-demo-wrap">
+          <p class="cs-block__eyebrow">(Creator) Redemption History</p>
+          <p class="cs-block__title">@sasha.nyc — This Month</p>
+          <div class="cs-block__opening-rule"></div>
+
+          <div class="cs-row cs-row--log">
+            <div class="cs-row__label">Apr 26 · 14:03</div>
+            <div class="cs-row__value">
+              Brew Bar · 231 Grand St<span class="cs-status cs-status--verified">Verified</span>
+            </div>
+          </div>
+          <div class="cs-row cs-row--log">
+            <div class="cs-row__label">Apr 24 · 11:20</div>
+            <div class="cs-row__value">
+              Parlor Coffee · 5 Wythe Ave<span class="cs-status cs-status--verified">Verified</span>
+            </div>
+          </div>
+          <div class="cs-row cs-row--log">
+            <div class="cs-row__label">Apr 22 · 18:45</div>
+            <div class="cs-row__value">
+              Café Erzulie · 49 N 6th<span class="cs-status cs-status--pending">Pending</span>
+            </div>
+          </div>
+          <div class="cs-row cs-row--log">
+            <div class="cs-row__label">Apr 19 · 09:11</div>
+            <div class="cs-row__value">
+              Devoción · 69 Grand St<span class="cs-status cs-status--declined">Declined</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <span class="comp-variant-label" style="display:block; padding:0 24px 16px;">
+        (RULE) §8.15B — Log variant. Label: CS Genio Mono 11px 700 uppercase #8c8d92 (timestamp). Value: CS Genio Mono 14px + inline status pill. Status pills: verified=green-12% / pending=champagne-18% / declined=Brand Red-10%. Use for attribution logs, transaction history, activity feeds.
+      </span>
+    </div>
+
+    <!-- Variant C — Feature Comparison -->
+    <div class="panel" style="padding:0; overflow:hidden; margin-bottom:16px;">
+      <p class="panel-label" style="padding:16px 24px 8px;">(§ 8.15C) Variant C — Feature Comparison / Spec Sheet</p>
+      <div style="padding:24px;">
+        <div class="cs-demo-wrap">
+          <p class="cs-block__eyebrow">(Pricing) What's included</p>
+          <p class="cs-block__title">Merchant Plan Breakdown</p>
+          <div class="cs-block__opening-rule"></div>
+
+          <div class="cs-row">
+            <div class="cs-row__label">Attribution</div>
+            <div class="cs-row__value">QR-code scan at register + receipt verification. Per-visit billing only. No impression fees.</div>
+          </div>
+          <div class="cs-row">
+            <div class="cs-row__label">Creator Access</div>
+            <div class="cs-row__value">Matched from Push's vetted roster. Tier 3–5 creators for Phase 0 pilots. You approve before any post goes live.</div>
+          </div>
+          <div class="cs-row">
+            <div class="cs-row__label">Dashboard</div>
+            <div class="cs-row__value">Real-time visit log, attribution breakdown, campaign ROI. Exportable CSV on request.</div>
+          </div>
+          <div class="cs-row">
+            <div class="cs-row__label">Cost per Visit</div>
+            <div class="cs-row__value">$4–8 per verified store visit, billed via Stripe Connect. No setup fee. No monthly minimum.</div>
+          </div>
+        </div>
+      </div>
+      <span class="comp-variant-label" style="display:block; padding:0 24px 16px;">
+        (RULE) §8.15C — Same grid as Variant A. Use for pricing breakdowns, spec comparisons, feature tables. Maintain left-column Darky weight for visual anchoring.
+      </span>
+    </div>
+
+    <!-- Variant D — Founder Bio / Profile -->
+    <div class="panel" style="padding:0; overflow:hidden;">
+      <p class="panel-label" style="padding:16px 24px 8px;">(§ 8.15D) Variant D — Founder Bio / People Profile</p>
+      <div style="padding:24px;">
+        <div class="cs-demo-wrap">
+          <p class="cs-block__eyebrow">(Team) Founding members</p>
+          <p class="cs-block__title">The People Building Push</p>
+          <div class="cs-block__opening-rule"></div>
+
+          <div class="cs-row">
+            <div class="cs-row__label">Jiaming W.</div>
+            <div class="cs-row__value">CEO & Product. Background in UX and local commerce infrastructure. Obsessed with attribution that closes the loop between creator post and register ring.</div>
+          </div>
+          <div class="cs-row">
+            <div class="cs-row__label">Prum</div>
+            <div class="cs-row__value">Merchant Relations. Deep Williamsburg coffee-shop network. Running the first 20 outreach conversations for Phase 0 pilots.</div>
+          </div>
+          <div class="cs-row">
+            <div class="cs-row__label">Lucy</div>
+            <div class="cs-row__value">Creator Partnerships. Manages the tier-ranking model and onboarding flow. Handles creator communication and campaign briefing.</div>
+          </div>
+          <div class="cs-row">
+            <div class="cs-row__label">Z</div>
+            <div class="cs-row__value">Engineering. Full-stack. Owns the QR attribution backend, Stripe Connect integration, and merchant dashboard.</div>
+          </div>
+        </div>
+      </div>
+      <span class="comp-variant-label" style="display:block; padding:0 24px 16px;">
+        (RULE) §8.15D — Same structure as A. Label = person name (Darky 700 18px). Value = role + one-sentence bio. Use for team pages, advisor sections, partner spotlights. No status pills in this variant.
+      </span>
+    </div>
+
+  </div>
+</section>
+
+<!-- ── DIVIDER ────────────────────────────────────────────────────────────── -->
+<div class="divider-italic container" style="max-width:1140px; margin:0 auto;">§ 8.12–8.15 complete · Navbar · Sidebar · Dashboard · Cinema Selects · Fin ·</div>
+
+<!-- ── FOOTER REFERENCE ───────────────────────────────────────────────────── -->
+<section id="footer-ref" style="border-bottom:none; padding-bottom:0;">
+  <div class="container">
+    <p class="section-eyebrow">(§ 08) Footer</p>
+    <h2 class="section-title">Footer Spec · Figma Node 1:218</h2>
+    <div class="note" style="margin-bottom:0;">
+      Source: Figma node 1:218 (Footer Desktop). The footer below is a pixel-faithful implementation. bg #171614, border-radius 8px 8px 0 0 (top only), Magvix 200px wordmark left, two pill-labeled link columns right-aligned.
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER (Figma-exact implementation) ───────────────────────────────── -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-wordmark">PUSH</div>
+    <div class="footer-cols">
+      <div class="footer-col" style="text-align:right;">
+        <span class="footer-col-label">(LINKS)</span>
+        <ul>
+          <li><a href="#">For Creators</a></li>
+          <li><a href="#">For Merchants</a></li>
+          <li><a href="#">How It Works</a></li>
+          <li><a href="#">Attribution</a></li>
+        </ul>
+      </div>
+      <div class="footer-col" style="text-align:right;">
+        <span class="footer-col-label">(CONNECT)</span>
+        <ul>
+          <li><a href="#">Instagram</a></li>
+          <li><a href="#">Twitter / X</a></li>
+          <li><a href="#">Contact</a></li>
+          <li><a href="#">Press</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span class="footer-copy">© 2026 Push Technologies, Inc. · Built in New York City.</span>
+  </div>
+</footer>
+
+
+<script>
+/* §8.12 — Floating Liquid Glass Navbar scroll trigger */
+(function () {
+  var nav = document.getElementById('navFloat');
+  if (!nav) return;
+  var THRESHOLD = 80;
+  var ticking = false;
+
+  function update() {
+    if (window.scrollY > THRESHOLD) {
+      nav.classList.add('is-visible');
+    } else {
+      nav.classList.remove('is-visible');
+    }
+    ticking = false;
+  }
+
+  window.addEventListener('scroll', function () {
+    if (!ticking) {
+      requestAnimationFrame(update);
+      ticking = true;
+    }
+  }, { passive: true });
+})();
+</script>
+
+</body>
+</html>
