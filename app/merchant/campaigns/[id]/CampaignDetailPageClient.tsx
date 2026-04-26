@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { EmptyState, PageHeader, ProgressBar, StatusBadge } from '@/components/merchant/shared';
 import type { AttributionSummary } from '@/lib/data/api-client';
 import { CampaignStatus, type Campaign } from '@/lib/data/types';
@@ -14,6 +15,9 @@ export interface CampaignDetailPageData {
 interface CampaignDetailPageClientProps {
   initialData: CampaignDetailPageData;
 }
+
+const DETAIL_TABS = ['overview', 'creators', 'locations', 'timeline'] as const;
+type DetailTab = (typeof DETAIL_TABS)[number];
 
 function numberOrZero(value: number | null | undefined): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
@@ -50,6 +54,8 @@ function normalizeActionStatus(status: Campaign['status']): 'active' | 'paused' 
 export default function CampaignDetailPageClient({
   initialData,
 }: CampaignDetailPageClientProps) {
+  const [activeTab, setActiveTab] = useState<DetailTab>('overview');
+
   if (!initialData.campaign) {
     return (
       <div className="cd-page">
@@ -75,6 +81,8 @@ export default function CampaignDetailPageClient({
   const budgetUsedPercent = budgetTotal > 0 ? (budgetUsed / budgetTotal) * 100 : 0;
   const badgeStatus = getBadgeStatus(campaign.status);
   const topCreators = [...summary.by_creator].sort((left, right) => right.revenue - left.revenue);
+  const topLocations = [...summary.by_location].sort((left, right) => right.revenue - left.revenue);
+  const timeline = [...summary.by_day].sort((left, right) => left.date.localeCompare(right.date));
 
   return (
     <div className="cd-page">
@@ -86,115 +94,183 @@ export default function CampaignDetailPageClient({
             subtitle={`${campaign.location} · Created ${formatDate(campaign.created_at)}`}
           />
 
-          <section className="cd-section">
-            <h2 className="cd-section-title">Overview</h2>
-            <div className="cd-section-body">
-              <p>{campaign.description || 'No campaign description provided.'}</p>
-              <p>
-                <strong>Status:</strong>{' '}
-                <StatusBadge status={badgeStatus}>{campaign.status.toUpperCase()}</StatusBadge>
+          <section className="dashboard-kpi-grid cd-kpi-grid" aria-label="Campaign attribution KPIs">
+            <article className="kpi-card">
+              <p className="kpi-card__eyebrow">Scans</p>
+              <p className="kpi-card__numeral">{numberOrZero(summary.scans).toLocaleString('en-US')}</p>
+              <p className="kpi-card__delta kpi-card__delta--flat">
+                {numberOrZero(summary.fraud_flags)} fraud flags
               </p>
-              <p>
-                <strong>Start date:</strong> {formatDate(campaign.start_date)}
+            </article>
+            <article className="kpi-card">
+              <p className="kpi-card__eyebrow">Verified</p>
+              <p className="kpi-card__numeral">{numberOrZero(summary.verified_customers).toLocaleString('en-US')}</p>
+              <p className="kpi-card__delta kpi-card__delta--flat">
+                ROI {numberOrZero(summary.roi).toFixed(2)}x
               </p>
-              <p>
-                <strong>Deadline:</strong> {formatDate(campaign.end_date)}
+            </article>
+            <article className="kpi-card">
+              <p className="kpi-card__eyebrow">Revenue</p>
+              <p className="kpi-card__numeral kpi-card__numeral--primary">
+                {formatUsd(numberOrZero(summary.revenue_attributed) / 100)}
               </p>
-              <p>
-                <strong>Locations:</strong> {campaign.applicable_location_ids.length}
-              </p>
-            </div>
+              <p className="kpi-card__delta kpi-card__delta--flat">Attributed sales</p>
+            </article>
           </section>
 
-          <section className="cd-section">
-            <h2 className="cd-section-title">Budget & Performance</h2>
-            <div className="cd-rule-grid">
-              <p>
-                <span>Total budget</span>
-                <strong>{formatUsd(budgetTotal)}</strong>
-              </p>
-              <p>
-                <span>Budget used</span>
-                <strong>{formatUsd(budgetUsed)}</strong>
-              </p>
-              <p>
-                <span>Budget remaining</span>
-                <strong>{formatUsd(budgetRemaining)}</strong>
-              </p>
-              <p>
-                <span>Payout per visit</span>
-                <strong>{formatUsd(campaign.reward_per_visit)}</strong>
-              </p>
-              <p>
-                <span>Accepted creators</span>
-                <strong>{numberOrZero(campaign.accepted_creators)}</strong>
-              </p>
-              <p>
-                <span>Max creators</span>
-                <strong>{numberOrZero(campaign.max_creators)}</strong>
-              </p>
-            </div>
-          </section>
+          <div className="cd-tabs" role="tablist" aria-label="Campaign detail sections">
+            {DETAIL_TABS.map((tab) => (
+              <button
+                aria-pressed={activeTab === tab}
+                className="btn-pill"
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                type="button"
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
 
-          <section className="cd-section">
-            <h2 className="cd-section-title">Attribution Summary</h2>
-            <div className="cd-rule-grid">
-              <p>
-                <span>Scans</span>
-                <strong>{numberOrZero(summary.scans)}</strong>
-              </p>
-              <p>
-                <span>Verified customers</span>
-                <strong>{numberOrZero(summary.verified_customers)}</strong>
-              </p>
-              <p>
-                <span>Revenue attributed</span>
-                <strong>{formatUsd(summary.revenue_attributed / 100)}</strong>
-              </p>
-              <p>
-                <span>Fraud flags</span>
-                <strong>{numberOrZero(summary.fraud_flags)}</strong>
-              </p>
-            </div>
-          </section>
+          {activeTab === 'overview' && (
+            <>
+              <section className="cd-section">
+                <h2 className="cd-section-title">Overview</h2>
+                <div className="cd-section-body">
+                  <p>{campaign.description || 'No campaign description provided.'}</p>
+                  <p>
+                    <strong>Status:</strong>{' '}
+                    <StatusBadge status={badgeStatus}>{campaign.status.toUpperCase()}</StatusBadge>
+                  </p>
+                  <p>
+                    <strong>Start date:</strong> {formatDate(campaign.start_date)}
+                  </p>
+                  <p>
+                    <strong>Deadline:</strong> {formatDate(campaign.end_date)}
+                  </p>
+                  <p>
+                    <strong>Locations:</strong> {campaign.applicable_location_ids.length}
+                  </p>
+                </div>
+              </section>
 
-          <section className="cd-section">
-            <h2 className="cd-section-title">Per-Creator Attribution</h2>
-            {topCreators.length === 0 ? (
-              <EmptyState
-                title="No creator attribution yet"
-                description="Accepted creators and attributed activity will appear here once scans and verified visits are recorded."
-              />
-            ) : (
-              <div className="cl-list">
-                {topCreators.map((creator) => (
-                  <article className="cl-row" key={creator.creator_id}>
-                    <div className="cl-row-image cl-row-image--placeholder" aria-hidden="true" />
-                    <div className="cl-row-main">
-                      <div className="cl-row-heading">
-                        <h3 className="cl-row-title">{creator.creator_id}</h3>
-                        <p className="cl-row-eyebrow">CREATOR</p>
+              <section className="cd-section">
+                <h2 className="cd-section-title">Budget & Performance</h2>
+                <div className="cd-rule-grid">
+                  <p>
+                    <span>Total budget</span>
+                    <strong>{formatUsd(budgetTotal)}</strong>
+                  </p>
+                  <p>
+                    <span>Budget used</span>
+                    <strong>{formatUsd(budgetUsed)}</strong>
+                  </p>
+                  <p>
+                    <span>Budget remaining</span>
+                    <strong>{formatUsd(budgetRemaining)}</strong>
+                  </p>
+                  <p>
+                    <span>Payout per visit</span>
+                    <strong>{formatUsd(campaign.reward_per_visit)}</strong>
+                  </p>
+                  <p>
+                    <span>Accepted creators</span>
+                    <strong>{numberOrZero(campaign.accepted_creators)}</strong>
+                  </p>
+                  <p>
+                    <span>Max creators</span>
+                    <strong>{numberOrZero(campaign.max_creators)}</strong>
+                  </p>
+                </div>
+              </section>
+            </>
+          )}
+
+          {activeTab === 'creators' && (
+            <section className="cd-section">
+              <h2 className="cd-section-title">Per-Creator Attribution</h2>
+              {topCreators.length === 0 ? (
+                <EmptyState
+                  title="No creator attribution yet"
+                  description="Accepted creators and attributed activity will appear here once scans and verified visits are recorded."
+                />
+              ) : (
+                <div className="cl-list">
+                  {topCreators.map((creator) => (
+                    <article className="cl-row" key={creator.creator_id}>
+                      <div className="cl-row-image cl-row-image--placeholder" aria-hidden="true" />
+                      <div className="cl-row-main">
+                        <div className="cl-row-heading">
+                          <h3 className="cl-row-title">{creator.creator_id}</h3>
+                          <p className="cl-row-eyebrow">CREATOR</p>
+                        </div>
+                        <div className="cl-row-meta">
+                          <p className="cl-row-statline">Scans: {numberOrZero(creator.scans)}</p>
+                          <p className="cl-row-statline">Verified: {numberOrZero(creator.verified)}</p>
+                          <ProgressBar
+                            value={Math.max(0, Math.min(numberOrZero(creator.roi) * 100, 100))}
+                            max={100}
+                            color="primary"
+                            height={4}
+                          />
+                        </div>
                       </div>
-                      <div className="cl-row-meta">
-                        <p className="cl-row-statline">Scans: {numberOrZero(creator.scans)}</p>
-                        <p className="cl-row-statline">Verified: {numberOrZero(creator.verified)}</p>
-                        <ProgressBar
-                          value={Math.max(0, Math.min(numberOrZero(creator.roi) * 100, 100))}
-                          max={100}
-                          color="primary"
-                          height={4}
-                        />
+                      <div className="cl-row-stats">
+                        <p className="cl-row-budget">{formatUsd(numberOrZero(creator.revenue) / 100)}</p>
+                        <p className="cl-row-statline">ROI {numberOrZero(creator.roi).toFixed(2)}x</p>
                       </div>
-                    </div>
-                    <div className="cl-row-stats">
-                      <p className="cl-row-budget">{formatUsd(numberOrZero(creator.revenue) / 100)}</p>
-                      <p className="cl-row-statline">ROI {numberOrZero(creator.roi).toFixed(2)}x</p>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </section>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {activeTab === 'locations' && (
+            <section className="cd-section">
+              <h2 className="cd-section-title">Locations</h2>
+              {topLocations.length === 0 ? (
+                <EmptyState
+                  title="No location attribution yet"
+                  description="Location-level scans and revenue will appear once campaign activity is recorded."
+                />
+              ) : (
+                <div className="cd-rule-grid">
+                  {topLocations.map((location) => (
+                    <p key={location.location_id}>
+                      <span>{location.location_id}</span>
+                      <strong>
+                        {numberOrZero(location.scans)} scans · {formatUsd(numberOrZero(location.revenue) / 100)}
+                      </strong>
+                    </p>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {activeTab === 'timeline' && (
+            <section className="cd-section">
+              <h2 className="cd-section-title">Timeline</h2>
+              {timeline.length === 0 ? (
+                <EmptyState
+                  title="No timeline activity yet"
+                  description="Daily scan and verification activity will appear here once customers interact with the campaign."
+                />
+              ) : (
+                <ol className="cd-timeline">
+                  {timeline.map((entry) => (
+                    <li className="cd-timeline-item" key={entry.date}>
+                      <span className="cd-timeline-head">{formatDate(entry.date)}</span>
+                      <p>
+                        {numberOrZero(entry.scans)} scans · {numberOrZero(entry.verified)} verified customers
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+          )}
         </div>
 
         <aside className="cd-right">

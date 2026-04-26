@@ -3,8 +3,8 @@
 .cn-page {
   min-height: 100svh;
   background: var(--surface);
-  color: var(--dark);
-  font-family: var(--font-body), sans-serif;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
 }
 
 .cn-inner {
@@ -24,79 +24,66 @@
   margin-bottom: 32px;
   color: var(--graphite);
   text-decoration: none;
-  font-family: "CS Genio Mono", var(--font-body), monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.08em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  transition: transform 150ms ease;
+  transition: transform 180ms var(--spring);
 }
 
 .cn-back:hover {
-  transform: translateY(4px);
+  transform: translate(1px, 1px);
 }
 
 .cn-header {
   margin-bottom: 48px;
   padding-bottom: 32px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--hairline);
 }
 
 .cn-eyebrow {
-  margin: 0 0 12px;
-  color: var(--primary);
-  font-family: "CS Genio Mono", var(--font-body), monospace;
+  margin: 0 0 16px;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.08em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 .cn-title {
   margin: 0;
-  color: var(--dark);
-  font-family: "Darky", var(--font-display), sans-serif;
+  color: var(--ink);
+  font-family: var(--font-display);
   font-size: 48px;
   line-height: 1;
 }
 
 .cn-subtitle {
   margin: 16px 0 0;
-  color: var(--graphite);
+  color: var(--ink-3);
   font-size: 16px;
-  line-height: 1.5;
+  line-height: 1.4;
   max-width: 720px;
 }
 
 .cn-steps {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 32px;
-  border: 1px solid var(--dark);
-  box-shadow: 6px 6px 0 var(--dark);
 }
 
 .cn-step {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  justify-content: center;
   min-height: 48px;
-  padding: 12px;
-  background: var(--surface-elevated);
-  color: var(--graphite);
-  border-right: 1px solid var(--dark);
-}
-
-.cn-step:last-child {
-  border-right: 0;
-}
-
-.cn-step--active {
-  background: var(--champagne);
-  color: var(--dark);
+  pointer-events: none;
 }
 
 .cn-step--done {
-  background: var(--dark);
-  color: var(--surface);
+  background: var(--surface-3);
+  color: var(--ink);
 }
 
 .cn-step__num {
@@ -106,13 +93,14 @@
   width: 20px;
   height: 20px;
   border: 1px solid currentColor;
-  font-family: "CS Genio Mono", var(--font-body), monospace;
+  border-radius: var(--r-full);
+  font-family: var(--font-mono);
   font-size: 11px;
   flex-shrink: 0;
 }
 
 .cn-step__label {
-  font-family: "CS Genio Mono", var(--font-body), monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -121,14 +109,16 @@
 .cn-wizard-layout {
   display: grid;
   grid-template-columns: 240px 1fr;
-  border: 1px solid var(--dark);
-  box-shadow: 6px 6px 0 var(--dark);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-3xl);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
 }
 
 .cn-wizard-rail {
-  background: var(--dark);
+  background: var(--ink);
   color: var(--surface);
-  border-right: 1px solid var(--dark);
+  border-right: 1px solid var(--ink);
 }
 
 .cn-rail-inner {
@@ -136,18 +126,19 @@
 }
 
 .cn-rail-step-label {
-  margin: 0 0 12px;
+  margin: 0 0 16px;
   color: var(--champagne);
-  font-family: "CS Genio Mono", var(--font-body), monospace;
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 .cn-rail-heading {
   margin: 0 0 24px;
   color: var(--surface);
-  font-family: "Darky", var(--font-display), sans-serif;
+  font-family: var(--font-display);
   font-size: 24px;
   line-height: 1.1;
 }
@@ -169,18 +160,18 @@
 }
 
 .cn-rail-line--active {
-  background: var(--primary);
+  background: var(--brand-red);
 }
 
 .cn-rail-desc {
   margin: 0;
-  color: var(--champagne-light);
+  color: var(--surface-3);
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.4;
 }
 
 .cn-panel {
-  background: var(--surface-elevated);
+  background: var(--surface-2);
   padding: 32px;
 }
 
@@ -207,18 +198,18 @@
 .cn-section-heading {
   margin: 0 0 24px;
   padding-bottom: 16px;
-  border-bottom: 1px solid var(--line);
-  color: var(--dark);
-  font-family: "Darky", var(--font-display), sans-serif;
+  border-bottom: 1px solid var(--hairline);
+  color: var(--ink);
+  font-family: var(--font-display);
   font-size: 24px;
   line-height: 1.1;
 }
 
 .cn-section-copy {
   margin: 0 0 24px;
-  color: var(--graphite);
+  color: var(--ink-3);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 .cn-field {
@@ -229,10 +220,11 @@
 }
 
 .cn-field label {
-  color: var(--dark);
-  font-family: "CS Genio Mono", var(--font-body), monospace;
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
@@ -240,27 +232,29 @@
 .cn-field textarea,
 .cn-field select {
   width: 100%;
-  padding: 12px 16px;
-  border: 1px solid var(--dark);
+  padding: 14px 16px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-sm);
   background: var(--surface);
-  color: var(--dark);
-  font-family: var(--font-body), sans-serif;
+  color: var(--ink);
+  font-family: var(--font-mono);
   font-size: 14px;
   outline: none;
   appearance: none;
-  transition: box-shadow 150ms ease;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
   box-sizing: border-box;
 }
 
 .cn-field input:focus,
 .cn-field textarea:focus,
 .cn-field select:focus {
-  box-shadow: 3px 3px 0 var(--champagne);
+  border-color: var(--brand-red);
+  box-shadow: 0 0 0 4px var(--brand-red-focus);
 }
 
 .cn-input--error {
-  border-color: var(--primary) !important;
-  box-shadow: 3px 3px 0 var(--champagne) !important;
+  border-color: var(--brand-red) !important;
+  box-shadow: 0 0 0 4px var(--brand-red-focus) !important;
 }
 
 .cn-field textarea {
@@ -283,11 +277,11 @@
 }
 
 .cn-char-counter--warn {
-  color: var(--primary);
+  color: var(--brand-red);
 }
 
 .cn-error-msg {
-  color: var(--primary);
+  color: var(--brand-red);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -306,7 +300,7 @@
   top: 50%;
   transform: translateY(-50%);
   color: var(--graphite);
-  font-family: "CS Genio Mono", var(--font-body), monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   pointer-events: none;
 }
@@ -330,104 +324,69 @@
   height: 4px;
   padding: 0 !important;
   border: 0 !important;
-  background: var(--line);
+  background: var(--hairline);
   appearance: none;
 }
 
 .cn-range::-webkit-slider-runnable-track {
   height: 4px;
-  background: var(--line);
+  background: var(--hairline);
 }
 
 .cn-range::-webkit-slider-thumb {
   width: 16px;
   height: 16px;
   margin-top: -6px;
-  border: 1px solid var(--dark);
-  background: var(--primary);
+  border: 1px solid var(--ink);
+  background: var(--brand-red);
   appearance: none;
 }
 
 .cn-range::-moz-range-track {
   height: 4px;
-  background: var(--line);
+  background: var(--hairline);
 }
 
 .cn-range::-moz-range-thumb {
   width: 16px;
   height: 16px;
-  border: 1px solid var(--dark);
-  background: var(--primary);
+  border: 1px solid var(--ink);
+  background: var(--brand-red);
 }
 
 .cn-split-value {
   min-width: 64px;
-  color: var(--primary);
-  font-family: "Darky", var(--font-display), sans-serif;
+  color: var(--brand-red);
+  font-family: var(--font-display);
   font-size: 24px;
   text-align: right;
 }
 
 .cn-toggle-group {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border: 1px solid var(--dark);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .cn-toggle {
+  justify-content: center;
   min-height: 48px;
-  padding: 12px;
-  border: 0;
-  border-right: 1px solid var(--dark);
-  background: var(--surface);
-  color: var(--graphite);
-  font-family: "CS Genio Mono", var(--font-body), monospace;
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  transition: transform 150ms ease;
-}
-
-.cn-toggle:last-child {
-  border-right: 0;
-}
-
-.cn-toggle:hover {
-  transform: translateY(4px);
-}
-
-.cn-toggle--active {
-  background: var(--dark);
-  color: var(--surface);
+  min-width: 128px;
 }
 
 .cw-cat-grid,
 .cw-tier-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: 8px;
 }
 
 .cw-cat-card,
 .cw-tier-card {
-  padding: 16px 12px;
-  border: 1px solid var(--dark);
-  background: var(--surface);
-  box-shadow: 3px 3px 0 var(--champagne);
-  transition: transform 150ms ease;
-}
-
-.cw-cat-card:hover,
-.cw-tier-card:hover {
-  transform: translateY(4px);
-}
-
-.cw-cat-card--active,
-.cw-tier-card--active,
-.cw-tier-card[aria-pressed="true"] {
-  border-color: var(--primary);
-  background: var(--champagne-light);
-  box-shadow: 3px 3px 0 var(--primary);
+  align-items: center;
+  justify-content: center;
+  min-height: 72px;
+  text-align: center;
 }
 
 .cw-cat-icon {
@@ -437,8 +396,8 @@
 
 .cw-cat-label,
 .cw-tier-name {
-  color: var(--dark);
-  font-family: "CS Genio Mono", var(--font-body), monospace;
+  color: var(--ink);
+  font-family: var(--font-mono);
   font-size: 12px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -446,26 +405,57 @@
 
 .cw-tier-meta,
 .cw-tier-score {
-  color: var(--graphite);
+  color: var(--ink-4);
   font-size: 11px;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 .cw-tier-dot {
+  background: var(--ink-4);
+  border-radius: var(--r-full);
   width: 8px;
   height: 8px;
 }
 
+.cw-tier-card[data-tier="seed"] .cw-tier-dot {
+  background: var(--accent-blue);
+}
+
+.cw-tier-card[data-tier="proven"] .cw-tier-dot,
+.cw-tier-card[data-tier="closer"] .cw-tier-dot {
+  background: var(--brand-red);
+}
+
+.cw-tier-card[data-tier="partner"] .cw-tier-dot {
+  background: var(--champagne);
+}
+
+.cw-cat-card[aria-pressed="true"] .cw-cat-label,
+.cw-tier-card[aria-pressed="true"] .cw-tier-name,
+.cw-tier-card[aria-pressed="true"] .cw-tier-meta,
+.cw-tier-card[aria-pressed="true"] .cw-tier-score {
+  color: var(--snow);
+}
+
+.cw-error-msg {
+  color: var(--brand-red);
+  display: block;
+  font-size: 12px;
+  line-height: 1.4;
+  margin-top: 8px;
+}
+
 .cn-quick-actions {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 16px;
   margin-bottom: 16px;
 }
 
 .cn-location-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   margin-bottom: 16px;
 }
 
@@ -476,21 +466,22 @@
   gap: 16px;
   width: 100%;
   padding: 16px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
   background: var(--surface);
   text-align: left;
-  box-shadow: 3px 3px 0 var(--champagne);
-  transition: transform 150ms ease;
+  box-shadow: var(--shadow-1);
+  transition: transform 180ms var(--spring), box-shadow 180ms ease;
 }
 
 .cn-location-card:hover {
-  transform: translateY(4px);
+  transform: translate(1px, 1px);
 }
 
 .cn-location-card--selected {
-  border: 2px solid var(--primary);
-  background: var(--champagne-light);
-  box-shadow: 3px 3px 0 var(--primary);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--snow);
 }
 
 .cn-location-card__content {
@@ -501,18 +492,25 @@
 
 .cn-location-card__title {
   margin: 0;
-  color: var(--dark);
-  font-family: "Darky", var(--font-display), sans-serif;
+  color: var(--ink);
+  font-family: var(--font-display);
   font-size: 20px;
   line-height: 1.1;
 }
 
 .cn-location-card__address {
   margin: 0;
-  color: var(--graphite);
-  font-family: "CS Genio Mono", var(--font-body), monospace;
+  color: var(--ink-4);
+  font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.5;
+}
+
+.cn-location-card--selected .cn-location-card__title,
+.cn-location-card--selected .cn-location-card__address,
+.cn-offer-card--active .cn-offer-card__label,
+.cn-offer-card--active .cn-offer-card__detail {
+  color: var(--snow);
 }
 
 .cn-location-card__check {
@@ -521,7 +519,7 @@
   justify-content: center;
   width: 24px;
   height: 24px;
-  border: 1px solid var(--dark);
+  border: 1px solid var(--ink);
   background: var(--surface);
   color: var(--surface);
   font-size: 12px;
@@ -530,13 +528,14 @@
 }
 
 .cn-location-card__check--selected {
-  background: var(--primary);
+  background: var(--snow);
+  color: var(--ink);
 }
 
 .cn-offer-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 16px;
 }
 
 .cn-offer-card {
@@ -545,32 +544,33 @@
   gap: 8px;
   min-height: 96px;
   padding: 16px;
-  border: 1px solid var(--dark);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
   background: var(--surface);
-  box-shadow: 3px 3px 0 var(--champagne);
+  box-shadow: var(--shadow-1);
   text-align: left;
-  transition: transform 150ms ease;
+  transition: transform 180ms var(--spring), box-shadow 180ms ease;
 }
 
 .cn-offer-card:hover {
-  transform: translateY(4px);
+  transform: translate(1px, 1px);
 }
 
 .cn-offer-card--active {
-  border-color: var(--primary);
-  background: var(--champagne-light);
-  box-shadow: 3px 3px 0 var(--primary);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--snow);
 }
 
 .cn-offer-card__label {
-  color: var(--dark);
-  font-family: "Darky", var(--font-display), sans-serif;
+  color: var(--ink);
+  font-family: var(--font-display);
   font-size: 20px;
   line-height: 1.1;
 }
 
 .cn-offer-card__detail {
-  color: var(--graphite);
+  color: var(--ink-3);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -588,78 +588,26 @@
   gap: 16px;
   margin-top: 32px;
   padding-top: 24px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--hairline);
 }
 
 .cn-nav--end {
   justify-content: flex-end;
 }
 
-.cn-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 12px 24px;
-  border: 1px solid var(--dark);
-  background: var(--surface);
-  color: var(--dark);
-  text-decoration: none;
-  font-family: "CS Genio Mono", var(--font-body), monospace;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  box-shadow: 3px 3px 0 var(--dark);
-  transition: transform 150ms ease;
-}
-
-.cn-btn:hover:not(:disabled) {
-  transform: translateY(4px);
-}
-
-.cn-btn--ghost {
-  background: var(--surface);
-  color: var(--dark);
-}
-
-.cn-btn--outline {
-  background: var(--surface-elevated);
-  box-shadow: 3px 3px 0 var(--graphite);
-}
-
-.cn-btn--primary {
-  background: var(--dark);
-  color: var(--surface);
-  box-shadow: 3px 3px 0 var(--primary);
-}
-
-.cn-btn--publish {
-  background: var(--primary);
-  color: var(--surface);
-  border-color: var(--primary);
-  box-shadow: 3px 3px 0 var(--dark);
-}
-
-.cn-btn:disabled {
-  cursor: not-allowed;
-  background: var(--surface);
-  color: var(--graphite);
-  box-shadow: none;
-}
-
 .cn-summary {
   padding: 24px;
-  background: var(--dark);
-  color: var(--surface);
+  background: var(--ink);
+  border-radius: var(--r-xl);
+  color: var(--snow);
 }
 
 .cn-summary-heading {
   margin: 0 0 20px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--graphite);
-  color: var(--surface);
-  font-family: "Darky", var(--font-display), sans-serif;
+  color: var(--snow);
+  font-family: var(--font-display);
   font-size: 20px;
   line-height: 1.1;
 }
@@ -682,14 +630,15 @@
 
 .cn-summary-label {
   color: var(--champagne);
-  font-family: "CS Genio Mono", var(--font-body), monospace;
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 .cn-summary-value {
-  color: var(--surface);
+  color: var(--snow);
   font-size: 14px;
   line-height: 1.5;
   word-break: break-word;
@@ -712,21 +661,22 @@
   gap: 16px;
   margin-bottom: 24px;
   padding: 16px;
-  border: 1px solid var(--primary);
-  background: var(--champagne-light);
-  color: var(--primary);
+  border: 1px solid var(--brand-red);
+  border-radius: var(--r-md);
+  background: var(--champagne-tint);
+  color: var(--brand-red);
   font-size: 14px;
-  line-height: 1.5;
-  box-shadow: 3px 3px 0 var(--primary);
+  line-height: 1.4;
 }
 
 .cn-form-error button {
   border: 0;
   background: transparent;
   color: inherit;
-  font-family: "CS Genio Mono", var(--font-body), monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.08em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
@@ -784,7 +734,7 @@
 
   .cn-wizard-rail {
     border-right: 0;
-    border-bottom: 1px solid var(--dark);
+    border-bottom: 1px solid var(--ink);
   }
 }
 
@@ -810,12 +760,7 @@
   }
 
   .cn-toggle {
-    border-right: 0;
-    border-bottom: 1px solid var(--dark);
-  }
-
-  .cn-toggle:last-child {
-    border-bottom: 0;
+    width: 100%;
   }
 
   .cn-nav {
@@ -830,9 +775,10 @@
 .cn-bonus-drop {
   margin-top: 32px;
   padding: 24px;
-  border: 1px solid var(--dark);
-  background: var(--surface, #faf7f0);
-  box-shadow: 4px 4px 0 var(--dark);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
 }
 
 .cn-bonus-drop-header {
@@ -843,11 +789,12 @@
 }
 
 .cn-bonus-drop-eyebrow {
-  font-family: "CS Genio Mono", var(--font-body), monospace;
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--dark);
+  color: var(--ink);
 }
 
 .cn-bonus-drop-icon {
@@ -857,8 +804,8 @@
 
 .cn-bonus-drop-copy {
   font-size: 13px;
-  line-height: 1.5;
-  color: var(--graphite, #555);
+  line-height: 1.4;
+  color: var(--ink-3);
   margin: 0 0 20px;
 }
 
