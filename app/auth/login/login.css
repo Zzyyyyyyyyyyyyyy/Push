@@ -1,65 +1,42 @@
 .auth-page {
+  align-items: center;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  gap: 24px;
+  width: min(100%, 760px);
+}
+
+.auth-ticket {
+  padding: 64px 96px;
   width: 100%;
 }
 
-.auth-card {
-  background: var(--surface-2);
-  border: 1px solid var(--hairline-2);
-  box-shadow: 6px 6px 0 var(--ink);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  max-width: 560px;
-  padding: var(--space-5);
-  width: min(100%, 560px);
+.auth-ticket__header {
+  margin: 0 auto 32px;
+  max-width: 480px;
 }
 
-.auth-card__header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.auth-card__eyebrow {
-  color: var(--brand-red);
-  font-family: var(--font-mono);
-  font-size: var(--text-eyebrow);
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.auth-card__title {
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: clamp(44px, 9vw, 72px);
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: -0.05em;
-  line-height: 0.92;
-}
-
-.auth-card__copy {
+.auth-ticket__eyebrow {
   color: var(--ink-3);
-  font-family: var(--font-mono);
-  font-size: var(--text-small);
-  letter-spacing: 0.04em;
-  max-width: 42ch;
-  text-transform: uppercase;
+}
+
+.auth-ticket__copy {
+  color: var(--ink-3);
 }
 
 .auth-form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 24px;
+  margin: 0 auto;
+  max-width: 480px;
 }
 
 .auth-field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 8px;
+  text-align: left;
 }
 
 .auth-field__label {
@@ -72,26 +49,26 @@
 }
 
 .auth-field__input {
-  background: var(--surface);
-  border: 1px solid var(--hairline-2);
+  background: var(--snow);
+  border: 1px solid var(--ink);
+  border-radius: var(--r-sm);
   color: var(--ink);
-  min-height: 56px;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  min-height: 52px;
   outline: none;
-  padding: 16px;
-  transition:
-    border-color var(--t-fast),
-    background-color var(--t-fast);
+  padding: 14px 16px;
 }
 
 .auth-field__input:focus {
-  background: var(--surface);
-  border-color: var(--ink);
+  box-shadow: 0 0 0 4px var(--brand-red-focus);
 }
 
 .auth-error {
-  background: var(--brand-red-tint);
-  border-left: 4px solid var(--brand-red);
-  color: var(--brand-red);
+  background: rgba(255, 255, 255, 0.4);
+  border: 1px solid var(--ink);
+  border-radius: var(--r-sm);
+  color: var(--ink);
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 700;
@@ -100,57 +77,35 @@
   text-transform: uppercase;
 }
 
-.auth-submit {
-  background: var(--brand-red);
-  border: 1px solid var(--brand-red);
-  box-shadow: var(--shadow-1);
-  color: var(--surface-2);
-  font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  min-height: 56px;
-  padding: 16px 32px;
-  text-transform: uppercase;
-  transition:
-    background-color var(--t-fast),
-    box-shadow var(--t-fast),
-    transform var(--t-fast);
-}
-
-.auth-submit:hover:not(:disabled) {
-  background: var(--brand-red-deep);
-  box-shadow: var(--shadow-2);
-  transform: translate(-2px, -2px);
-}
-
-.auth-submit:disabled {
-  cursor: wait;
-  opacity: 0.72;
+.auth-ticket__cta {
+  display: flex;
+  justify-content: center;
 }
 
 .auth-switch {
-  color: var(--ink-3);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  display: flex;
+  justify-content: center;
+  width: 100%;
 }
 
-.auth-switch__link {
-  border-bottom: 2px solid var(--brand-red);
-  color: var(--ink);
-  padding-bottom: 2px;
+@media (max-width: 1023px) {
+  .auth-ticket {
+    padding: 48px 56px;
+  }
 }
 
-@media (max-width: 640px) {
-  .auth-card {
-    padding: var(--space-4);
+@media (max-width: 767px) {
+  .auth-page {
     width: 100%;
   }
 
-  .auth-card__title {
-    font-size: 48px;
+  .auth-ticket {
+    padding: 32px 24px;
+  }
+
+  .auth-ticket__cta .btn-ink,
+  .auth-switch .btn-ghost {
+    justify-content: center;
+    width: 100%;
   }
 }

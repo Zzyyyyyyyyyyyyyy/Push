@@ -20,10 +20,24 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        <meta name="theme-color" content="#003049" />
+        <meta name="theme-color" content="#f8f4e8" />
         <meta
           name="viewport"
           content="width=device-width, initial-scale=1, viewport-fit=cover"
+        />
+        <link
+          rel="preload"
+          href="/fonts/Magvix-Regular.ttf"
+          as="font"
+          type="font/truetype"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="preload"
+          href="/fonts/Magvix-Italic.ttf"
+          as="font"
+          type="font/truetype"
+          crossOrigin="anonymous"
         />
         <link
           rel="preload"
@@ -47,7 +61,15 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
       </head>
-      <body>{children}</body>
+      <body
+        style={{
+          background: "var(--surface)",
+          color: "var(--ink-3)",
+          fontFamily: "var(--font-mono)",
+        }}
+      >
+        {children}
+      </body>
     </html>
   );
 }

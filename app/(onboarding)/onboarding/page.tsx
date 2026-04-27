@@ -19,12 +19,12 @@ type StepId = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 // Push 6-color palette for brand color picker
 const BRAND_COLORS = [
-  { name: "Flag Red", hex: "#c1121f" },
-  { name: "Molten Lava", hex: "#780000" },
-  { name: "Pearl Stone", hex: "#f5f2ec" },
-  { name: "Deep Space Blue", hex: "#003049" },
-  { name: "Steel Blue", hex: "#669bbc" },
-  { name: "Champagne Gold", hex: "#c9a96e" },
+  { name: "Brand Red", token: "var(--brand-red)", legacy: ["#c1121f"] },
+  { name: "Editorial Blue", token: "var(--editorial-blue)", legacy: ["#003049"] },
+  { name: "Champagne", token: "var(--champagne)", legacy: ["#c9a96e"] },
+  { name: "Sky Panel", token: "var(--panel-sky)", legacy: ["#669bbc"] },
+  { name: "Butter Panel", token: "var(--panel-butter)", legacy: ["#f5f2ec"] },
+  { name: "Peach Panel", token: "var(--panel-peach)", legacy: ["#780000"] },
 ] as const;
 
 const BUSINESS_CATEGORIES = [
@@ -101,6 +101,10 @@ function save(p: Progress) {
   } catch {
     // ignore
   }
+}
+
+function isSelectedBrandColor(current: string, token: string, legacy: readonly string[]) {
+  return current === token || legacy.includes(current);
 }
 
 function stepStatus(id: StepId, p: Progress): ChecklistItemStatus {
@@ -195,7 +199,7 @@ function BizProfileStep({
       <div className="ob2-step-actions">
         <button
           type="button"
-          className="ob2-btn-primary"
+          className="btn-primary"
           onClick={onComplete}
           disabled={!canProceed}
         >
@@ -280,7 +284,7 @@ function LocationStep({
       <div className="ob2-step-actions">
         <button
           type="button"
-          className="ob2-btn-primary"
+          className="btn-primary"
           onClick={onComplete}
           disabled={!canProceed}
         >
@@ -328,13 +332,13 @@ function PosStep({
       <div className="ob2-step-actions">
         <button
           type="button"
-          className="ob2-btn-primary"
+          className="btn-primary"
           onClick={onComplete}
           disabled={!progress.pos}
         >
           Connect →
         </button>
-        <button type="button" className="ob2-btn-ghost" onClick={onSkip}>
+        <button type="button" className="btn-ghost" onClick={onSkip}>
           Skip for now
         </button>
       </div>
@@ -369,17 +373,15 @@ function BrandStep({
       <div className="ob2-field">
         <p className="ob2-label">Primary brand color</p>
         <div className="ob2-color-grid">
-          {BRAND_COLORS.map(({ name, hex }) => (
+          {BRAND_COLORS.map(({ name, token, legacy }) => (
             <button
-              key={hex}
+              key={name}
               type="button"
-              className={`ob2-color-swatch${brand.primaryColor === hex ? " ob2-color-swatch--selected" : ""}`}
-              style={{ background: hex }}
+              className={`ob2-color-swatch${isSelectedBrandColor(brand.primaryColor, token, legacy) ? " ob2-color-swatch--selected" : ""}`}
+              style={{ background: token }}
               title={name}
-              aria-label={`${name} ${brand.primaryColor === hex ? "(selected)" : ""}`}
-              onClick={() =>
-                onChange({ brand: { ...brand, primaryColor: hex } })
-              }
+              aria-label={`${name} ${isSelectedBrandColor(brand.primaryColor, token, legacy) ? "(selected)" : ""}`}
+              onClick={() => onChange({ brand: { ...brand, primaryColor: token } })}
             />
           ))}
         </div>
@@ -389,17 +391,15 @@ function BrandStep({
       <div className="ob2-field">
         <p className="ob2-label">Secondary brand color</p>
         <div className="ob2-color-grid">
-          {BRAND_COLORS.map(({ name, hex }) => (
+          {BRAND_COLORS.map(({ name, token, legacy }) => (
             <button
-              key={hex}
+              key={name}
               type="button"
-              className={`ob2-color-swatch${brand.secondaryColor === hex ? " ob2-color-swatch--selected" : ""}`}
-              style={{ background: hex }}
+              className={`ob2-color-swatch${isSelectedBrandColor(brand.secondaryColor, token, legacy) ? " ob2-color-swatch--selected" : ""}`}
+              style={{ background: token }}
               title={name}
-              aria-label={`${name} ${brand.secondaryColor === hex ? "(selected)" : ""}`}
-              onClick={() =>
-                onChange({ brand: { ...brand, secondaryColor: hex } })
-              }
+              aria-label={`${name} ${isSelectedBrandColor(brand.secondaryColor, token, legacy) ? "(selected)" : ""}`}
+              onClick={() => onChange({ brand: { ...brand, secondaryColor: token } })}
             />
           ))}
         </div>
@@ -410,10 +410,10 @@ function BrandStep({
       </div>
 
       <div className="ob2-step-actions">
-        <button type="button" className="ob2-btn-primary" onClick={onComplete}>
+        <button type="button" className="btn-primary" onClick={onComplete}>
           Save assets →
         </button>
-        <button type="button" className="ob2-btn-ghost" onClick={onSkip}>
+        <button type="button" className="btn-ghost" onClick={onSkip}>
           Skip for now
         </button>
       </div>
@@ -434,10 +434,10 @@ function CampaignStep({ onSkip }: { onSkip: () => void }) {
       </div>
 
       <div className="ob2-step-actions">
-        <Link href="/merchant/campaigns/new" className="ob2-btn-primary">
+        <Link href="/merchant/campaigns/new" className="btn-primary ob2-link-btn">
           Create campaign →
         </Link>
-        <button type="button" className="ob2-btn-ghost" onClick={onSkip}>
+        <button type="button" className="btn-ghost" onClick={onSkip}>
           Do this later
         </button>
       </div>
@@ -510,13 +510,13 @@ function TeamStep({
       <div className="ob2-step-actions" style={{ marginTop: 24 }}>
         <button
           type="button"
-          className="ob2-btn-primary"
+          className="btn-primary"
           onClick={onComplete}
           disabled={!hasAnyEmail}
         >
           Send invites →
         </button>
-        <button type="button" className="ob2-btn-ghost" onClick={onSkip}>
+        <button type="button" className="btn-ghost" onClick={onSkip}>
           Skip for now
         </button>
       </div>
@@ -541,10 +541,10 @@ function QrStep({ onComplete }: { onComplete: () => void }) {
       </div>
 
       <div className="ob2-step-actions">
-        <Link href="/merchant/qr-codes" className="ob2-btn-primary">
+        <Link href="/merchant/qr-codes" className="btn-primary ob2-link-btn">
           Go to QR codes →
         </Link>
-        <button type="button" className="ob2-btn-ghost" onClick={onComplete}>
+        <button type="button" className="btn-ghost" onClick={onComplete}>
           Finish setup
         </button>
       </div>
