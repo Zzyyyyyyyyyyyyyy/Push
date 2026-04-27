@@ -1,24 +1,24 @@
 "use client";
 
-import { ReactNode } from "react";
+import { type ReactNode } from "react";
 
 export type ChecklistItemStatus = "locked" | "active" | "done" | "skipped";
 
 interface ChecklistItemProps {
-  index: number; // 1-based display number
+  index: number;
   total: number;
   title: string;
   description: string;
   status: ChecklistItemStatus;
-  children?: ReactNode; // expanded step content
+  children?: ReactNode;
   isExpanded?: boolean;
   onExpand?: () => void;
 }
 
 const STATUS_LABELS: Record<ChecklistItemStatus, string> = {
-  locked: "Locked",
-  active: "In progress",
-  done: "Complete",
+  locked: "Pending",
+  active: "Current",
+  done: "Done",
   skipped: "Skipped",
 };
 
@@ -35,57 +35,48 @@ export function ChecklistItem({
   const isInteractive = status === "active" || status === "done";
 
   return (
-    <div
+    <article
       className={[
-        "chk-item",
-        `chk-item--${status}`,
-        isExpanded ? "chk-item--expanded" : "",
+        "chk-card",
+        `chk-card--${status}`,
+        isExpanded ? "chk-card--expanded" : "",
       ]
         .filter(Boolean)
         .join(" ")}
     >
-      {/* Header row */}
       <button
-        type="button"
-        className="chk-header"
-        onClick={isInteractive ? onExpand : undefined}
-        aria-expanded={isExpanded}
         aria-disabled={!isInteractive}
-        disabled={!isInteractive && status === "locked"}
+        aria-expanded={isExpanded}
+        className="chk-card__header"
+        disabled={!isInteractive}
+        onClick={isInteractive ? onExpand : undefined}
+        type="button"
       >
-        {/* Step number / check indicator */}
-        <span className="chk-marker" aria-hidden="true">
-          {status === "done" ? (
-            <span className="chk-check">✓</span>
-          ) : (
-            <span className="chk-num">{String(index).padStart(2, "0")}</span>
-          )}
-        </span>
+        <div className="chk-card__meta">
+          <p className="eyebrow eyebrow--marketing chk-card__eyebrow">
+            (STEP {String(index).padStart(2, "0")})
+          </p>
+          <span className={`chk-card__status chk-card__status--${status}`} />
+        </div>
 
-        {/* Title block */}
-        <span className="chk-title-block">
-          <span className="chk-step-label">
-            Step {index} / {total}
+        <div className="chk-card__copy">
+          <h3 className="chk-card__title">{title}</h3>
+          <p className="chk-card__description">{description}</p>
+        </div>
+
+        <div className="chk-card__footer">
+          <span className="chk-card__label">
+            {STATUS_LABELS[status]} · {index}/{total}
           </span>
-          <span className="chk-title">{title}</span>
-          <span className="chk-description">{description}</span>
-        </span>
-
-        {/* Status badge */}
-        <span className={`chk-badge chk-badge--${status}`}>
-          {STATUS_LABELS[status]}
-        </span>
-
-        {/* Chevron */}
-        {isInteractive && (
-          <span className="chk-chevron" aria-hidden="true">
-            {isExpanded ? "−" : "+"}
-          </span>
-        )}
+          {isInteractive ? (
+            <span aria-hidden="true" className="chk-card__toggle">
+              {isExpanded ? "Close" : "Open"}
+            </span>
+          ) : null}
+        </div>
       </button>
 
-      {/* Expanded content */}
-      {isExpanded && children && <div className="chk-body">{children}</div>}
-    </div>
+      {isExpanded && children ? <div className="chk-card__body">{children}</div> : null}
+    </article>
   );
 }

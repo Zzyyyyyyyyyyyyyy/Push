@@ -1,78 +1,42 @@
 .ms-tier-badge {
   border: 1px solid transparent;
-  display: inline-block;
-  font-family: 'CSGenioMono', sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  padding: 4px 12px;
+  border-radius: var(--r-sm);
+  display: inline-flex;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 4px 10px;
   text-transform: uppercase;
 }
 
 .ms-tier-badge--seed {
-  background: transparent;
-  border-color: rgba(184, 169, 154, 0.65);
-  border-style: dashed;
-  color: var(--dark);
+  background: var(--surface-3);
+  color: var(--ink-5);
 }
 
 .ms-tier-badge--explorer {
-  background: #8c6239;
-  color: var(--surface-elevated);
+  background: var(--surface-3);
+  color: var(--ink-4);
 }
 
 .ms-tier-badge--operator {
-  background: #4a5568;
-  color: var(--surface-elevated);
+  background: var(--surface-3);
+  color: var(--graphite);
 }
 
 .ms-tier-badge--proven {
-  background: #c9a96e;
-  color: var(--dark);
+  background: var(--champagne-tint);
+  color: var(--champagne-deep);
 }
 
 .ms-tier-badge--closer {
-  background: #9b111e;
-  color: var(--surface-elevated);
-  overflow: hidden;
-  position: relative;
+  background: var(--brand-red-tint);
+  color: var(--brand-red);
 }
 
 .ms-tier-badge--partner {
-  background: #1a1a2e;
-  border-left: 4px solid #c1121f;
-  color: var(--surface-elevated);
-  overflow: hidden;
-  position: relative;
-}
-
-.ms-tier-badge--closer::after,
-.ms-tier-badge--partner::after {
-  animation: badgeShimmer 2.8s linear infinite;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(245, 242, 236, 0) 35%,
-    rgba(245, 242, 236, 0.4) 50%,
-    rgba(245, 242, 236, 0) 65%,
-    transparent 100%
-  );
-  content: '';
-  inset: 0;
-  pointer-events: none;
-  position: absolute;
-  transform: translateX(-120%);
-}
-
-.ms-tier-badge--partner::after {
-  animation-duration: 2.4s;
-}
-
-@keyframes badgeShimmer {
-  0% {
-    transform: translateX(-120%);
-  }
-  100% {
-    transform: translateX(120%);
-  }
+  background: var(--surface-3);
+  border-color: var(--hairline-2);
+  color: var(--ink);
 }

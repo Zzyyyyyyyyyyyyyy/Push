@@ -31,7 +31,7 @@ export function CategoryPicker({
             <button
               key={cat.id}
               type="button"
-              className={["cw-cat-card", active ? "cw-cat-card--active" : ""]
+              className={["btn-pill", "cw-cat-card", active ? "cw-cat-card--active" : ""]
                 .filter(Boolean)
                 .join(" ")}
               onClick={() => onChange(cat.id)}

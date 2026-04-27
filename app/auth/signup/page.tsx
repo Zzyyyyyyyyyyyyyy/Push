@@ -122,13 +122,17 @@ export default function SignupPage() {
 
   return (
     <section className="auth-page auth-page--signup">
-      <div className="auth-card">
-        <div className="auth-card__header">
-          <p className="auth-card__eyebrow">Merchant Onboarding</p>
-          <h1 className="auth-card__title">Sign Up</h1>
-          <p className="auth-card__copy">
-            CREATE YOUR PUSH MERCHANT ACCOUNT, PROVISION YOUR TENANT, AND ENTER
-            THE DASHBOARD.
+      <div className="ticket-panel auth-ticket">
+        <span className="ticket-panel__grommet ticket-panel__grommet--tl" />
+        <span className="ticket-panel__grommet ticket-panel__grommet--tr" />
+        <span className="ticket-panel__grommet ticket-panel__grommet--bl" />
+        <span className="ticket-panel__grommet ticket-panel__grommet--br" />
+
+        <div className="auth-ticket__header">
+          <p className="eyebrow eyebrow--marketing auth-ticket__eyebrow">(JOIN PUSH)</p>
+          <h1 className="ticket-panel__title">Join Push</h1>
+          <p className="ticket-panel__body auth-ticket__copy">
+            Create your merchant account, provision your tenant, and step into the dashboard.
           </p>
         </div>
 
@@ -203,17 +207,18 @@ export default function SignupPage() {
             </p>
           ) : null}
 
-          <button className="auth-submit" disabled={isSubmitting} type="submit">
-            {isSubmitting ? "Creating Account" : "Create Account"}
-          </button>
+          <div className="ticket-panel__cta auth-ticket__cta">
+            <button className="btn-ink" disabled={isSubmitting} type="submit">
+              {isSubmitting ? "Creating Account" : "Create Account"}
+            </button>
+          </div>
         </form>
+      </div>
 
-        <p className="auth-switch">
-          ALREADY HAVE AN ACCOUNT?{" "}
-          <Link className="auth-switch__link" href="/auth/login">
-            Sign in
-          </Link>
-        </p>
+      <div className="auth-switch">
+        <Link className="btn-ghost" href="/auth/login">
+          Already have an account? Sign in
+        </Link>
       </div>
     </section>
   );

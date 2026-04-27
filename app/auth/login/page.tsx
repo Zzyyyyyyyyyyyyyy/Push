@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -34,6 +34,14 @@ function formatAuthError(message: string): string {
 }
 
 export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [supabase] = useState(() => createClient());
@@ -64,12 +72,17 @@ export default function LoginPage() {
 
   return (
     <section className="auth-page auth-page--login">
-      <div className="auth-card">
-        <div className="auth-card__header">
-          <p className="auth-card__eyebrow">Merchant Access</p>
-          <h1 className="auth-card__title">Sign In</h1>
-          <p className="auth-card__copy">
-            ACCESS THE PUSH MERCHANT DASHBOARD WITH YOUR EMAIL AND PASSWORD.
+      <div className="ticket-panel auth-ticket">
+        <span className="ticket-panel__grommet ticket-panel__grommet--tl" />
+        <span className="ticket-panel__grommet ticket-panel__grommet--tr" />
+        <span className="ticket-panel__grommet ticket-panel__grommet--bl" />
+        <span className="ticket-panel__grommet ticket-panel__grommet--br" />
+
+        <div className="auth-ticket__header">
+          <p className="eyebrow eyebrow--marketing auth-ticket__eyebrow">(WELCOME BACK)</p>
+          <h1 className="ticket-panel__title">Welcome back</h1>
+          <p className="ticket-panel__body auth-ticket__copy">
+            Sign in with the email and password tied to your Push merchant account.
           </p>
         </div>
 
@@ -106,17 +119,18 @@ export default function LoginPage() {
             </p>
           ) : null}
 
-          <button className="auth-submit" disabled={isSubmitting} type="submit">
-            {isSubmitting ? "Signing In" : "Sign In"}
-          </button>
+          <div className="ticket-panel__cta auth-ticket__cta">
+            <button className="btn-ink" disabled={isSubmitting} type="submit">
+              {isSubmitting ? "Signing In" : "Sign In"}
+            </button>
+          </div>
         </form>
+      </div>
 
-        <p className="auth-switch">
-          DON&apos;T HAVE AN ACCOUNT?{" "}
-          <Link className="auth-switch__link" href="/auth/signup">
-            Sign up
-          </Link>
-        </p>
+      <div className="auth-switch">
+        <Link className="btn-ghost" href="/auth/signup">
+          Don&apos;t have an account? Sign up
+        </Link>
       </div>
     </section>
   );

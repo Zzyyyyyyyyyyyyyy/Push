@@ -17,12 +17,14 @@ export function KPICard({
   variant = 'default',
   delay,
 }: KPICardProps) {
+  const deltaClass = delta ? (deltaPositive ? 'kpi-card__delta--up' : 'kpi-card__delta--down') : 'kpi-card__delta--flat';
+
   return (
-    <article className={`ms-kpi-card ms-kpi-card--${variant}`} style={delay !== undefined ? { animationDelay: `${delay}ms` } : undefined}>
-      <p className="ms-kpi-card-label">{label}</p>
-      <p className="ms-kpi-card-value">{value}</p>
+    <article className="kpi-card" style={delay !== undefined ? { animationDelay: `${delay}ms` } : undefined}>
+      <p className="kpi-card__eyebrow">{label}</p>
+      <p className={['kpi-card__numeral', variant === 'accent' ? 'kpi-card__numeral--primary' : ''].filter(Boolean).join(' ')}>{value}</p>
       {delta ? (
-        <p className={[`ms-kpi-card-delta`, deltaPositive ? 'ms-kpi-card-delta--positive' : 'ms-kpi-card-delta--negative'].join(' ')}>
+        <p className={['kpi-card__delta', deltaClass].join(' ')}>
           {delta}
         </p>
       ) : null}

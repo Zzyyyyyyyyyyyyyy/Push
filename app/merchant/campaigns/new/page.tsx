@@ -263,9 +263,11 @@ function StepIndicator({ current }: { current: Step }) {
         const active = stepNumber === current;
 
         return (
-          <div
+          <button
+            type="button"
             key={stepNumber}
             className={[
+              "btn-pill",
               "cn-step",
               active ? "cn-step--active" : "",
               done ? "cn-step--done" : "",
@@ -273,6 +275,8 @@ function StepIndicator({ current }: { current: Step }) {
               .filter(Boolean)
               .join(" ")}
             aria-current={active ? "step" : undefined}
+            aria-pressed={active}
+            tabIndex={-1}
           >
             <span className="cn-step__num" aria-hidden="true">
               {done ? (
@@ -298,7 +302,7 @@ function StepIndicator({ current }: { current: Step }) {
             <span className="cn-step__label">
               {STEP_META[stepNumber].indicator}
             </span>
-          </div>
+          </button>
         );
       })}
     </nav>
@@ -825,7 +829,7 @@ export default function CampaignNewPage() {
               <div className="cn-nav cn-nav--end">
                 <button
                   type="button"
-                  className="cn-btn cn-btn--primary"
+                  className="btn-primary"
                   onClick={handleNext}
                 >
                   Next: Budget →
@@ -931,14 +935,14 @@ export default function CampaignNewPage() {
               <div className="cn-nav">
                 <button
                   type="button"
-                  className="cn-btn cn-btn--ghost"
+                  className="btn-ghost"
                   onClick={handleBack}
                 >
                   ← Back
                 </button>
                 <button
                   type="button"
-                  className="cn-btn cn-btn--primary"
+                  className="btn-primary"
                   onClick={handleNext}
                 >
                   Next: Deliverables →
@@ -960,6 +964,7 @@ export default function CampaignNewPage() {
                       key={contentType}
                       type="button"
                       className={[
+                        "btn-pill",
                         "cn-toggle",
                         form.contentType === contentType
                           ? "cn-toggle--active"
@@ -989,6 +994,7 @@ export default function CampaignNewPage() {
                       key={platform}
                       type="button"
                       className={[
+                        "btn-pill",
                         "cn-toggle",
                         form.platform === platform ? "cn-toggle--active" : "",
                       ]
@@ -1026,14 +1032,14 @@ export default function CampaignNewPage() {
               <div className="cn-nav">
                 <button
                   type="button"
-                  className="cn-btn cn-btn--ghost"
+                  className="btn-ghost"
                   onClick={handleBack}
                 >
                   ← Back
                 </button>
                 <button
                   type="button"
-                  className="cn-btn cn-btn--primary"
+                  className="btn-primary"
                   onClick={handleNext}
                 >
                   Next: Applicable Locations →
@@ -1055,14 +1061,14 @@ export default function CampaignNewPage() {
               <div className="cn-quick-actions">
                 <button
                   type="button"
-                  className="cn-btn cn-btn--outline"
+                  className="btn-pill"
                   onClick={setAllLocations}
                 >
                   SELECT ALL
                 </button>
                 <button
                   type="button"
-                  className="cn-btn cn-btn--outline"
+                  className="btn-pill"
                   onClick={clearLocations}
                 >
                   CLEAR
@@ -1126,14 +1132,14 @@ export default function CampaignNewPage() {
               <div className="cn-nav">
                 <button
                   type="button"
-                  className="cn-btn cn-btn--ghost"
+                  className="btn-ghost"
                   onClick={handleBack}
                 >
                   ← Back
                 </button>
                 <button
                   type="button"
-                  className="cn-btn cn-btn--primary"
+                  className="btn-primary"
                   onClick={handleNext}
                   disabled={!isStepValid(4)}
                 >
@@ -1583,14 +1589,14 @@ export default function CampaignNewPage() {
               <div className="cn-nav">
                 <button
                   type="button"
-                  className="cn-btn cn-btn--ghost"
+                  className="btn-ghost"
                   onClick={handleBack}
                 >
                   ← Back
                 </button>
                 <button
                   type="button"
-                  className="cn-btn cn-btn--primary"
+                  className="btn-primary"
                   onClick={handleNext}
                   disabled={!isStepValid(5)}
                 >
@@ -1719,7 +1725,7 @@ export default function CampaignNewPage() {
               <div className="cn-nav">
                 <button
                   type="button"
-                  className="cn-btn cn-btn--ghost"
+                  className="btn-ghost"
                   onClick={handleBack}
                   disabled={loading}
                 >
@@ -1727,7 +1733,7 @@ export default function CampaignNewPage() {
                 </button>
                 <button
                   type="button"
-                  className="cn-btn cn-btn--publish"
+                  className="btn-primary"
                   onClick={handlePublish}
                   disabled={loading}
                 >

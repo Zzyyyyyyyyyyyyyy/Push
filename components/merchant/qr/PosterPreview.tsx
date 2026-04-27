@@ -11,7 +11,7 @@ function QRImage({ qrId, size }: { qrId: string; size: number }) {
   const url = encodeURIComponent(`${origin}/scan/${qrId}`);
   return (
     <img
-      src={`https://api.qrserver.com/v1/create-qr-code/?data=${url}&size=${size}x${size}&color=003049&bgcolor=ffffff`}
+      src={`https://api.qrserver.com/v1/create-qr-code/?data=${url}&size=${size}x${size}&color=0a0a0a&bgcolor=ffffff`}
       alt="QR Code"
       width={size}
       height={size}
@@ -43,7 +43,7 @@ function QRPlaceholder({ size }: { size: number }) {
             (row >= cells - 2 && col < 2);
           const fill =
             isCorner || (row % 2 === 0 && col % 2 === 0)
-              ? "var(--dark)"
+              ? "var(--ink)"
               : "var(--surface)";
           return (
             <rect
@@ -87,7 +87,7 @@ function A4Layout({
         alignItems: "center",
         justifyContent: "space-between",
         padding: "40px 32px 24px",
-        border: "1px solid var(--line)",
+        border: "1px solid var(--hairline)",
         boxSizing: "border-box",
       }}
     >
@@ -99,7 +99,7 @@ function A4Layout({
             fontWeight: 900,
             fontSize: "clamp(24px,6vw,40px)",
             letterSpacing: "-0.03em",
-            color: "var(--dark)",
+            color: "var(--ink)",
             lineHeight: 1.05,
             marginBottom: 8,
           }}
@@ -111,9 +111,9 @@ function A4Layout({
       {/* QR centered */}
       <div
         style={{
-          background: "var(--surface-elevated)",
+          background: "var(--snow)",
           padding: 16,
-          border: "1px solid var(--line)",
+          border: "1px solid var(--hairline)",
         }}
       >
         {qrId ? (
@@ -128,7 +128,7 @@ function A4Layout({
         style={{
           fontFamily: "var(--font-body,'CSGenioMono',monospace)",
           fontSize: 11,
-          color: "var(--text-muted)",
+          color: "var(--ink-3)",
           textAlign: "center",
           letterSpacing: "0.04em",
           lineHeight: 1.5,
@@ -144,7 +144,7 @@ function A4Layout({
           display: "flex",
           alignItems: "center",
           gap: 8,
-          borderTop: "1px solid var(--line)",
+          borderTop: "1px solid var(--hairline)",
           paddingTop: 12,
           width: "100%",
           justifyContent: "center",
@@ -156,17 +156,17 @@ function A4Layout({
             fontWeight: 900,
             fontStyle: "italic",
             fontSize: 18,
-            color: "var(--dark)",
+            color: "var(--ink)",
             letterSpacing: "-0.02em",
           }}
         >
-          Push<span style={{ color: "var(--primary)" }}>.</span>
+          Push<span style={{ color: "var(--brand-red)" }}>.</span>
         </span>
         <span
           style={{
             fontFamily: "var(--font-body,'CSGenioMono',monospace)",
             fontSize: 11,
-            color: "var(--text-muted)",
+            color: "var(--ink-3)",
             letterSpacing: "0.06em",
             textTransform: "uppercase",
           }}
@@ -189,14 +189,14 @@ function TableTentLayout({
       style={{
         width: "100%",
         aspectRatio: "4/6",
-        background: "var(--dark)",
+        background: "var(--ink)",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
         padding: "24px 20px",
         gap: 16,
-        border: "1px solid var(--line)",
+        border: "1px solid var(--hairline)",
         boxSizing: "border-box",
       }}
     >
@@ -213,7 +213,7 @@ function TableTentLayout({
       >
         {heroMessage}
       </div>
-      <div style={{ background: "var(--surface-elevated)", padding: 12 }}>
+      <div style={{ background: "var(--snow)", padding: 12 }}>
         {qrId ? (
           <QRImage qrId={qrId} size={120} />
         ) : (
@@ -224,7 +224,7 @@ function TableTentLayout({
         style={{
           fontFamily: "var(--font-body,'CSGenioMono',monospace)",
           fontSize: 11,
-          color: "rgba(255,255,255,0.6)",
+          color: "rgba(255,255,255,0.7)",
           textAlign: "center",
           letterSpacing: "0.04em",
         }}
@@ -241,7 +241,7 @@ function TableTentLayout({
           letterSpacing: "-0.02em",
         }}
       >
-        Push<span style={{ color: "var(--primary)" }}>.</span>
+        Push<span style={{ color: "var(--brand-red)" }}>.</span>
       </div>
     </div>
   );
@@ -258,14 +258,14 @@ function WindowStickerLayout({
       style={{
         width: "100%",
         aspectRatio: "1/1",
-        background: "var(--surface-elevated)",
+        background: "var(--snow)",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
         padding: 24,
         gap: 12,
-        border: "2px solid var(--dark)",
+        border: "2px solid var(--ink)",
         boxSizing: "border-box",
       }}
     >
@@ -274,7 +274,7 @@ function WindowStickerLayout({
           fontFamily: "var(--font-display,'Darky',sans-serif)",
           fontWeight: 900,
           fontSize: "clamp(14px,3vw,24px)",
-          color: "var(--dark)",
+          color: "var(--ink)",
           textAlign: "center",
           letterSpacing: "-0.03em",
           lineHeight: 1.05,
@@ -286,7 +286,7 @@ function WindowStickerLayout({
         style={{
           background: "var(--surface)",
           padding: 12,
-          border: "1px solid var(--line)",
+          border: "1px solid var(--hairline)",
         }}
       >
         {qrId ? (
@@ -299,7 +299,7 @@ function WindowStickerLayout({
         style={{
           fontFamily: "var(--font-body,'CSGenioMono',monospace)",
           fontSize: 11,
-          color: "var(--text-muted)",
+          color: "var(--ink-3)",
           textAlign: "center",
           letterSpacing: "0.05em",
         }}
@@ -312,11 +312,11 @@ function WindowStickerLayout({
           fontWeight: 900,
           fontStyle: "italic",
           fontSize: 13,
-          color: "var(--dark)",
+          color: "var(--ink)",
           letterSpacing: "-0.02em",
         }}
       >
-        Push<span style={{ color: "var(--primary)" }}>.</span>
+        Push<span style={{ color: "var(--brand-red)" }}>.</span>
       </div>
     </div>
   );
@@ -329,14 +329,14 @@ function CashRegisterLayout({ qrId }: { qrId?: string }) {
       style={{
         width: "100%",
         aspectRatio: "1/1",
-        background: "var(--surface-elevated)",
+        background: "var(--snow)",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
         padding: 16,
         gap: 12,
-        border: "1px solid var(--line-strong)",
+        border: "1px solid var(--hairline-2)",
         boxSizing: "border-box",
       }}
     >
@@ -346,7 +346,7 @@ function CashRegisterLayout({ qrId }: { qrId?: string }) {
           fontFamily: "var(--font-body,'CSGenioMono',monospace)",
           fontSize: 11,
           fontWeight: 700,
-          color: "var(--dark)",
+          color: "var(--ink)",
           letterSpacing: "0.08em",
           textTransform: "uppercase",
         }}

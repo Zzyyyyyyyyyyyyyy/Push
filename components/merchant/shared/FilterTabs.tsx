@@ -17,7 +17,7 @@ export interface FilterTabsProps {
 export function FilterTabs({ tabs, value, onChange }: FilterTabsProps) {
   return (
     <div className="ms-filter-tabs" role="tablist" aria-label="Filters">
-      {tabs.map((tab, index) => {
+      {tabs.map((tab) => {
         const isActive = tab.value === value;
 
         return (
@@ -26,10 +26,10 @@ export function FilterTabs({ tabs, value, onChange }: FilterTabsProps) {
             type="button"
             role="tab"
             aria-selected={isActive}
+            aria-pressed={isActive}
             className={[
-              'ms-filter-tabs-btn',
+              'ms-filter-tabs-btn btn-pill',
               isActive ? 'ms-filter-tabs-btn--active' : '',
-              index !== tabs.length - 1 ? 'ms-filter-tabs-btn--divider' : '',
             ]
               .filter(Boolean)
               .join(' ')}

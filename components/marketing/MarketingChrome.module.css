@@ -1,0 +1,246 @@
+.nav {
+  background: rgba(248, 244, 232, 0.85);
+  border-bottom: 1px solid var(--hairline);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.navInner {
+  align-items: center;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: auto 1fr auto;
+  margin: 0 auto;
+  max-width: 1140px;
+  padding: 16px 32px;
+}
+
+.monogram {
+  align-items: center;
+  background: var(--ink);
+  border-radius: var(--r-full);
+  color: var(--snow);
+  display: inline-flex;
+  font-family: var(--font-hero);
+  font-size: 14px;
+  font-style: italic;
+  height: 32px;
+  justify-content: center;
+  line-height: 1;
+  width: 32px;
+}
+
+.navDesktop {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.hamburger {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  height: 44px;
+  justify-content: center;
+  padding: 0;
+  width: 44px;
+}
+
+.hamburger span {
+  background: var(--ink);
+  border-radius: var(--r-pill);
+  display: block;
+  height: 2px;
+  width: 20px;
+}
+
+.navMobile {
+  display: none;
+}
+
+.footer {
+  background: var(--editorial-blue);
+  border-radius: var(--r-4xl) var(--r-4xl) 0 0;
+  color: var(--snow);
+  margin-top: 96px;
+  overflow: visible;
+  padding: 96px 64px 56px;
+  position: relative;
+}
+
+.footerTiles {
+  display: flex;
+  gap: 24px;
+  left: 64px;
+  position: absolute;
+  right: 64px;
+  top: -48px;
+}
+
+.footerTile {
+  border-radius: var(--r-xl);
+  flex: 1;
+  min-height: 132px;
+  padding: 24px;
+}
+
+.footerTileLabel {
+  color: rgba(255, 255, 255, 0.7);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  margin: 0 0 16px;
+  text-transform: uppercase;
+}
+
+.footerTileTitle {
+  color: var(--snow);
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  margin: 0;
+}
+
+.footerGrid {
+  display: grid;
+  gap: 32px 24px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.footerEyebrow {
+  color: rgba(255, 255, 255, 0.7);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  margin: 0 0 16px;
+  text-transform: uppercase;
+}
+
+.footerLinks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.footerLinks a {
+  color: var(--snow);
+  font-family: var(--font-mono);
+  font-size: 16px;
+  line-height: 1.6;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.footerMeta {
+  align-self: end;
+  color: rgba(255, 255, 255, 0.7);
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  gap: 8px;
+  line-height: 1.45;
+}
+
+.footerMeta p {
+  margin: 0;
+}
+
+.wordmark {
+  color: var(--snow);
+  font-family: var(--font-display);
+  font-size: clamp(140px, 18vw, 320px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.85;
+  margin-top: 96px;
+}
+
+@media (max-width: 1023px) {
+  .navInner {
+    padding: 16px 48px;
+  }
+
+  .footer {
+    padding: 80px 48px 56px;
+  }
+
+  .footerTiles {
+    left: 48px;
+    right: 48px;
+  }
+
+  .footerGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .footerMeta {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767px) {
+  .navInner {
+    padding: 12px 24px;
+  }
+
+  .navDesktop {
+    display: none;
+  }
+
+  .hamburger {
+    display: inline-flex;
+    justify-self: end;
+  }
+
+  .navMobile {
+    display: grid;
+    gap: 12px;
+    margin: 0 auto;
+    max-width: 1140px;
+    padding: 0 24px 16px;
+  }
+
+  .navMobileLink {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .footer {
+    margin-top: 56px;
+    padding: 56px 24px 40px;
+  }
+
+  .footerTiles {
+    flex-direction: column;
+    gap: 16px;
+    left: 24px;
+    right: 24px;
+    top: -72px;
+  }
+
+  .footerTile {
+    min-height: 112px;
+  }
+
+  .footerGrid {
+    grid-template-columns: 1fr;
+    margin-top: 64px;
+  }
+
+  .wordmark {
+    margin-top: 64px;
+  }
+}

@@ -1,22 +1,19 @@
 "use client";
 
-import { ReactNode } from "react";
+import { type ReactNode } from "react";
+
+import { MarketingFooter, MarketingNav } from "@/components/marketing/MarketingChrome";
+
 import { ProgressDots } from "./ProgressDots";
 import "./onboarding.css";
 
 interface OnboardingShellProps {
-  /** "Creator" or "Merchant" — shown in the eyebrow */
   role: "Creator" | "Merchant";
-  /** Total number of checklist steps */
   totalSteps: number;
-  /** Currently active step (1-based) */
   currentStep: number;
-  /** Number of completed steps */
   completedSteps: number;
   children: ReactNode;
-  /** Shown in the celebration screen */
   isComplete?: boolean;
-  /** Called when user clicks "Go to dashboard" from the celebration screen */
   onDashboard?: () => void;
 }
 
@@ -32,115 +29,74 @@ export function OnboardingShell({
   if (isComplete) {
     return (
       <div className="ob2-page">
-        <div className="ob2-celebrate">
-          {/* Decorative rule */}
-          <div className="ob2-celebrate-rule" aria-hidden="true" />
+        <MarketingNav activeHref="/onboarding" activeLabel="Onboarding" />
 
-          {/* Eyebrow */}
-          <p className="ob2-celebrate-eyebrow">
-            {role} profile · {totalSteps}/{totalSteps} complete
-          </p>
+        <main className="ob2-celebrate-wrap">
+          <section className="ob2-celebrate-panel candy-panel candy-panel--sky">
+            <p className="eyebrow eyebrow--marketing">(YOU'RE LIVE)</p>
+            <h1 className="ob2-celebrate-title">You&apos;re live.</h1>
+            <p className="ob2-celebrate-copy">
+              Your {role.toLowerCase()} profile is set up and ready. Every step is complete and the
+              dashboard is next.
+            </p>
+            <div className="ob2-step-actions">
+              <button className="btn-primary" onClick={onDashboard} type="button">
+                Go to dashboard
+              </button>
+            </div>
+          </section>
+        </main>
 
-          {/* Hero text */}
-          <h1 className="ob2-celebrate-hero">You're live.</h1>
-
-          {/* Decorative arrow — hand-drawn feel using CSS */}
-          <div className="ob2-celebrate-arrow" aria-hidden="true">
-            <svg
-              width="80"
-              height="48"
-              viewBox="0 0 80 48"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M4 12 C20 8, 36 4, 52 20 C62 30, 68 36, 76 38"
-                stroke="#c1121f"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                fill="none"
-              />
-              <path
-                d="M68 30 L76 38 L66 42"
-                stroke="#c1121f"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-              />
-            </svg>
-          </div>
-
-          {/* Sub copy */}
-          <p className="ob2-celebrate-sub">
-            Your {role.toLowerCase()} profile is set up and ready. Everything
-            from here is upside.
-          </p>
-
-          {/* CTA */}
-          <button
-            type="button"
-            className="ob2-celebrate-cta"
-            onClick={onDashboard}
-          >
-            Go to dashboard →
-          </button>
-        </div>
+        <MarketingFooter />
       </div>
     );
   }
 
   return (
     <div className="ob2-page">
-      <div className="ob2-layout">
-        {/* ── Sidebar ─────────────────────────────────────── */}
-        <aside className="ob2-sidebar">
-          {/* Brand mark */}
-          <div className="ob2-sidebar-brand">
-            <span className="ob2-sidebar-brand-dot" aria-hidden="true" />
-            <span className="ob2-sidebar-brand-name">Push</span>
-          </div>
+      <MarketingNav activeHref="/onboarding" activeLabel="Onboarding" />
 
-          {/* Role label */}
-          <p className="ob2-sidebar-role">{role} Setup</p>
+      <main className="ob2-main-shell">
+        <div className="ob2-layout">
+          <aside className="ob2-sidebar lg-surface--dark">
+            <p className="eyebrow eyebrow--marketing ob2-sidebar__eyebrow">({role.toUpperCase()} SETUP)</p>
+            <h1 className="ob2-sidebar__title">Seven steps to launch.</h1>
+            <p className="ob2-sidebar__copy">
+              Set up your profile, location, team, and QR flow in one pass.
+            </p>
 
-          {/* Progress summary */}
-          <div className="ob2-sidebar-progress">
-            <div className="ob2-sidebar-progress-track">
-              <div
-                className="ob2-sidebar-progress-fill"
-                style={{
-                  width: `${Math.round((completedSteps / totalSteps) * 100)}%`,
-                }}
+            <div className="ob2-sidebar__progress">
+              <p className="ob2-sidebar__progress-label">
+                {completedSteps} of {totalSteps} complete
+              </p>
+              <ProgressDots
+                completed={completedSteps}
+                current={currentStep}
+                total={totalSteps}
               />
             </div>
-            <p className="ob2-sidebar-progress-label">
-              {completedSteps} of {totalSteps} complete
-            </p>
-          </div>
 
-          {/* Editorial large number */}
-          <div className="ob2-sidebar-display" aria-hidden="true">
-            <span className="ob2-sidebar-num">{completedSteps}</span>
-            <span className="ob2-sidebar-denom">/{totalSteps}</span>
-          </div>
-        </aside>
+            <div className="ob2-sidebar__display" aria-hidden="true">
+              <span>{completedSteps}</span>
+              <small>/{totalSteps}</small>
+            </div>
+          </aside>
 
-        {/* ── Main content ────────────────────────────────── */}
-        <main className="ob2-main">
-          {/* Top bar */}
-          <div className="ob2-topbar">
-            <span className="ob2-topbar-label">
-              <span className="ob2-topbar-dot" aria-hidden="true" />
-              Onboarding
-            </span>
-            <ProgressDots total={totalSteps} current={currentStep} />
-          </div>
+          <section className="ob2-main">
+            <div className="ob2-main__intro">
+              <p className="eyebrow eyebrow--marketing">(CHECKLIST)</p>
+              <h2>Every setup task, in order.</h2>
+              <p>
+                Open a step, complete it, or skip it for now. Your progress stays saved locally.
+              </p>
+            </div>
 
-          {/* Step content */}
-          <div className="ob2-steps">{children}</div>
-        </main>
-      </div>
+            <div className="ob2-steps">{children}</div>
+          </section>
+        </div>
+      </main>
+
+      <MarketingFooter />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+
+import { MarketingFooter, MarketingNav } from "@/components/marketing/MarketingChrome";
 
 interface AuthLayoutProps {
   children: ReactNode;
@@ -9,59 +10,28 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
   return (
     <div
       style={{
+        background: "var(--surface)",
+        color: "var(--ink-3)",
+        display: "flex",
+        flexDirection: "column",
         minHeight: "100svh",
-        background: "var(--surface-bright)",
-        padding: "32px 24px",
       }}
     >
-      <div
-        style={{
-          margin: "0 auto",
-          maxWidth: "1280px",
-        }}
-      >
-        <Link
-          href="/"
-          aria-label="Push"
-          style={{
-            alignItems: "center",
-            color: "var(--dark)",
-            display: "inline-flex",
-            fontFamily: "var(--font-display)",
-            fontSize: "24px",
-            fontStyle: "italic",
-            fontWeight: 900,
-            gap: "8px",
-            letterSpacing: "-0.04em",
-            lineHeight: 1,
-            marginBottom: "48px",
-            textDecoration: "none",
-            textTransform: "none",
-          }}
-        >
-          <span>Push</span>
-          <span
-            aria-hidden="true"
-            style={{
-              background: "var(--primary)",
-              display: "inline-block",
-              height: "8px",
-              width: "8px",
-            }}
-          />
-        </Link>
-      </div>
+      <MarketingNav activeHref="/auth/login" activeLabel="Account" />
 
-      <div
+      <main
         style={{
           alignItems: "center",
           display: "flex",
+          flex: 1,
           justifyContent: "center",
-          minHeight: "calc(100svh - 112px)",
+          padding: "56px 24px",
         }}
       >
         {children}
-      </div>
+      </main>
+
+      <MarketingFooter />
     </div>
   );
 }

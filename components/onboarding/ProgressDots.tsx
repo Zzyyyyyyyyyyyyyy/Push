@@ -1,37 +1,25 @@
 "use client";
 
 interface ProgressDotsProps {
+  completed: number;
   total: number;
-  current: number; // 1-based
+  current: number;
 }
 
-export function ProgressDots({ total, current }: ProgressDotsProps) {
+export function ProgressDots({ completed, total, current }: ProgressDotsProps) {
   return (
-    <div
-      className="ob2-progress"
-      aria-label={`Step ${current} of ${total}`}
-      role="status"
-    >
-      <span className="ob2-progress-text">
-        {current} of {total}
-      </span>
-      <div className="ob2-dots" aria-hidden="true">
-        {Array.from({ length: total }, (_, i) => {
-          const n = i + 1;
-          return (
-            <span
-              key={n}
-              className={[
-                "ob2-dot",
-                n === current ? "ob2-dot--active" : "",
-                n < current ? "ob2-dot--done" : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-            />
-          );
-        })}
-      </div>
+    <div aria-label={`Step ${current} of ${total}`} className="ob2-progress" role="status">
+      {Array.from({ length: total }, (_, index) => {
+        const step = index + 1;
+        const state =
+          step <= completed
+            ? "done"
+            : step === current
+              ? "current"
+              : "pending";
+
+        return <span className={`ob2-progress__dot ob2-progress__dot--${state}`} key={step} />;
+      })}
     </div>
   );
 }

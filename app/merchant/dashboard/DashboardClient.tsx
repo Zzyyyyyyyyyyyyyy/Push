@@ -27,7 +27,7 @@ export default function DashboardClient({ initialData }: DashboardClientProps) {
         title="Merchant Dashboard"
         subtitle="Your Push business at a glance."
         action={
-          <Link href="/merchant/campaigns/new" className="db-primary-action">
+          <Link href="/merchant/campaigns/new" className="btn-primary">
             New Campaign
           </Link>
         }
