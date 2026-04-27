@@ -69,20 +69,6 @@
   font-display: optional;
 }
 @font-face {
-  font-family: 'Magvix';
-  src: url('/fonts/Magvix-Regular.ttf') format('truetype');
-  font-weight: normal;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Magvix';
-  src: url('/fonts/Magvix-Italic.ttf') format('truetype');
-  font-weight: normal;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
   font-family: 'CSGenioMono';
   src: url('/fonts/CSGenioMono-Regular.ttf') format('truetype');
   font-weight: 400;
@@ -148,7 +134,11 @@
   --lg-surface: rgba(255, 255, 255, 0.22);
   --lg-surface-dark: rgba(40, 36, 32, 0.32);
 
-  --font-hero: 'Magvix', serif;
+  /* Magvix font files not yet committed; @font-face declarations removed.
+     To enable Magvix: 1) drop the Magvix regular + italic TTFs into public/fonts/,
+     2) restore the @font-face declarations from git history (commits before this one),
+     3) the existing --font-hero stack ensures graceful behavior either way. */
+  --font-hero: 'Magvix', 'Cormorant Garamond', 'EB Garamond', 'Iowan Old Style', 'Apple Garamond', Georgia, 'Times New Roman', serif;
   --font-display: 'Darky', sans-serif;
   --font-mono: 'CSGenioMono', 'SF Mono', monospace;
   --font-body: var(--font-mono);
