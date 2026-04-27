@@ -1,8 +1,8 @@
 .scan-page {
   min-height: 100svh;
   background:
-    linear-gradient(180deg, var(--surface-bright) 0%, var(--surface) 100%);
-  color: var(--dark);
+    linear-gradient(180deg, var(--surface) 0%, var(--surface) 100%);
+  color: var(--ink);
 }
 
 .scan-shell {
@@ -18,8 +18,8 @@
 .scan-panel,
 .scan-footer,
 .scan-invalid {
-  border: 1px solid var(--line);
-  background: var(--surface-elevated);
+  border: 1px solid var(--hairline);
+  background: var(--surface-2);
 }
 
 .scan-header {
@@ -49,14 +49,14 @@
 .scan-brand__dot {
   width: 10px;
   height: 10px;
-  background: var(--primary);
+  background: var(--brand-red);
   flex: 0 0 auto;
 }
 
 .scan-header__tagline {
-  font-family: var(--font-body);
+  font-family: var(--font-mono);
   font-size: 16px;
-  color: var(--text-muted);
+  color: var(--ink-3);
 }
 
 .scan-panel {
@@ -72,7 +72,7 @@
 .scan-location-card__link,
 .scan-locations__toggle,
 .scan-cta__button-label {
-  font-family: var(--font-body);
+  font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -83,7 +83,7 @@
 .scan-invalid__eyebrow,
 .scan-location-card__link,
 .scan-locations__toggle {
-  color: var(--primary);
+  color: var(--brand-red);
 }
 
 .scan-attribution__row {
@@ -96,14 +96,14 @@
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  border: 1px solid var(--champagne-border);
-  background: var(--champagne-light);
+  border: 1px solid rgba(191,161,112,0.35);
+  background: var(--champagne-tint);
   display: grid;
   place-items: center;
   font-family: var(--font-display);
   font-size: 20px;
   font-weight: 700;
-  color: var(--dark);
+  color: var(--ink);
   flex: 0 0 auto;
 }
 
@@ -124,12 +124,12 @@
 .scan-cta__helper,
 .scan-footer,
 .scan-invalid p {
-  font-family: var(--font-body);
+  font-family: var(--font-mono);
 }
 
 .scan-handle {
   font-size: 14px;
-  color: var(--primary);
+  color: var(--brand-red);
 }
 
 .scan-attribution h3,
@@ -137,7 +137,7 @@
 .scan-locations h2,
 .scan-invalid h1 {
   font-family: var(--font-display);
-  color: var(--dark);
+  color: var(--ink);
 }
 
 .scan-attribution h3 {
@@ -148,17 +148,17 @@
 
 .scan-meta {
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--ink-3);
 }
 
 .scan-meta span {
-  color: var(--graphite);
+  color: var(--ink-3);
 }
 
 .scan-offer-card {
   gap: 12px;
   background:
-    linear-gradient(180deg, var(--surface-elevated) 0%, var(--champagne-light) 100%);
+    linear-gradient(180deg, var(--surface-2) 0%, var(--champagne-tint) 100%);
 }
 
 .scan-offer-card h1 {
@@ -172,12 +172,12 @@
 
 .scan-offer-card__campaign {
   font-size: 12px;
-  color: var(--graphite);
+  color: var(--ink-3);
 }
 
 .scan-offer-card__validity {
   font-size: 14px;
-  color: var(--text-muted);
+  color: var(--ink-3);
 }
 
 .scan-locations__header {
@@ -194,7 +194,7 @@
 
 .scan-locations__count {
   font-size: 12px;
-  color: var(--graphite);
+  color: var(--ink-3);
 }
 
 .scan-location-list {
@@ -204,7 +204,7 @@
 }
 
 .scan-location-card {
-  border: 1px solid var(--line);
+  border: 1px solid var(--hairline);
   background: var(--surface);
   padding: 16px;
   display: flex;
@@ -214,7 +214,7 @@
 }
 
 .scan-location-card:hover {
-  border-color: var(--champagne-border);
+  border-color: rgba(191,161,112,0.35);
   transform: translateY(-2px);
 }
 
@@ -226,7 +226,7 @@
 
 .scan-location-card__address {
   font-size: 14px;
-  color: var(--graphite);
+  color: var(--ink-3);
 }
 
 .scan-location-card__link,
@@ -236,7 +236,7 @@
 
 .scan-location-card__link:hover,
 .scan-locations__toggle:hover {
-  color: var(--accent);
+  color: var(--brand-red-deep);
   transform: translateY(-2px);
 }
 
@@ -251,14 +251,14 @@
 .scan-cta__button {
   width: 100%;
   padding: 20px;
-  border: 1px solid var(--primary);
-  background: var(--primary);
-  color: var(--surface-elevated);
+  border: 1px solid var(--brand-red);
+  background: var(--brand-red);
+  color: var(--surface-2);
   text-align: left;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  box-shadow: 3px 3px 0 var(--dark);
+  box-shadow: 3px 3px 0 var(--ink);
   transition:
     background-color var(--t-fast),
     box-shadow var(--t-fast),
@@ -266,8 +266,8 @@
 }
 
 .scan-cta__button:hover {
-  background: var(--accent);
-  box-shadow: 6px 6px 0 var(--dark);
+  background: var(--brand-red-deep);
+  box-shadow: 6px 6px 0 var(--ink);
   transform: translateY(-2px);
 }
 
@@ -276,7 +276,7 @@
 }
 
 .scan-cta__button-label {
-  color: var(--surface-elevated);
+  color: var(--surface-2);
 }
 
 .scan-cta__button-copy {
@@ -288,7 +288,7 @@
 .scan-cta__helper,
 .scan-footer {
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--ink-3);
 }
 
 .scan-footer {
@@ -307,7 +307,7 @@
   padding: 32px 20px;
   text-align: center;
   background:
-    linear-gradient(180deg, var(--surface-bright) 0%, var(--surface) 100%);
+    linear-gradient(180deg, var(--surface) 0%, var(--surface) 100%);
 }
 
 .scan-invalid h1 {
@@ -319,7 +319,7 @@
 .scan-invalid p {
   font-size: 16px;
   max-width: 360px;
-  color: var(--text-muted);
+  color: var(--ink-3);
 }
 
 @media (min-width: 640px) {

@@ -12,11 +12,11 @@
   position: sticky;
   top: 0;
   height: 100svh;
-  background: var(--dark);
+  background: var(--ink);
   padding: 48px 24px;
   display: flex;
   flex-direction: column;
-  border-right: 1px solid rgba(245, 242, 236, 0.12);
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
 }
 .ob2-sidebar-brand {
   display: flex;
@@ -27,10 +27,10 @@
 .ob2-sidebar-brand-dot {
   width: 8px;
   height: 8px;
-  background: var(--primary);
+  background: var(--brand-red);
 }
 .ob2-sidebar-brand-name {
-  font-family: "Darky", sans-serif;
+  font-family: var(--font-display);
   font-size: 24px;
   font-weight: 900;
   letter-spacing: -0.02em;
@@ -42,7 +42,7 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(245, 242, 236, 0.5);
+  color: rgba(255, 255, 255, 0.5);
   margin: 0 0 24px;
 }
 .ob2-sidebar-progress {
@@ -55,7 +55,7 @@
 }
 .ob2-sidebar-progress-fill {
   height: 100%;
-  background: var(--primary);
+  background: var(--brand-red);
   transition: width var(--t-base);
 }
 .ob2-sidebar-progress-label {
@@ -65,7 +65,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(245, 242, 236, 0.45);
+  color: rgba(255, 255, 255, 0.45);
 }
 .ob2-sidebar-display {
   margin-top: auto;
@@ -74,20 +74,20 @@
   gap: 8px;
 }
 .ob2-sidebar-num {
-  font-family: "Darky", sans-serif;
+  font-family: var(--font-display);
   font-size: clamp(72px, 8vw, 112px);
   font-weight: 900;
   letter-spacing: -0.06em;
   line-height: 0.88;
-  color: rgba(245, 242, 236, 0.16);
+  color: rgba(255, 255, 255, 0.16);
 }
 .ob2-sidebar-denom {
-  font-family: "Darky", sans-serif;
+  font-family: var(--font-display);
   font-size: clamp(28px, 4vw, 52px);
   font-weight: 700;
   letter-spacing: -0.05em;
   line-height: 0.9;
-  color: rgba(245, 242, 236, 0.1);
+  color: rgba(255, 255, 255, 0.1);
 }
 .ob2-main {
   background: var(--surface);
@@ -98,8 +98,8 @@
   position: sticky;
   top: 0;
   z-index: 20;
-  background: var(--surface-elevated);
-  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--hairline);
   padding: 16px 40px;
   display: flex;
   align-items: center;
@@ -114,12 +114,12 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--ink-3);
 }
 .ob2-topbar-dot {
   width: 6px;
   height: 6px;
-  background: var(--primary);
+  background: var(--brand-red);
 }
 .ob2-progress {
   display: inline-flex;
@@ -132,7 +132,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--ink-3);
 }
 .ob2-dots {
   display: inline-flex;
@@ -141,16 +141,16 @@
 .ob2-dot {
   width: 8px;
   height: 8px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--hairline-2);
   background: transparent;
 }
 .ob2-dot--active {
-  background: var(--dark);
-  border-color: var(--dark);
+  background: var(--ink);
+  border-color: var(--ink);
 }
 .ob2-dot--done {
-  background: var(--primary);
-  border-color: var(--primary);
+  background: var(--brand-red);
+  border-color: var(--brand-red);
 }
 .ob2-steps {
   width: 100%;
@@ -158,14 +158,14 @@
   padding: 16px 40px 64px;
 }
 .chk-item {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--hairline);
   background: transparent;
 }
 .chk-item:first-child {
   border-top: none;
 }
 .chk-item--active {
-  background: var(--surface-elevated);
+  background: var(--surface-2);
 }
 .chk-item--locked {
   opacity: 0.45;
@@ -186,7 +186,7 @@
   cursor: pointer;
 }
 .chk-header:hover:not([disabled]) {
-  background: var(--surface-muted);
+  background: var(--surface-3);
 }
 .chk-header[disabled],
 .chk-header[aria-disabled="true"] {
@@ -195,37 +195,37 @@
 .chk-marker {
   width: 48px;
   height: 48px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--hairline-2);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--surface-elevated);
+  background: var(--surface-2);
 }
 .chk-item--active .chk-marker {
-  border-color: var(--primary);
-  background: rgba(193, 18, 31, 0.08);
+  border-color: var(--brand-red);
+  background: var(--brand-red-tint);
 }
 .chk-item--done .chk-marker {
-  background: var(--primary);
-  border-color: var(--primary);
+  background: var(--brand-red);
+  border-color: var(--brand-red);
 }
 .chk-num {
-  font-family: "Darky", sans-serif;
+  font-family: var(--font-display);
   font-size: 48px;
   font-weight: 900;
   line-height: 0.9;
   letter-spacing: -0.05em;
-  color: var(--dark);
+  color: var(--ink);
 }
 .chk-item--done .chk-num,
 .chk-item--active .chk-num {
-  color: var(--dark);
+  color: var(--ink);
 }
 .chk-check {
   font-family: "CS Genio Mono", "SF Mono", monospace;
   font-size: 16px;
   font-weight: 700;
-  color: var(--surface-elevated);
+  color: var(--surface-2);
 }
 .chk-title-block {
   display: flex;
@@ -238,21 +238,21 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--ink-3);
 }
 .chk-title {
-  font-family: "Darky", sans-serif;
+  font-family: var(--font-display);
   font-size: 28px;
   font-weight: 700;
   letter-spacing: -0.03em;
-  color: var(--dark);
+  color: var(--ink);
   line-height: 1;
 }
 .chk-description {
   font-family: "CS Genio Mono", "SF Mono", monospace;
   font-size: 13px;
   line-height: 1.55;
-  color: var(--text-muted);
+  color: var(--ink-3);
 }
 .chk-badge {
   font-family: "CS Genio Mono", "SF Mono", monospace;
@@ -260,34 +260,34 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--hairline-2);
   padding: 4px 8px;
 }
 .chk-badge--active {
-  background: rgba(193, 18, 31, 0.08);
+  background: var(--brand-red-tint);
   border-color: rgba(193, 18, 31, 0.2);
-  color: var(--primary);
+  color: var(--brand-red);
 }
 .chk-badge--done {
-  background: rgba(0, 48, 73, 0.08);
-  border-color: rgba(0, 48, 73, 0.22);
-  color: var(--dark);
+  background: var(--hairline);
+  border-color: var(--hairline-2);
+  color: var(--ink);
 }
 .chk-badge--locked,
 .chk-badge--skipped {
   background: transparent;
-  color: var(--text-muted);
+  color: var(--ink-3);
 }
 .chk-chevron {
   font-family: "CS Genio Mono", "SF Mono", monospace;
   font-size: 20px;
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--ink-3);
 }
 .chk-body {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--hairline);
   padding: 20px;
-  background: var(--surface-elevated);
+  background: var(--surface-2);
 }
 .ob2-field {
   margin-bottom: 16px;
@@ -305,16 +305,16 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--text-muted);
+  color: var(--ink-3);
 }
 .ob2-input,
 .ob2-select,
 .ob2-team-invite-input {
   width: 100%;
-  border: 1px solid var(--line);
+  border: 1px solid var(--hairline);
   border-radius: 0;
-  background: var(--surface-elevated);
-  color: var(--dark);
+  background: var(--surface-2);
+  color: var(--ink);
   font-family: "CS Genio Mono", "SF Mono", monospace;
   font-size: 14px;
   line-height: 1.4;
@@ -324,18 +324,18 @@
 .ob2-input:focus,
 .ob2-select:focus,
 .ob2-team-invite-input:focus {
-  border-color: var(--primary);
+  border-color: var(--brand-red);
   box-shadow: none;
 }
 .ob2-input::placeholder,
 .ob2-team-invite-input::placeholder {
-  color: var(--text-muted);
+  color: var(--ink-3);
 }
 .ob2-input-hint {
   margin: 8px 0 0;
   font-family: "CS Genio Mono", "SF Mono", monospace;
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--ink-3);
 }
 .ob2-integrations-grid {
   display: grid;
@@ -343,9 +343,9 @@
   gap: 12px;
 }
 .ob2-integration-btn {
-  border: 1px solid var(--line);
-  background: var(--surface-elevated);
-  color: var(--dark);
+  border: 1px solid var(--hairline);
+  background: var(--surface-2);
+  color: var(--ink);
   border-radius: 0;
   padding: 12px;
   display: flex;
@@ -355,16 +355,16 @@
   cursor: pointer;
 }
 .ob2-integration-btn:hover {
-  border-color: var(--line-strong);
+  border-color: var(--hairline-2);
 }
 .ob2-integration-btn--selected {
-  border-color: var(--primary);
-  background: rgba(193, 18, 31, 0.08);
+  border-color: var(--brand-red);
+  background: var(--brand-red-tint);
 }
 .ob2-integration-icon {
   width: 28px;
   height: 28px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--hairline);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -385,11 +385,11 @@
 .ob2-integration-sub {
   font-family: "CS Genio Mono", "SF Mono", monospace;
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--ink-3);
 }
 .ob2-upload-zone {
-  border: 1px dashed var(--line-strong);
-  background: var(--surface-bright);
+  border: 1px dashed var(--hairline-2);
+  background: var(--surface);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -399,7 +399,7 @@
 }
 .ob2-upload-icon {
   font-size: 24px;
-  color: var(--dark);
+  color: var(--ink);
 }
 .ob2-upload-label {
   margin: 0;
@@ -408,13 +408,13 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--dark);
+  color: var(--ink);
 }
 .ob2-upload-hint {
   margin: 0;
   font-family: "CS Genio Mono", "SF Mono", monospace;
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--ink-3);
 }
 .ob2-color-grid {
   display: grid;
@@ -424,16 +424,16 @@
 .ob2-color-swatch {
   width: 36px;
   height: 36px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--hairline);
   cursor: pointer;
 }
 .ob2-color-swatch--selected {
-  border: 2px solid var(--dark);
+  border: 2px solid var(--ink);
 }
 .ob2-tour-callout,
 .ob2-qr-callout {
-  border: 1px solid var(--line);
-  background: var(--surface-elevated);
+  border: 1px solid var(--hairline);
+  background: var(--surface-2);
   padding: 16px;
 }
 .ob2-tour-eyebrow {
@@ -443,15 +443,15 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--primary);
+  color: var(--brand-red);
 }
 .ob2-tour-title {
   margin: 0 0 8px;
-  font-family: "Darky", sans-serif;
+  font-family: var(--font-display);
   font-size: 32px;
   font-weight: 900;
   line-height: 0.95;
-  color: var(--dark);
+  color: var(--ink);
 }
 .ob2-tour-desc,
 .ob2-qr-desc {
@@ -459,7 +459,7 @@
   font-family: "CS Genio Mono", "SF Mono", monospace;
   font-size: 13px;
   line-height: 1.55;
-  color: var(--text-muted);
+  color: var(--ink-3);
 }
 .ob2-qr-callout {
   display: grid;
@@ -470,14 +470,14 @@
 .ob2-qr-placeholder {
   width: 76px;
   height: 76px;
-  border: 1px dashed var(--line-strong);
+  border: 1px dashed var(--hairline-2);
   background: var(--surface);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .ob2-qr-icon {
-  color: var(--dark);
+  color: var(--ink);
   font-size: 20px;
 }
 .ob2-qr-info {
@@ -487,11 +487,11 @@
 }
 .ob2-qr-title {
   margin: 0;
-  font-family: "Darky", sans-serif;
+  font-family: var(--font-display);
   font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.03em;
-  color: var(--dark);
+  color: var(--ink);
 }
 .ob2-step-actions {
   margin-top: 16px;
@@ -513,14 +513,14 @@
   text-decoration: none;
 }
 .ob2-btn-primary {
-  border: 1px solid var(--primary);
-  background: var(--primary);
-  color: var(--surface-elevated);
+  border: 1px solid var(--brand-red);
+  background: var(--brand-red);
+  color: var(--surface-2);
   padding: 12px 16px;
-  box-shadow: 3px 3px 0 var(--accent);
+  box-shadow: 3px 3px 0 var(--brand-red-deep);
 }
 .ob2-btn-primary:hover {
-  box-shadow: 6px 6px 0 var(--accent);
+  box-shadow: 6px 6px 0 var(--brand-red-deep);
 }
 .ob2-btn-primary:disabled {
   opacity: 0.4;
@@ -529,13 +529,13 @@
   box-shadow: none;
 }
 .ob2-btn-ghost {
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--hairline-2);
   background: transparent;
-  color: var(--dark);
+  color: var(--ink);
   padding: 12px 16px;
 }
 .ob2-btn-ghost:hover {
-  background: var(--surface-muted);
+  background: var(--surface-3);
 }
 .ob2-team-invites {
   display: flex;
@@ -548,23 +548,23 @@
   gap: 8px;
 }
 .ob2-team-invite-remove {
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--hairline-2);
   background: transparent;
-  color: var(--text-muted);
+  color: var(--ink-3);
   width: 42px;
 }
 .ob2-team-invite-remove:hover {
-  border-color: var(--primary);
+  border-color: var(--brand-red);
 }
 .ob2-add-row-btn {
   margin-top: 12px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--hairline-2);
   background: transparent;
-  color: var(--dark);
+  color: var(--ink);
   padding: 12px 12px;
 }
 .ob2-add-row-btn:hover {
-  background: var(--surface-muted);
+  background: var(--surface-3);
 }
 .ob2-celebrate {
   max-width: 760px;
@@ -579,7 +579,7 @@
 .ob2-celebrate-rule {
   width: 72px;
   height: 2px;
-  background: var(--primary);
+  background: var(--brand-red);
   margin-bottom: 12px;
 }
 .ob2-celebrate-eyebrow {
@@ -589,16 +589,16 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--ink-3);
 }
 .ob2-celebrate-hero {
   margin: 0;
-  font-family: "Darky", sans-serif;
+  font-family: var(--font-display);
   font-size: clamp(64px, 11vw, 140px);
   font-weight: 900;
   line-height: 0.9;
   letter-spacing: -0.06em;
-  color: var(--dark);
+  color: var(--ink);
 }
 .ob2-celebrate-arrow {
   margin: 8px 0;
@@ -609,17 +609,17 @@
   font-family: "CS Genio Mono", "SF Mono", monospace;
   font-size: 14px;
   line-height: 1.65;
-  color: var(--text-muted);
+  color: var(--ink-3);
 }
 .ob2-celebrate-cta {
   margin-top: 12px;
   width: fit-content;
-  border: 1px solid var(--primary);
-  background: var(--primary);
-  color: var(--surface-elevated);
+  border: 1px solid var(--brand-red);
+  background: var(--brand-red);
+  color: var(--surface-2);
   padding: 12px 16px;
   border-radius: 0;
-  box-shadow: 3px 3px 0 var(--accent);
+  box-shadow: 3px 3px 0 var(--brand-red-deep);
   font-family: "CS Genio Mono", "SF Mono", monospace;
   font-size: 12px;
   font-weight: 700;
@@ -628,7 +628,7 @@
   cursor: pointer;
 }
 .ob2-celebrate-cta:hover {
-  box-shadow: 6px 6px 0 var(--accent);
+  box-shadow: 6px 6px 0 var(--brand-red-deep);
 }
 @media (max-width: 1080px) {
   .ob2-layout {
@@ -654,7 +654,7 @@
     min-height: auto;
     padding: 24px 20px;
     border-right: none;
-    border-bottom: 1px solid rgba(245, 242, 236, 0.12);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   }
   .ob2-sidebar-display {
     margin-top: 16px;

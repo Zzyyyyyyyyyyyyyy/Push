@@ -1,3 +1,4 @@
+/* Billing — Push v12 Product UI register */
 .bill-page {
   display: flex;
   flex-direction: column;
@@ -12,23 +13,25 @@
 
 .bill-kpi-action {
   align-items: center;
-  background: var(--surface-elevated);
-  border: 1px solid var(--line);
-  box-shadow: 3px 3px 0 var(--accent);
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-1);
   display: flex;
   justify-content: center;
   padding: var(--space-3);
 }
 
 .bill-section {
-  background: var(--surface-elevated);
-  border: 1px solid var(--line);
-  box-shadow: 3px 3px 0 var(--accent);
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-1);
 }
 
 .bill-section-head {
   align-items: center;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--hairline);
   display: flex;
   gap: var(--space-3);
   justify-content: space-between;
@@ -36,21 +39,21 @@
 }
 
 .bill-eyebrow {
-  color: var(--primary);
-  font-family: 'CSGenioMono', sans-serif;
-  font-size: 12px;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-eyebrow);
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.12em;
   margin: 0 0 8px;
   text-transform: uppercase;
 }
 
 .bill-section-title {
-  color: var(--dark);
-  font-family: 'Darky', sans-serif;
-  font-size: 24px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--text-h4);
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   margin: 0;
 }
 
@@ -65,26 +68,32 @@
 
 .bill-table th,
 .bill-table td {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--hairline);
   padding: 16px;
   text-align: left;
   white-space: nowrap;
 }
 
 .bill-table th {
-  color: var(--text-muted);
-  font-family: 'CSGenioMono', sans-serif;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 .bill-table td {
-  color: var(--dark);
-  font-family: 'CSGenioMono', sans-serif;
-  font-size: 13px;
-  text-transform: uppercase;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-eyebrow);
+}
+
+.bill-table td.bill-table-name {
+  font-family: var(--font-display);
+  font-size: var(--text-h5);
+  font-weight: 700;
+  letter-spacing: -0.005em;
 }
 
 .bill-emphasis {
@@ -104,26 +113,32 @@
 .bill-method-card {
   align-items: center;
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
   display: flex;
   gap: var(--space-2);
   justify-content: space-between;
   padding: var(--space-2);
+  transition: transform 180ms var(--spring);
 }
 
+.bill-method-card:hover { transform: translate(1px, 1px); }
+.bill-method-card:active { transform: translate(2px, 2px) scale(0.98); }
+
 .bill-method-brand {
-  color: var(--dark);
-  font-family: 'Darky', sans-serif;
-  font-size: 24px;
-  letter-spacing: -0.02em;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--text-h4);
+  font-weight: 700;
+  letter-spacing: -0.015em;
   margin: 0 0 4px;
   text-transform: uppercase;
 }
 
 .bill-method-meta {
-  color: var(--text-muted);
-  font-family: 'CSGenioMono', sans-serif;
-  font-size: 12px;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-eyebrow);
   font-weight: 700;
   letter-spacing: 0.08em;
   margin: 0;
@@ -152,7 +167,6 @@
   .bill-kpis {
     grid-template-columns: 1fr;
   }
-
   .bill-section-head {
     align-items: flex-start;
     flex-direction: column;
@@ -164,8 +178,17 @@
     align-items: flex-start;
     flex-direction: column;
   }
-
   .bill-method-side {
     align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bill-method-card {
+    transition: none !important;
+  }
+  .bill-method-card:hover,
+  .bill-method-card:active {
+    transform: none !important;
   }
 }

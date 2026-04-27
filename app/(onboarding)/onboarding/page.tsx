@@ -174,7 +174,7 @@ function BizProfileStep({
             style={{
               fontWeight: 400,
               marginLeft: 6,
-              color: "var(--text-muted)",
+              color: "var(--ink-3)",
             }}
           >
             (optional)

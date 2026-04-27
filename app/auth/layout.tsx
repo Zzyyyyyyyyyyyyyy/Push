@@ -10,7 +10,7 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
     <div
       style={{
         minHeight: "100svh",
-        background: "var(--surface-bright)",
+        background: "var(--surface)",
         padding: "32px 24px",
       }}
     >
@@ -25,7 +25,7 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
           aria-label="Push"
           style={{
             alignItems: "center",
-            color: "var(--dark)",
+            color: "var(--ink)",
             display: "inline-flex",
             fontFamily: "var(--font-display)",
             fontSize: "24px",
@@ -43,7 +43,7 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
           <span
             aria-hidden="true"
             style={{
-              background: "var(--primary)",
+              background: "var(--brand-red)",
               display: "inline-block",
               height: "8px",
               width: "8px",

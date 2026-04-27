@@ -1,7 +1,8 @@
+/* Merchant Redeem — Push v12 Product UI register */
 .redeem-page {
-  color: var(--dark);
+  color: var(--ink);
   display: grid;
-  gap: 24px;
+  gap: var(--space-3);
 }
 
 .redeem-page-header {
@@ -10,53 +11,53 @@
 }
 
 .redeem-page-eyebrow {
-  color: var(--primary);
-  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
-  font-size: 12px;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-eyebrow);
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   margin: 0;
   text-transform: uppercase;
 }
 
 .redeem-page-title {
-  color: var(--dark);
-  font-family: var(--font-display, "Darky", sans-serif);
-  font-size: clamp(44px, 7vw, 76px);
-  font-weight: 900;
-  letter-spacing: -0.06em;
-  line-height: 0.9;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--text-h1);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.0;
   margin: 0;
 }
 
 .redeem-page-subtitle {
-  color: var(--graphite);
-  font-family: var(--font-display, "Darky", sans-serif);
-  font-size: clamp(18px, 2.4vw, 24px);
-  line-height: 1.15;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-body-sm);
+  line-height: 1.4;
   margin: 0;
-  max-width: 28ch;
+  max-width: 32ch;
 }
 
 .redeem-search-shell {
   display: grid;
-  gap: 16px;
+  gap: var(--space-2);
 }
 
 .redeem-search-card,
 .redeem-result-card,
 .redeem-inline-success,
 .redeem-toast {
-  background: var(--surface-elevated);
-  border: 1px solid var(--line);
-  border-radius: 0;
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
 }
 
 .redeem-search-card {
-  box-shadow: 3px 3px 0 var(--champagne);
+  box-shadow: var(--shadow-1);
   display: grid;
   gap: 12px;
-  padding: 24px;
+  padding: var(--space-3);
 }
 
 .redeem-search-label,
@@ -64,46 +65,46 @@
 .redeem-inline-success-label,
 .redeem-inline-success-hint,
 .redeem-result-meta dt {
-  color: var(--primary);
-  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
-  font-size: 12px;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-eyebrow);
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 .redeem-search-input {
   appearance: none;
-  background: var(--surface-bright);
-  border: 1px solid var(--dark);
-  border-radius: 0;
-  box-shadow: inset 0 0 0 1px rgba(0, 48, 73, 0.04);
-  color: var(--dark);
-  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
+  background: var(--surface);
+  border: 1px solid var(--ink);
+  border-radius: var(--r-md);
+  color: var(--ink);
+  font-family: var(--font-mono);
   font-size: clamp(28px, 6vw, 52px);
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   min-height: 72px;
   padding: 16px 20px;
   text-transform: uppercase;
+  outline: none;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .redeem-search-input:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 1px var(--primary);
-  outline: none;
+  border-color: var(--brand-red);
+  box-shadow: 0 0 0 4px var(--brand-red-focus);
 }
 
 .redeem-search-input::placeholder {
-  color: var(--text-muted);
+  color: var(--ink-4);
 }
 
 .redeem-search-meta {
   align-items: center;
-  color: var(--graphite);
+  color: var(--ink-3);
   display: flex;
-  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: var(--text-eyebrow);
   font-weight: 700;
   gap: 12px;
   justify-content: space-between;
@@ -112,7 +113,7 @@
 }
 
 .redeem-search-error {
-  color: var(--primary);
+  color: var(--brand-red);
 }
 
 .redeem-inline-success {
@@ -124,33 +125,32 @@
 }
 
 .redeem-inline-success span:last-child {
-  color: var(--dark);
-  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
-  font-size: 14px;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
   font-weight: 700;
 }
 
 .redeem-inline-success--bonus {
-  --gold-flash: #F1C40F;
   align-items: start;
-  background: var(--gold-flash);
-  border: 1px solid var(--dark);
-  border-left: 1px solid var(--dark);
-  border-radius: 0;
-  box-shadow: 8px 8px 0 rgba(0, 48, 73, 0.24);
+  background: var(--editorial-pink);
+  border: 1px solid var(--ink);
+  border-left: 1px solid var(--ink);
+  border-radius: var(--r-2xl);
+  box-shadow: var(--shadow-3);
   display: grid;
   gap: 10px;
-  padding: 20px;
+  padding: var(--space-3);
 }
 
 .redeem-inline-success--bonus .redeem-inline-success-label,
 .redeem-inline-success--bonus .redeem-inline-success-hint {
-  color: var(--dark);
+  color: var(--snow);
 }
 
 .redeem-inline-success-bonus {
-  color: var(--dark);
-  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
+  color: var(--snow);
+  font-family: var(--font-mono);
   font-size: clamp(24px, 4vw, 32px);
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -159,12 +159,12 @@
 }
 
 .redeem-inline-success-description {
-  color: var(--dark);
-  font-family: var(--font-display, "Darky", sans-serif);
+  color: var(--snow);
+  font-family: var(--font-display);
   font-size: clamp(18px, 2vw, 24px);
-  line-height: 1.05;
+  line-height: 1.3;
   margin: 0;
-  max-width: 28ch;
+  max-width: 32ch;
 }
 
 .redeem-inline-success-hint {
@@ -187,12 +187,16 @@
 }
 
 .redeem-result-card {
-  box-shadow: 3px 3px 0 rgba(0, 48, 73, 0.08);
+  box-shadow: var(--shadow-1);
   display: grid;
-  gap: 16px;
+  gap: var(--space-2);
   grid-template-columns: minmax(0, 1fr) auto;
-  padding: 20px;
+  padding: var(--space-3);
+  transition: transform 180ms var(--spring);
 }
+
+.redeem-result-card:hover { transform: translate(1px, 1px); }
+.redeem-result-card:active { transform: translate(2px, 2px) scale(0.98); }
 
 .redeem-result-copy {
   display: grid;
@@ -207,24 +211,24 @@
 }
 
 .redeem-result-handle {
-  color: var(--dark);
-  font-family: var(--font-display, "Darky", sans-serif);
-  font-size: clamp(24px, 3vw, 36px);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--text-h5);
   font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.02;
+  letter-spacing: -0.005em;
+  line-height: 1.3;
   margin: 0;
 }
 
 .redeem-result-time,
 .redeem-result-campaign,
 .redeem-result-meta dd {
-  color: var(--graphite);
-  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
+  color: var(--ink-3);
+  font-family: var(--font-mono);
 }
 
 .redeem-result-time {
-  font-size: 12px;
+  font-size: var(--text-eyebrow);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -232,23 +236,23 @@
 }
 
 .redeem-result-offer {
-  color: var(--dark);
-  font-family: var(--font-display, "Darky", sans-serif);
-  font-size: 22px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--text-h5);
   font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.05;
+  letter-spacing: -0.005em;
+  line-height: 1.3;
   margin: 0;
 }
 
 .redeem-result-campaign {
-  font-size: 14px;
+  font-size: var(--text-small);
   margin: 0;
 }
 
 .redeem-result-meta {
   display: grid;
-  gap: 16px;
+  gap: var(--space-2);
   grid-template-columns: repeat(2, minmax(0, max-content));
   margin: 0;
 }
@@ -259,7 +263,7 @@
 }
 
 .redeem-result-meta dd {
-  font-size: 14px;
+  font-size: var(--text-small);
   font-weight: 700;
   letter-spacing: 0.08em;
   margin: 0;
@@ -272,29 +276,29 @@
 }
 
 .redeem-cta {
-  background: var(--primary);
-  border: 1px solid var(--primary);
-  border-radius: 0;
-  box-shadow: 3px 3px 0 var(--accent);
-  color: var(--surface-bright);
-  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  background: var(--brand-red);
+  border: none;
+  border-radius: var(--r-sm);
+  color: var(--snow);
+  font-family: var(--font-mono);
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  letter-spacing: 0.04em;
   min-height: 56px;
-  min-width: 112px;
-  padding: 0 24px;
+  min-width: 120px;
+  padding: 0 28px;
   text-transform: uppercase;
-  transition:
-    box-shadow 160ms ease,
-    transform 160ms ease,
-    background 160ms ease;
+  cursor: pointer;
+  transition: transform 180ms var(--spring), background 180ms ease;
 }
 
 .redeem-cta:hover:not(:disabled) {
-  background: var(--accent);
-  box-shadow: 6px 6px 0 var(--dark);
-  transform: translate(-1px, -1px);
+  transform: translate(1px, 1px);
+}
+
+.redeem-cta:active:not(:disabled) {
+  transform: translate(2px, 2px) scale(0.98);
+  background: var(--brand-red-deep);
 }
 
 .redeem-cta:disabled {
@@ -313,10 +317,10 @@
 }
 
 .redeem-toast {
-  box-shadow: 4px 4px 0 var(--dark);
-  color: var(--dark);
-  font-family: var(--font-body, "CS Genio Mono", "SF Mono", monospace);
-  font-size: 13px;
+  box-shadow: var(--shadow-2);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-eyebrow);
   font-weight: 700;
   letter-spacing: 0.06em;
   max-width: min(320px, calc(100vw - 32px));
@@ -329,7 +333,7 @@
 }
 
 .redeem-toast--error {
-  border-left: 4px solid var(--primary);
+  border-left: 4px solid var(--brand-red);
 }
 
 @media (max-width: 720px) {
@@ -350,5 +354,19 @@
     bottom: 16px;
     left: 16px;
     right: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .redeem-result-card,
+  .redeem-cta,
+  .redeem-search-input {
+    transition: none !important;
+  }
+  .redeem-result-card:hover,
+  .redeem-result-card:active,
+  .redeem-cta:hover:not(:disabled),
+  .redeem-cta:active:not(:disabled) {
+    transform: none !important;
   }
 }

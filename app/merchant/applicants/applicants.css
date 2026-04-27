@@ -1,3 +1,4 @@
+/* Applicants — Push v12 Product UI register */
 .ap-page {
   display: flex;
   flex-direction: column;
@@ -18,6 +19,7 @@
 .ap-filter-row {
   display: flex;
   gap: var(--space-2);
+  flex-wrap: wrap;
 }
 
 .ap-list {
@@ -28,15 +30,17 @@
 
 .ap-toast {
   align-self: flex-start;
-  border: 1px solid var(--line);
-  background: var(--surface-elevated);
-  color: var(--dark);
-  font-family: "CSGenioMono", sans-serif;
-  font-size: 12px;
+  border: 1px solid var(--hairline);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-eyebrow);
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.12em;
   padding: 10px 14px;
   text-transform: uppercase;
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-1);
 }
 
 .ap-card-grid {
@@ -45,18 +49,24 @@
 }
 
 .ap-card {
-  background: var(--surface-elevated);
-  border: 1px solid var(--line);
-  border-radius: 0;
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-1);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  transition: border-color 150ms ease;
+  padding: var(--space-3);
+  transition: transform 180ms var(--spring), box-shadow 180ms ease;
+  cursor: pointer;
 }
 
 .ap-card:hover {
-  border-color: var(--line-strong);
+  transform: translate(1px, 1px);
+}
+
+.ap-card:active {
+  transform: translate(2px, 2px) scale(0.98);
 }
 
 .ap-card-main {
@@ -68,16 +78,16 @@
 
 .ap-avatar {
   align-items: center;
-  background: var(--primary);
-  border-radius: 50%;
-  color: var(--surface-elevated);
+  background: var(--brand-red);
+  border-radius: var(--r-full);
+  color: var(--snow);
   display: inline-flex;
-  font-family: "CSGenioMono", sans-serif;
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: var(--text-eyebrow);
   font-weight: 700;
   height: 40px;
   justify-content: center;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   width: 40px;
 }
 
@@ -89,23 +99,22 @@
 }
 
 .ap-name {
-  color: var(--dark);
-  font-family: "Darky", sans-serif;
-  font-size: 20px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--text-h5);
   font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.05;
+  letter-spacing: -0.005em;
+  line-height: 1.3;
   margin: 0;
 }
 
 .ap-meta {
-  color: var(--dark);
-  font-family: "CSGenioMono", sans-serif;
-  font-size: 13px;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
   letter-spacing: 0.02em;
-  line-height: 1.3;
+  line-height: 1.4;
   margin: 0;
-  opacity: 0.55;
 }
 
 .ap-badges {
@@ -123,38 +132,37 @@
 }
 
 .ap-roi-value {
-  color: var(--dark);
-  font-family: "Darky", sans-serif;
-  font-size: 32px;
-  font-weight: 900;
-  letter-spacing: -0.05em;
-  line-height: 0.95;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--text-h3);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1;
 }
 
 .ap-roi-label {
-  color: var(--dark);
-  font-family: "CSGenioMono", sans-serif;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  opacity: 0.55;
+  text-transform: uppercase;
 }
 
 .ap-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .ap-action-btn {
-  border-radius: 0;
   min-width: 116px;
-  padding: 12px 18px;
 }
 
 .ap-action-btn:disabled {
   cursor: not-allowed;
   opacity: 0.55;
+  transform: none !important;
 }
 
 .ap-action-link {
@@ -184,10 +192,20 @@
   }
 
   .ap-roi-value {
-    font-size: 28px;
+    font-size: 24px;
   }
 
   .ap-export-btn {
     min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-card {
+    transition: none !important;
+  }
+  .ap-card:hover,
+  .ap-card:active {
+    transform: none !important;
   }
 }

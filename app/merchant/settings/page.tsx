@@ -970,7 +970,7 @@ export default function MerchantSettingsPage() {
                         </td>
                         <td
                           style={{
-                            color: "var(--text-muted)",
+                            color: "var(--ink-3)",
                             fontSize: "var(--text-caption)",
                           }}
                         >
@@ -1093,7 +1093,7 @@ export default function MerchantSettingsPage() {
                   justifyContent: "space-between",
                   alignItems: "center",
                   padding: "16px 0",
-                  borderBottom: "1px solid var(--line)",
+                  borderBottom: "1px solid var(--hairline)",
                 }}
               >
                 <div>
@@ -1102,7 +1102,7 @@ export default function MerchantSettingsPage() {
                       fontFamily: "var(--font-display)",
                       fontSize: 20,
                       fontWeight: 700,
-                      color: "var(--dark)",
+                      color: "var(--ink)",
                     }}
                   >
                     Growth
@@ -1111,7 +1111,7 @@ export default function MerchantSettingsPage() {
                     style={{
                       display: "block",
                       fontSize: "var(--text-small)",
-                      color: "var(--text-muted)",
+                      color: "var(--ink-3)",
                     }}
                   >
                     $69/month · renews May 1, 2026
