@@ -169,7 +169,6 @@
 }
 
 .pay-method-add:hover {
-  background: var(--surface-2);
   border-color: var(--ink);
   transform: translate(1px, 1px);
 }

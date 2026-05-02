@@ -60,12 +60,12 @@
 }
 
 .ac-more:hover {
-  color: var(--snow);
-  background: var(--ink);
+  transform: translate(1px, 1px);
 }
 
 .ac-more:active {
-  transform: translate(1px, 1px) scale(0.98);
+  background: var(--surface-3);
+  transform: translate(2px, 2px) scale(0.98);
 }
 
 .ac-more-icon {

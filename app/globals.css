@@ -486,6 +486,17 @@ p {
   outline-offset: 2px;
 }
 
+/* Small-size modifier for inline / row actions (settings rows, table actions).
+   Compose with any of the 4 filled/ghost variants: `.btn-primary.btn-sm`, etc.
+   Intentionally NOT applied to .btn-pill (already small) or .btn-editorial (single-stamp). */
+.btn-primary.btn-sm,
+.btn-secondary.btn-sm,
+.btn-ink.btn-sm,
+.btn-ghost.btn-sm {
+  padding: 8px 16px;
+  font-size: 14px;
+}
+
 .btn-pill {
   background: var(--surface-3);
   border: none;

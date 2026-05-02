@@ -137,11 +137,11 @@
 }
 
 .loc-add-cta:hover {
-  background: var(--brand-red-deep);
   transform: translate(1px, 1px);
 }
 
 .loc-add-cta:active {
+  background: var(--brand-red-deep);
   transform: translate(2px, 2px) scale(0.98);
 }
 

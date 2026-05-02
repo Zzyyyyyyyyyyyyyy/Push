@@ -2294,6 +2294,22 @@ Optional sixth flavor — reserved for ONE per-page editorial CTA stamp. Identic
 .btn-editorial:active { transform: translate(2px, 2px) scale(0.98); background: var(--editorial-pink-deep); }
 ```
 
+### 9.6.1 Size modifier — `.btn-sm` (📐 STRUCTURED)
+
+Inline / row actions (settings rows, table action buttons, dialog secondary chips) sometimes need a smaller footprint than the default 14×28 padding. Compose the `.btn-sm` modifier with any of the four filled/ghost variants — never invent a new visual. Pill is already small (§ 9.5) and `.btn-editorial` is single-stamp only (§ 9.6); both reject `.btn-sm`.
+
+```css
+.btn-primary.btn-sm,
+.btn-secondary.btn-sm,
+.btn-ink.btn-sm,
+.btn-ghost.btn-sm {
+  padding: 8px 16px;
+  font-size: 14px;
+}
+```
+
+All other base properties (color, transform on hover/active, focus ring) are inherited unchanged from the parent variant. Mobile sizing on the parent variant still applies.
+
 ### 9.7 Button Discipline
 
 1. **Use the 5 (or 6 with Editorial Pink) variants above. No custom buttons.**

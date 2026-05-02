@@ -95,7 +95,7 @@
 }
 
 .apd-close:active {
-  transform: translate(2px, 2px) scale(0.96);
+  transform: translate(2px, 2px) scale(0.98);
 }
 
 .apd-close:focus-visible {

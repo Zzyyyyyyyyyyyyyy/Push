@@ -462,11 +462,11 @@ function ConfirmModal({
       size="md"
       footer={
         <>
-          <button className="btn btn--ghost" onClick={onCancel}>
+          <button className="btn-ghost" onClick={onCancel}>
             Cancel
           </button>
           <button
-            className="btn btn--danger"
+            className="btn-primary"
             disabled={!ready}
             onClick={onConfirm}
             style={{ opacity: ready ? 1 : 0.4 }}
@@ -515,11 +515,11 @@ function InviteModal({
       size="md"
       footer={
         <>
-          <button className="btn btn--ghost" onClick={onCancel}>
+          <button className="btn-ghost" onClick={onCancel}>
             Cancel
           </button>
           <button
-            className="btn btn--primary"
+            className="btn-primary"
             disabled={!email.includes("@")}
             onClick={() => onInvite(email, role)}
             style={{ opacity: email.includes("@") ? 1 : 0.4 }}
@@ -588,11 +588,11 @@ function NewKeyModal({
       size="md"
       footer={
         <>
-          <button className="btn btn--ghost" onClick={onCancel}>
+          <button className="btn-ghost" onClick={onCancel}>
             Cancel
           </button>
           <button
-            className="btn btn--primary"
+            className="btn-primary"
             disabled={!name.trim() || selectedScopes.length === 0}
             onClick={() => onCreate(name.trim(), selectedScopes)}
             style={{
@@ -915,7 +915,7 @@ export default function MerchantSettingsPage() {
                     PNG or SVG, min 200×200px
                   </span>
                   <button
-                    className="btn btn--ghost btn--sm"
+                    className="btn-ghost btn-sm"
                     style={{ marginTop: 8 }}
                     type="button"
                     onClick={handleLogoPick}
@@ -1033,7 +1033,7 @@ export default function MerchantSettingsPage() {
                         <td>
                           {member.role !== "owner" && (
                             <button
-                              className="btn btn--ghost btn--sm"
+                              className="btn-ghost btn-sm"
                               onClick={() =>
                                 setModal({
                                   type: "remove",
@@ -1052,7 +1052,7 @@ export default function MerchantSettingsPage() {
               </div>
               <div style={{ marginTop: 16 }}>
                 <button
-                  className="btn btn--primary btn--sm"
+                  className="btn-primary btn-sm"
                   onClick={() => setModal("invite")}
                 >
                   + Invite member
@@ -1172,7 +1172,7 @@ export default function MerchantSettingsPage() {
                   </span>
                 </div>
                 <Link
-                  className="btn btn--ghost btn--sm"
+                  className="btn-ghost btn-sm"
                   href="/merchant/billing"
                 >
                   Change plan
@@ -1192,7 +1192,7 @@ export default function MerchantSettingsPage() {
                 receipts.
               </p>
               <Link
-                className="btn btn--ghost btn--sm"
+                className="btn-ghost btn-sm"
                 href="/merchant/billing"
               >
                 Open billing portal
@@ -1218,7 +1218,7 @@ export default function MerchantSettingsPage() {
                 </span>
                 <code className="api-key-reveal__value">{newKeyRevealed}</code>
                 <button
-                  className="btn btn--ghost btn--sm"
+                  className="btn-ghost btn-sm"
                   onClick={() => {
                     navigator.clipboard.writeText(newKeyRevealed);
                   }}
@@ -1226,7 +1226,7 @@ export default function MerchantSettingsPage() {
                   Copy key
                 </button>
                 <button
-                  className="btn btn--ghost btn--sm"
+                  className="btn-ghost btn-sm"
                   style={{ marginTop: 4 }}
                   onClick={() => setNewKeyRevealed(null)}
                 >
@@ -1245,7 +1245,7 @@ export default function MerchantSettingsPage() {
                     <span className="api-key-row__name">{key.name}</span>
                     <div className="api-key-actions">
                       <button
-                        className="btn btn--danger btn--sm"
+                        className="btn-primary btn-sm"
                         onClick={() =>
                           setModal({ type: "revoke", keyId: key.id })
                         }
@@ -1274,7 +1274,7 @@ export default function MerchantSettingsPage() {
               ))}
               <div style={{ marginTop: 16 }}>
                 <button
-                  className="btn btn--primary btn--sm"
+                  className="btn-primary btn-sm"
                   onClick={() => setModal("new-key")}
                 >
                   Generate new key
@@ -1309,7 +1309,7 @@ export default function MerchantSettingsPage() {
               />
               <div style={{ paddingTop: 16 }}>
                 <button
-                  className="btn btn--ghost btn--sm"
+                  className="btn-ghost btn-sm"
                   type="button"
                   onClick={handleExportData}
                 >
@@ -1342,7 +1342,7 @@ export default function MerchantSettingsPage() {
                   </span>
                 </div>
                 <button
-                  className="btn btn--ghost btn--sm"
+                  className="btn-ghost btn-sm"
                   onClick={() => setModal("deactivate")}
                 >
                   Deactivate
@@ -1358,7 +1358,7 @@ export default function MerchantSettingsPage() {
                   </span>
                 </div>
                 <button
-                  className="btn btn--danger btn--sm"
+                  className="btn-primary btn-sm"
                   onClick={() => setModal("delete")}
                 >
                   Delete
@@ -1387,7 +1387,7 @@ export default function MerchantSettingsPage() {
           </span>
           <div className="settings-save-bar__actions">
             <button
-              className="btn btn--ghost btn--sm"
+              className="btn-ghost btn-sm"
               onClick={() => {
                 setSettings(savedSnapshot.settings);
                 setTeam(savedSnapshot.team);
@@ -1399,7 +1399,7 @@ export default function MerchantSettingsPage() {
               Discard
             </button>
             <button
-              className="btn btn--primary btn--sm"
+              className="btn-primary btn-sm"
               onClick={save}
               disabled={saveStatus === "saving"}
             >
