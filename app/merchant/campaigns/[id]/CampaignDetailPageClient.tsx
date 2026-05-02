@@ -281,7 +281,7 @@ export default function CampaignDetailPageClient({
             <hr className="cd-divider" />
             <CampaignActions campaignId={campaign.id} initialStatus={normalizeActionStatus(campaign.status)} />
             <p className="cd-meta">Budget used: {formatUsd(budgetUsed)}</p>
-            <p className="cd-meta">Status: {campaign.status.toUpperCase()}</p>
+            <p className="cd-meta">Status: {campaign.status.charAt(0).toUpperCase() + campaign.status.slice(1)}</p>
             <p className="cd-meta">Deadline: {formatDate(campaign.end_date)}</p>
           </div>
         </aside>
