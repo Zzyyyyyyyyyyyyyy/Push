@@ -1,5 +1,98 @@
 # Merchant Progress Log
 
+## 2026-05-02 (evening) — Bespoke-button consolidation: 5 → canonical § 9 variants
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`, third run of the day)
+- Loop count: 1 (verification PASS on first pass)
+
+### Project state at start
+- Branch: `main`, 53 commits ahead of origin, 96 behind.
+- Last meaningful commit: `bebfad7c` (previous run's progress note for the settings v10 burn-down + § 9.0 hover/active fixes).
+- Pending changes pre-run: `.claude/plan.md`, `Design.md` (large user WIP — v11→v12 consolidation, §20→§19 renumber), `next-env.d.ts`. **Untouched by this run** — preserved on disk per the established convention.
+- Stale `.claude/worktrees/` entries (locked, not from this task; left alone).
+- Untracked Firebase scaffolding (`.firebaserc`, `apphosting.yaml`, `firebase.json`) — left alone, out of scope.
+
+### Design specs read
+- `Design.md` — § 9 Unified Button System (5 variants, no exceptions), § 9.5 Pill (`background: var(--surface-3)` rest, `[aria-pressed="true"]` ink fill), § 9.7.1 button discipline (no per-page custom buttons).
+- `app/globals.css:372-540` — actual canonical button definitions (the source of truth for what `.btn-primary` / `.btn-pill` produce).
+- `progress/merchant-progress.md` — most recent entry; previous run flagged the bespoke-button consolidation as the top "highest-impact next batch", with `.qr-toggle / .notif-toggle / .an-time-range / .cm-cta-pill / .loc-view-toggle__button` as the 5 simplest wins.
+
+### Goal of this run
+Eliminate 5 of the 10 remaining one-off button classes by either (a) deleting them where they're orphaned or (b) replacing call sites with canonical `.btn-primary` / `.btn-pill` per § 9.7.1 ("5 unified variants only").
+
+### Audit finding (mid-run pivot)
+Two of the 5 targets — `.qr-toggle` and `.notif-toggle` — were **DEAD CSS, never referenced from any TSX**. They're orphans from commit `ae0d58d6` (P0 dead-button fix) where the call sites were already migrated to `.btn-primary`/`.btn-pill`/etc., but the CSS rules were never deleted. So this run's plan split into two motions: delete dead CSS for those two, real migration for the other three.
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `app/merchant/qr-codes/qr-codes.css` | Deleted dead `.qr-actions` wrapper (was lines 14-17) and dead `.qr-toggle / :hover / :active` rules (was 19-42). Cleaned the `prefers-reduced-motion` block (was 175-186) to remove `.qr-toggle` references — only `.qr-poster-card` remains. ~30 lines removed. |
+| `app/merchant/notifications/notifications.css` | Deleted dead `.notif-toggle / :hover / :active` rules (was 30-52). Cleaned the `prefers-reduced-motion` block (was 193-204) to remove `.notif-toggle` references. `.notif-actions` wrapper retained (it IS used at `notifications/page.tsx:156`). ~28 lines removed. |
+| `app/merchant/analytics/analytics.css` | Deleted `.an-time-range / :hover / :active` block (was 25-50). Cleaned the `prefers-reduced-motion` block (was 624+) to remove `.an-time-range`. ~30 lines removed. |
+| `app/merchant/analytics/AnalyticsPageClient.tsx` | `className="an-time-range"` → `className="btn-primary"` on the time-range trigger button (line 232). Listbox dropdown wiring (`aria-haspopup`, listbox menu, options) unchanged. |
+| `app/merchant/campaigns/campaigns.css` | Deleted `.cm-cta-pill / :hover / :active` block (was 28-55). Mobile rule rewritten: `.cm-cta-pill { width: 100%; }` → `.cm-page .ms-page-header-action .btn-primary { width: 100%; justify-content: center; }`. ~30 lines net change. |
+| `app/merchant/campaigns/CampaignsPageClient.tsx` | `<Link className="cm-cta-pill">` → `<Link className="btn-primary">` (line 92). Inner `<svg className="cm-cta-icon">` icon kept — composes with `.btn-primary`'s `gap: 8px`. |
+| `app/merchant/locations/locations.css` | Deleted `.loc-view-toggle` surface-3 wrapper (was 240-246) and `.loc-view-toggle__button / :hover / --active` modifier rules (was 248-270). Cleaned the `prefers-reduced-motion` block (was 580-586) to remove `.loc-view-toggle__button`. ~36 lines removed. |
+| `app/merchant/locations/LocationsPageClient.tsx` | Replaced the bespoke segmented-control JSX (was 188-215, 28 lines: `<div className="loc-view-toggle"><button ... aria-pressed={view==='list'}>List</button>...`) with a `<FilterTabs tabs={[{value:'list',label:'List'},{value:'map',label:'Map'}]} value={view} onChange={(v) => setView(v as ViewMode)} />` invocation. The shared `FilterTabs` component composes `.btn-pill[aria-pressed]` per § 9.5. |
+
+### Files deleted / merged
+- None this run — all changes were in-file rule deletions or replacements.
+
+### Button & interaction outcomes
+| Site | Before | After |
+|------|--------|-------|
+| `.qr-toggle` (qr-codes) | Dead CSS (orphan from `ae0d58d6`) — bespoke ghost-style with `:hover { color: var(--brand-red); }` (also a § 9.0 hover-color violation, irrelevant since dead). | DELETED. Call sites already use canonical `.btn-primary` (Generate new QR `<Link>`). |
+| `.notif-toggle` (notifications) | Dead CSS (orphan from `ae0d58d6`) — bespoke ghost-style. | DELETED. The notifications page uses `<FilterTabs>` for ALL/UNREAD switching; no toggle button needed. |
+| `.an-time-range` (analytics LAST 30 DAYS ↓) | Bespoke filled brand-red pill (`--r-pill` radius, 12×20 padding, 14px font, 700 weight). § 9.7.1 violation. | Canonical `.btn-primary` (`--r-sm` 8px radius, 14×28 padding, 16px font, 600 weight). Square corners now match `.btn-primary` everywhere else. Listbox dropdown still opens/closes. |
+| `.cm-cta-pill` (campaigns NEW CAMPAIGN +) | Bespoke filled brand-red pill (same shape as `.an-time-range`). § 9.7.1 violation. | Canonical `.btn-primary`. SVG `+` icon retained inside via `.cm-cta-icon` (geometry-only class, doesn't conflict). |
+| `.loc-view-toggle__button` (locations LIST/MAP) | Bespoke segmented control inside `.loc-view-toggle` surface-3 wrapper. Active state was `.loc-view-toggle__button--active` (ink fill + snow text). | Two canonical `.btn-pill` siblings rendered via `<FilterTabs>`. Active state via `aria-pressed="true"` (canonical § 9.5 ink fill + snow text). Now visually consistent with the city-filter `<FilterTabs>` sibling on the same row. |
+
+### Design.md updated?
+**No.** All migrations resolved violations of existing § 9 / § 9.5 / § 9.7.1 rules — no new tokens or modifiers introduced. The `.btn-sm` modifier (added in the previous run) was not needed for any of these sites.
+
+### Subagents used
+- **Verification subagent** (Claude Code `general-purpose`) — independent read-only pass. Ran `npx tsc --noEmit` (clean), grepped `app/` and `components/` for any of the 5 deleted/migrated class names (zero hits), grepped each modified CSS file for the deleted rules (zero hits each), confirmed each modified TSX file uses the new canonical class/component, curl-fetched all 5 affected merchant routes (`/campaigns`, `/analytics`, `/locations`, `/qr-codes`, `/notifications` — all HTTP 200), and confirmed no `.btn-primary` / `.btn-pill` overrides remain in the migrated CSS files (the one mobile rule under `.cm-page .ms-page-header-action .btn-primary` only mutates `width` + `justify-content`, both layout-only — not a § 9 violation). PASS on all 7 items.
+
+Per task spec: NO Codex subagents used.
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` clean.
+- Browser preview (server `87295a21` on `:3931`):
+  - `/merchant/campaigns` — `.cm-page .ms-page-header-action a.btn-primary` computed: `background-color: rgb(193, 18, 31)` (brand-red), `color: rgb(255, 255, 255)`, `padding: 14px 28px`, `font-size: 16px`, `font-family: CSGenioMono...`, `height: 50.4px`. Snapshot confirms "+ NEW CAMPAIGN" pill renders with the SVG `+` icon at the expected gap.
+  - `/merchant/analytics` — `.an-range-wrap > button.btn-primary` computed: identical canonical values (`rgb(193, 18, 31)`, 14×28 padding, 16px mono). Listbox dropdown unaffected.
+  - `/merchant/locations` — first `<FilterTabs>` (view toggle): LIST `aria-pressed="true"` shows `background: rgb(10, 10, 10)` ink + `color: rgb(255, 255, 255)` snow; MAP `aria-pressed="false"` shows `background: rgb(236, 233, 224)` surface-3 + `color: rgb(10, 10, 10)` ink. Both buttons `padding: 8px 18px`, 14px mono — canonical `.btn-pill`. Programmatically clicked MAP → state correctly toggles to `aria-pressed="true"` on MAP and `false` on LIST. Map view renders.
+  - `/merchant/qr-codes` — page renders cleanly, no console errors. `.btn-primary` "Generate new QR" `<Link>` (already canonical) intact.
+  - `/merchant/notifications` — page renders cleanly, no console errors. ALL/UNREAD `<FilterTabs>` works.
+- Console: zero errors across all 5 visited routes.
+- Independent verification subagent: 7/7 PASS.
+
+No round 2 needed.
+
+### Commits
+- `0c836f59` — refactor(merchant): bespoke-button consolidation — 5 → canonical § 9 variants
+- (this progress note's commit hash filled in by the next entry)
+
+### Unresolved / deferred (carried over, with this run's items dropped)
+1. **Bespoke buttons (5 one-off classes remaining; was 10)** — `.loc-add-cta`, `.redeem-cta`, `.msg-composer-send` (kept — circular send button has unique geometry per prior note), `.pay-link-btn`, `.pay-method-add`, `.pay-preset-btn`. Still violate § 9.7.1. Next-batch candidates: `.loc-add-cta`, `.redeem-cta`, `.pay-preset-btn` look mechanical.
+2. **Settings inline-style sprawl** (15+ `style={{}}` blocks in `settings/page.tsx`) — bypasses the type scale. Refactor candidate.
+3. **Mock data leaks**: dashboard inbox/locations always pulls mock; analytics trend deltas hardcoded; settings DEFAULT_TEAM ships fake names; locations detail `trendSeries` hardcoded. Defer until backend lands.
+4. **Payments↔Billing merger candidate** — both pages overlap heavily.
+5. **PosterPreview orphans** — `components/merchant/qr/PosterPreview.tsx` and `app/merchant/qr-codes/PosterPreview.tsx` unused but contain real component code; likely WIP.
+6. **Sweep `app/merchant/**/*.css` for any remaining cream-on-card-surface violations** not covered by previous runs (locations detail, applicants, analytics, campaigns detail, messages cards).
+
+### Where the next AI should pick up
+**Highest-impact next batches (in order)**:
+1. Continue bespoke-button consolidation — pick 3-4 of the 5 remaining one-offs and migrate. The simplest wins now look like: `.loc-add-cta` (single-page brand-red pill, similar shape to the just-migrated `.cm-cta-pill` and `.an-time-range`), `.redeem-cta`, `.pay-preset-btn`. The two genuinely-bespoke buttons that may stay (`.msg-composer-send` circular send, plus any unique payments geometry) should be documented in Design.md § 9 as approved exceptions if kept.
+2. Cream-on-card-surface sweep across `locations/[id]`, `applicants`, `analytics`, `campaigns/[id]`, `messages` cards — confirmed-not-yet-checked from a prior re-skin pass.
+3. Settings inline-style sprawl (`settings/page.tsx`) — 15+ `style={{}}` blocks bypass the type scale; convert to CSS classes.
+4. Wire dashboard inbox/locations + analytics trend deltas to real API once backend endpoints are live.
+
+**Reference docs the next AI must read first**: `Design.md` (v12 — § 9 button system + § 9.0 hover-vs-press direction rule + § 9.5 Pill + § 9.6.1 `.btn-sm` modifier), this file's most recent entries, `app/globals.css:372-540` (canonical button source of truth), the most recent commits.
+
+---
+
 ## 2026-05-02 (afternoon) — Settings v10 button burn-down + § 9.0 hover/active cleanup
 
 ### Run timing
