@@ -115,7 +115,7 @@ Per task spec: NO Codex subagents used.
 No round 2 needed.
 
 ### Commits
-(filled in by commit step)
+- `ae0d58d6` — fix(merchant): wire P0 dead buttons, add /locations/new, clean up cruft
 
 ### Unresolved / deferred
 1. **Cream→snow re-skin on `/qr-codes`, `/billing`, `/payments`, `/notifications`, `/redeem` cards** — § 1.10 Design.md violation flagged by the design review. ~6 files, mechanical edits. Not done this run to keep diff focused on P0 dead buttons.
