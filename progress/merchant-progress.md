@@ -1,5 +1,108 @@
 # Merchant Progress Log
 
+## 2026-05-02 (run 18, overnight) — `/merchant/campaigns/[id]` mock fallback when `USE_MOCK=1` (unblocks live e2e for run-17 WAI-ARIA tabs)
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`, eighteenth run of the day).
+- Loop count: 1 (independent verification PASS on first pass — 13/13 checkpoints).
+
+### Project state at start
+- Branch: `main`, ~107 commits ahead of origin, 96 behind.
+- Last meaningful commit before this run: `b20d5dc8` (run 17 progress log entry).
+- Pending pre-run changes (user WIP, untouched by this run): `.claude/plan.md`, `Design.md` (still WIP — do not disturb), `next-env.d.ts`.
+- Stale `.claude/worktrees/` entries (5 locked, pre-existing — left alone).
+- Untracked Firebase scaffolding (`.firebaserc`, `apphosting.yaml`, `firebase.json`) — left alone, out of scope.
+- Live preview server `merchant-app` running on port 3931 (serverId `87295a21`).
+- `.env.local` has `NEXT_PUBLIC_USE_MOCK=1` (so the new fallback activates immediately).
+
+### Design specs read
+- `Design.md` — left unread/untouched per protocol (still in user WIP).
+- `progress/merchant-progress.md` runs 15–17 — context for the deferred mock-fallback item flagged as run-17 deferred #1 ("Mock fallback for `/api/merchant/campaigns/[id]`").
+- `app/merchant/messages/page.tsx:7-15` — canonical `NEXT_PUBLIC_USE_MOCK === '1'` short-circuit pattern this change mirrors.
+- `lib/data/types.ts:20-42` — `Campaign` type shape (21 required fields incl. `CampaignStatus` enum).
+- `lib/data/api-client.ts:343-367` — `AttributionSummary` shape (`by_creator`, `by_location`, `by_day` arrays).
+- `app/merchant/campaigns/mock.ts` — `CampaignRecord[]` source of truth for the 5 demo campaigns + `getCampaignById(id)` helper.
+- `app/merchant/campaigns/[id]/CampaignDetailPageClient.tsx` — consumer of `CampaignDetailPageData`; tabs (`role="tab"` + `aria-selected` + `aria-controls`, roving tabindex) and panels (`role="tabpanel"` + `aria-labelledby`) from run 17.
+
+### Goal of this run
+Close run-17 deferred item #1. Run 17 refactored the campaign detail tabs to W3C WAI-ARIA Authoring Practices but couldn't live-verify them — `/api/merchant/campaigns/[id]` returns 500 (Supabase env vars are blank in dev), so every campaign detail URL hit the EmptyState branch. Add a frontend-only mock fallback so when `NEXT_PUBLIC_USE_MOCK=1` the route synthesizes a `Campaign` + `AttributionSummary` from the existing `CampaignRecord` mocks. Unblocks live e2e of the run-17 tabs and any future detail-page additions.
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `app/merchant/campaigns/[id]/page.tsx` | **+123/-1.** Added `USE_MOCK` constant (mirrors `messages/page.tsx:7-9`) and `DEMO_MERCHANT_ID = 'demo-merchant-001'` (matches `messages/page.tsx`). Added 4 helpers: (1) `RECORD_STATUS_TO_ENUM` — maps `CampaignRecord['status']` string union (`active`/`paused`/`draft`/`closed`) to `CampaignStatus` enum (`closed → CampaignStatus.Completed` so the badge logic in `CampaignDetailPageClient.tsx:45-51` round-trips correctly back to `'closed'`); (2) `humanizeLocationId` — `loc-bed-stuy` → `Bed Stuy` for `by_location.location_id` display; (3) `campaignRecordToCampaign` — maps every required `Campaign` field (handles renames `budgetTotal→budget_total`, `budgetUsed→budget_total - budget_remaining`, `closeDate→end_date`, etc.; defaults `lat/lng=0`, `tags=[]`, `max_creators=Math.max(creators.length, 12)`, `accepted_creators=creators.length`); (4) `synthesizeAttributionSummary` — derives `totalVerified=budgetUsed/payoutPerConversion`, `totalScans=verified/0.62`, `revenue_attributed=budgetUsed*1.85` cents; distributes per-creator weighted by ROI (`creator_id` stores the **name** so panels read "Maya Johnson" not "cr-1"); per-location splits evenly; 7-day `by_day` window from `createdAt` with deterministic sine-based factor for visual variability; `roi` averaged across creators; `fraud_flags` = ~2.5% of total scans (min 2). Plus `getMockCampaignDetailPageData(id)` dispatcher which uses `getCampaignById(id)` — when id is unknown, falls through to the same `{ campaign: null, summary: attributionFallback() }` shape as the API-not-found branch. New short-circuit at the top of `getCampaignDetailPageData`: `if (USE_MOCK) return getMockCampaignDetailPageData(id);` — original `Promise.all` + `fetchMerchantJson` path is preserved untouched below it. |
+
+### Files deleted / merged
+- None this run.
+
+### Button & interaction outcomes (live e2e on `/merchant/campaigns/demo-campaign-001`)
+| Site | Before | After |
+|------|--------|-------|
+| Campaign detail page (any id) | Always rendered EmptyState ("Campaign not found") because backend 500s. The run-17 WAI-ARIA tabs were unreachable live. | All 5 demo campaigns render synthetic data: KPIs, 4 tabs, sticky budget card, bottom progress bar. Verified e2e: `demo-campaign-001` → 703 scans / 436 verified / $8,880; `demo-campaign-mc-003` (draft) → 242/150/$2,220; `cpg-9110` (multi-location) → 731/453/$12,580. |
+| Tab — overview | (unreachable) | Renders campaign brief, status badge, dates, locations count, and 6-row budget grid. |
+| Tab — creators | (unreachable) | 3 named creators (Sofia Martinez / Maya Johnson / Theo Park for demo-001) sorted by revenue desc, with per-creator scans/verified/revenue/ROI bar. |
+| Tab — locations | (unreachable) | Humanized labels ("Bed Stuy" for demo-001; "Bushwick" + "Williamsburg" for cpg-9110), each with scans · revenue. |
+| Tab — timeline | (unreachable) | 7 daily entries with deterministic synthesized scans/verified counts. |
+| Run-17 keyboard nav (ArrowLeft/Right wrap, Home, End) | Could only be checklist-verified against source. | **Live verified**: ArrowRight (overview→creators), End (→timeline), Home (→overview), ArrowLeft from overview wraps to timeline. Roving tabindex confirmed (only the active tab has `tabIndex=0`). |
+| Empty state for unknown ids | Worked (every id was unknown to backend). | Still works — `nonexistent-id-xyz` → "Campaign not found" + back-to-campaigns CTA. |
+| API path when `USE_MOCK !== '1'` | Default. | Untouched — the new short-circuit returns early before the `Promise.all` of `fetchMerchantJson` calls; that path is reachable when the env var is absent or set to anything other than `'1'`. |
+
+### Design.md updated?
+**No.** Pure logic addition — no new tokens, no CSS, no class names. Zero raw hex/rgba in the diff (verified via `grep -E '#[0-9a-fA-F]{3,8}|rgba?\('`). All visual rendering still flows through the existing `CampaignDetailPageClient` + `campaigns.css` from run 17.
+
+### Subagents used
+- **Independent verification subagent** (Claude Code `general-purpose`, read-only) — 13-checkpoint pass: typecheck, mapper field correctness vs `Campaign` type, status enum round-trip, synthesis math sanity (verified 703/436/$8,880 against the math), location humanization, `by_day` shape (7 entries, ISO `YYYY-MM-DD`, integers ≥ 0), empty-state preservation, API path preserved when `USE_MOCK` off, runtime e2e via the live preview (4 tabs render on demo-001, multi-location cpg-9110 splits, nonexistent id shows empty state), no new compile errors mentioning `page.tsx`, diff scope (only the 1 expected file), run-17 WAI-ARIA invariants preserved, token discipline (zero hex/rgba). Returned **13/13 PASS** on first pass.
+
+Per task spec: **NO Codex subagents used.** Implementation done inline by the main agent — single concern, single file (~120 LOC inline), well within the protocol's tiny-task carve-out.
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` exit 0, zero output.
+- Browser preview (server `87295a21` on `:3931`):
+  - `/merchant/campaigns/demo-campaign-001` → h1 "Free Latte for a 30-Second Reel"; 4 tabs (`role="tab"`, only `overview` has `aria-selected="true"` + `tabindex="0"`); KPI numerals 703 / 436 / $8,880; click `#cd-tab-creators` → 3 rows Sofia / Maya / Theo with revenues $8,038.8 / $5,273.4 / $3,828; click `#cd-tab-locations` → "Bed Stuy 703 scans · $8,880"; click `#cd-tab-timeline` → 7 entries Mar 27 – Apr 2 each with synthesized scans/verified.
+  - Keyboard nav (programmatic `KeyboardEvent` dispatch): ArrowRight from overview → creators; End → timeline; Home → overview; ArrowLeft from overview → timeline (wrap). Each branch's preventDefault from run 17 confirmed by the focus-jump landing exactly where expected.
+  - `/merchant/campaigns/cpg-9110` (multi-location) → 2 location rows split (Bushwick + Williamsburg, $6,290 each).
+  - `/merchant/campaigns/demo-campaign-mc-003` (draft status) → renders cleanly; KPIs reflect smaller `budgetUsed` (242/150/$2,220).
+  - `/merchant/campaigns/nonexistent-id-xyz` → "Campaign not found" + back-to-campaigns CTA.
+- Console: only buffer-stale errors at `CampaignDetailPageClient.tsx:239:15 </>` from run-17 intermediate edits (same noise documented in run-17 progress line 57); current line 239 is `</div>` — verified. No new errors mentioning `page.tsx`.
+- Diff scope: only `app/merchant/campaigns/[id]/page.tsx` changed by this run. User-WIP files (`.claude/plan.md`, `Design.md`, `next-env.d.ts`) unchanged by this run.
+- Independent verification subagent: 13/13 PASS.
+
+No round 2 needed.
+
+### Commits
+- `b11c9a9c` — fix(merchant): mock fallback for /merchant/campaigns/[id] when USE_MOCK=1
+- `<TBD>` — docs(progress): record 2026-05-02 run 18 — campaign detail mock fallback unblocks live e2e
+
+### Unresolved / deferred (carried forward + new this run)
+1. **`Design.md § 9` named exception for `.qr-card__action--primary`** — formalize the ink-fill tertiary variant once user WIP lands. (carried from run 16)
+2. **`Design.md § 9` `.btn-pill` dual-state note** — `[aria-pressed='true']` (toggle-button context) and `[aria-selected='true']` (role=tab context) should both be documented as canonical ink-fill triggers. (carried from run 17)
+3. **`Design.md § 2` `--scrim` row** — once user WIP lands. (carried from run 15)
+4. **Backend 500s on `/api/merchant/settings`, `/api/merchant/campaigns` (LIST + DETAIL), `/api/merchant/attribution/summary`** — out of FE scope. The DETAIL one is now masked when `USE_MOCK=1` for visual QA, but the underlying issue (Supabase not configured) still affects every other write path. (carried)
+5. **Mock data leaks** — dashboard inbox/locations always pull mock; analytics trend deltas hardcoded; settings DEFAULT_TEAM ships fake names; locations detail `trendSeries` hardcoded; dashboard MTD direction hard-coded `'down'`. (carried)
+6. **Payments↔Billing merger candidate** — both pages overlap heavily on wallet/top-up/methods/history. (carried)
+7. **Analytics range-window propagation** — listbox sets local state but server data isn't refetched. (carried)
+8. **Bespoke buttons** — `.pay-method-add` and `.msg-composer-send` still pending Design.md § 9 entry. (carried — blocked by user WIP)
+9. **External QR generator dependency** — `api.qrserver.com` is a third-party. (carried from run 16)
+10. **Stale locked worktrees** in `.claude/worktrees/` — 5 entries, pre-existing leaks; user-managed. (carried)
+11. **Campaigns LIST page silent 500 swallow** (`app/merchant/campaigns/page.tsx:9-10`) — also doesn't fall back to mocks even with `USE_MOCK=1`, because the LIST call goes through `api-client.ts` which has its own broken `as unknown as Campaign[]` coercion path on `DEMO_CAMPAIGNS`. **NEW deferred this run.** Worth a follow-up: mirror the same `USE_MOCK` short-circuit in `app/merchant/campaigns/page.tsx` using the proper `MOCK_CAMPAIGNS` (CampaignRecord[]) source plus the same `campaignRecordToCampaign` mapper. Would close another long-standing rendering gap.
+12. **`api-client.ts:596` and `:752` unsafe `(DEMO_CAMPAIGNS as unknown as Campaign[])` coercion** — `DemoCampaign` shape doesn't match `Campaign` (different field names). Consumers of `creatorMock.getCampaigns()` / `merchantMock.getCampaigns()` see a Campaign-typed value with most fields wrong. Frontend bug, but masked because LIST page falls back to `[]` on the apparent failure. **NEW deferred this run** (flagged by audit subagent).
+
+### Where the next AI should pick up
+With this run, every WAI-ARIA navigation pattern in the merchant tree (campaign detail tabs from run 17) is now **live-verifiable** on a running dev server. The campaign detail page is the deepest detail surface in the merchant tree — having it render proper synthetic data unblocks future tabs / charts / actions on this route too.
+
+**Highest-impact next batches (in order)**:
+1. **Mirror the same `USE_MOCK` fallback on `app/merchant/campaigns/page.tsx`** — the LIST page currently falls back to `[]` (silent empty state) when `getCampaigns()` errors, even with `USE_MOCK=1`. The same `campaignRecordToCampaign` mapper added in this run can be reused (move it to a shared module — e.g., `app/merchant/campaigns/mockMapper.ts` — once both routes need it). Also cleans up unresolved deferred #11.
+2. **Fix the `as unknown as Campaign[]` coercion in `lib/data/api-client.ts:596,752`** — replace the cast with the proper `campaignRecordToCampaign(record)` mapping over `MOCK_CAMPAIGNS` (`app/merchant/campaigns/mock.ts`). Closes deferred #12.
+3. **Bespoke button consolidation in Design.md § 9** — formalize `.pay-method-add` + `.msg-composer-send` + `.qr-card__action--primary` once user finishes WIP `Design.md`. Add a `.btn-pill` dual-state note (`[aria-pressed]` for toggle, `[aria-selected]` for tabs).
+4. **Payments↔Billing merger** — risky but high-leverage cleanup once the wallet UX direction is decided.
+5. **Analytics range-window propagation** — wire query-param + server fetch, or remove the affordance.
+6. **Wire `/api/merchant/settings`, `/api/merchant/campaigns`, `/api/merchant/attribution/summary`** — backend; unblocks end-to-end verification beyond mock mode.
+
+**Reference docs the next AI must read first**: `Design.md` (v12 — § 1.1 Closed Allowed-Color List, § 2 token list, § 9 button system), this file's most recent entries (runs 13–18), `app/globals.css` (token source of truth — `.btn-pill` system at 501-541), `app/merchant/campaigns/[id]/page.tsx` (the new mapper + fallback added this run, source of truth for any LIST-side reuse), and the most recent commits.
+
+---
+
 ## 2026-05-02 (run 17, overnight) — Campaign detail tabs adopt WAI-ARIA tabs pattern (role=tab/tabpanel, roving tabindex, arrow-key nav)
 
 ### Run timing
