@@ -1,5 +1,119 @@
 # Merchant Progress Log
 
+## 2026-05-02 (overnight) — Settings inline-style sprawl: 16 → typed CSS classes
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`, fifth run of the day)
+- Loop count: 1 (verification PASS on first pass — static + browser-preview runtime spot-check)
+
+### Project state at start
+- Branch: `main`, 56 commits ahead of origin, 96 behind.
+- Last meaningful commit: `3b0ddf8c` (previous run's progress note for late-evening bespoke-button consolidation wave 2).
+- Pending pre-run changes: `.claude/plan.md`, `Design.md` (large user WIP — v11→v12 consolidation), `next-env.d.ts`. **Untouched by this run** — preserved per the established convention.
+- Stale `.claude/worktrees/` entries (locked, not from this task; left alone).
+- Untracked Firebase scaffolding (`.firebaserc`, `apphosting.yaml`, `firebase.json`) — left alone, out of scope.
+
+### Design specs read
+- `progress/merchant-progress.md` — most recent entry (line 95) flagged settings inline-style sprawl as the **highest-impact next batch**, with cream-on-card-surface sweep + bespoke-button formalisation listed after.
+- `app/globals.css` — token reference (`--space-1`=8px, `--space-2`=16px, `--text-small`, `--text-caption`, `--ink`, `--ink-3`, `--hairline`, `--font-display`, `--graphite`).
+- `Design.md` § 9.1 — canonical `.btn-primary:disabled` styling (used to justify dropping 3 opacity overrides).
+- `components/settings/settings.css` — current 951-line CSS file; existing `.api-key-row__*` BEM convention to mirror.
+
+### Goal of this run
+Eliminate the 16 inline `style={{}}` blocks in `app/merchant/settings/page.tsx`. Each was either bypassing the type scale (raw 16/8/4px margins, 20px display heading) or fighting canonical button styling (3 disabled-state opacity overrides). Goal: every block becomes either (a) a typed CSS class in `settings.css` using design tokens, or (b) intentionally dropped because canonical handled it.
+
+### Pre-flight check (skipped items)
+Quick `grep` confirmed:
+- Settings inline-style sprawl: **16 blocks** (matches previous run's count) — proceeding.
+- Cream-on-card-surface sweep: **0 hits** in `app/merchant` and `components/merchant` for `--cream` / `var(--cream)` / `background.*cream`. Previous re-skin runs (`86ae77d8`, `b7a656c9`) closed this cleanly. Item 2 from the deferred list now resolved — drop from queue.
+- 2 remaining bespoke buttons (`.pay-method-add`, `.msg-composer-send`): formalising in Design.md is **off-limits this run** — `Design.md` is in user WIP state. Defer to a run that follows a clean Design.md commit.
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `app/merchant/settings/page.tsx` | 16 `style={{}}` blocks removed: 3 dropped (disabled-button opacity overrides on lines 472, 525, 598 — canonical `.btn-primary:disabled` per § 9.1 takes over); 1 swapped to bare HTML `hidden` attribute on the file input; 12 structural blocks replaced with typed class names. Net −69 lines from this file. |
+| `components/settings/settings.css` | 11 new classes added in a dedicated `Inline-style refactor (2026-05-02)` section before the `Responsive` block. Mobile override added in the existing `@media (max-width: 768px)` block to stack `.plan-row` to a column with `var(--space-1)` gap on narrow viewports. Net +75 lines. |
+
+### Files deleted / merged
+- None this run — all changes were class extractions, no deletions.
+
+### Button & interaction outcomes
+| Site | Before | After |
+|------|--------|-------|
+| ConfirmModal confirm `<button>` (line 472) | `disabled={!ready}` AND `style={{ opacity: ready ? 1 : 0.4 }}` (overriding canonical) | `disabled={!ready}` only — canonical `.btn-primary:disabled` (`background: var(--ink-6); color: var(--ink-4)`) per § 9.1 |
+| InviteModal Send-invite `<button>` (line 525) | same pattern with `email.includes("@")` check | same — relies on canonical |
+| NewKeyModal Generate-key `<button>` (line 598) | same pattern with name + scopes check | same — relies on canonical |
+| Hidden file input (line 929) | `style={{ display: "none" }}` | bare `hidden` HTML attribute |
+| Other 12 structural blocks | inline `marginTop`/`paddingTop`/flex layout/font/color | new typed classes (see below) |
+
+### CSS classes added
+| Class | Tokens used | Purpose |
+|-------|-------------|---------|
+| `.settings-stack-xs` | literal `4px` (TODO: tokenise if recurring — no `--space-half` exists) | Tight 4px margin-top, used on Dismiss-key button |
+| `.settings-stack-sm` | `var(--space-1)` (8px) | 8px margin-top, used on Upload-logo button |
+| `.settings-action-row` | `var(--space-2)` (16px) | 16px margin-top, used by Invite-member + Generate-key wrappers |
+| `.settings-pad-top` | `var(--space-2)` | 16px padding-top on Export-data wrapper |
+| `.team-table-wrap` | (no tokens — `overflow-x: auto`) | Horizontal-scroll wrapper for the team table |
+| `.team-table__last-active` | `var(--ink-3)`, `var(--text-caption)` | Last-active `<td>` cell |
+| `.plan-row` | `var(--space-2)`, `var(--hairline)` | Billing Current-Plan row: flex / space-between / center / 16px 0 / hairline border-bottom. Mobile (≤768px): stacks column with `var(--space-1)` gap. |
+| `.plan-row__name` | `var(--font-display)`, literal `20px` (TODO: tokenise), `var(--ink)` | Plan name (20px display heading) |
+| `.plan-row__meta` | `var(--text-small)`, `var(--ink-3)` | Plan price + renewal date |
+| `.invoices-copy` | `var(--text-small)`, `var(--graphite)`, `var(--space-2)` | Billing-section invoices paragraph |
+| `.api-key-row__value-row` | `var(--space-1)` | Co-located with other `.api-key-row__*` rules; flex row holding the api-key prefix code |
+
+### Design.md updated?
+**No.** All migrations resolved violations of existing § 9.1 (canonical disabled button) and the project's general "tokens, not inline styles" principle. No new tokens introduced. `Design.md` left untouched (user WIP).
+
+### Subagents used
+- **1 Frontend implementation subagent** (Claude Code `general-purpose`) — owned both `app/merchant/settings/page.tsx` and `components/settings/settings.css`. Single-concern, file-pair task — single-delegate path per the orchestration protocol. Subagent reported: 0 inline-style hits remaining, 0 new raw hex colors, typecheck PASS, only 2 files in scope changed.
+- **1 Verification subagent** (Claude Code `general-purpose`) — independent read-only pass against a 9-item checklist. Confirmed: `.plan-row__name` resolves to `font-family: Darky, sans-serif; font-size: 20px; font-weight: 700; color: rgb(10, 10, 10)`; `.plan-row` resolves to flex/space-between/center; `.invoices-copy` resolves to 14px `--text-small` + graphite color. Output was truncated mid-report; orchestrator filled the remaining browser-preview check directly (see below).
+
+Per task spec: NO Codex subagents used. All work performed by Claude Code's own `general-purpose` subagents.
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` exit 0, no errors.
+- `grep -c 'style={{' app/merchant/settings/page.tsx` → `0`.
+- `git diff --stat` → only `app/merchant/settings/page.tsx` (-69) and `components/settings/settings.css` (+75) modified by this run; user WIP files untouched.
+- No new raw hex colors introduced (verified via `git diff` filter).
+- Browser preview (server `87295a21` on `:3931`):
+  - `/merchant/settings` Billing section: `.plan-row` resolves to `display: flex`, `justify-content: space-between`, `align-items: center`, `padding: 16px 0px`, `border-bottom: 1px`. `.plan-row__name` text "Growth" renders at `20px / 700 / rgb(10,10,10) / Darky`. `.plan-row__meta` text "$69/month · renews May 1, 2026" renders below. `.invoices-copy` text starts "Billing history is managed through Stripe…" — present.
+  - `/merchant/settings` API Keys section (clicked nav button): `.api-key-row__value-row` exists with `display: flex`. `.settings-action-row` exists. Generate-new-key button rendered as `<button class="btn-primary btn-sm">`.
+  - Console: zero error-level entries across visited routes.
+
+No round 2 needed.
+
+### Commits
+- `dba7723f` — refactor(merchant): extract 16 settings inline styles to typed CSS classes (2 files, +88/-56)
+- (this progress note's commit hash filled in by the next entry)
+
+### Unresolved / deferred (carried over, with this run's items dropped)
+1. **Bespoke buttons** — only **2 remaining**, both genuinely bespoke and documented as approved exceptions in the prior run's progress note:
+   - `.pay-method-add` — drop-zone tile affordance (dashed border, 198px min-height).
+   - `.msg-composer-send` — 44px circular send button.
+   Formalising these in Design.md § 9 as named exceptions is the cleanest end of the bespoke-button arc. **Blocked this run** by user's WIP `Design.md`. Pick up after a clean Design.md commit.
+2. **Mock data leaks**: dashboard inbox/locations always pulls mock; analytics trend deltas hardcoded; settings DEFAULT_TEAM ships fake names; locations detail `trendSeries` hardcoded. Defer until backend lands real endpoints.
+3. **Payments↔Billing merger candidate** — both pages overlap heavily on wallet/top-up/methods/history. A future run could collapse them to a single Wallet page with tabs.
+4. **PosterPreview orphans** — `components/merchant/qr/PosterPreview.tsx` and `app/merchant/qr-codes/PosterPreview.tsx` unused but contain real component code; likely WIP.
+5. **One pre-existing raw hex** at `components/settings/settings.css:246` (`#22c55e`). Tiny one-line fix to swap for `var(--success)` — out of this run's scope but a candidate next-run quick win.
+6. **Two TODO markers in `settings.css`** added this run: `font-size: 20px` on `.plan-row__name` and `margin-top: 4px` on `.settings-stack-xs`. Add `--space-half` (4px) and a display-h3 token (20px) if these recur elsewhere; otherwise leave as literals.
+
+**Dropped from the deferred list this run** (resolved or confirmed clean):
+- Settings inline-style sprawl ✓ (this run)
+- Cream-on-card-surface sweep ✓ (already 0 hits — closed by previous re-skin runs)
+
+### Where the next AI should pick up
+**Highest-impact next batches (in order)**:
+1. **Decide on the 2 remaining bespoke buttons** — formalise `.pay-method-add` + `.msg-composer-send` in Design.md § 9 as named exceptions (run after a clean Design.md commit). Closes the bespoke-button consolidation arc.
+2. **Quick win**: Replace the single raw `#22c55e` at `components/settings/settings.css:246` with `var(--success)`. ~1-line fix; eliminates the last raw hex in that file.
+3. **Wire dashboard inbox/locations + analytics trend deltas to real API** once backend endpoints are live.
+4. **Payments↔Billing merger** — risky but high-leverage cleanup once the wallet UX direction is decided.
+5. **PosterPreview orphan cleanup** — confirm with the user whether the two unused files should be deleted.
+
+**Reference docs the next AI must read first**: `Design.md` (v12 — § 9 button system + § 9.0 hover-vs-press direction rule + § 9.5 Pill + § 9.6.1 `.btn-sm` modifier + § 9.1 disabled state), this file's most recent entries, `app/globals.css` (canonical button + token source of truth), the most recent commits.
+
+---
+
 ## 2026-05-02 (late evening) — Bespoke-button consolidation wave 2: 4 → canonical § 9 variants
 
 ### Run timing
