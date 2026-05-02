@@ -22,33 +22,6 @@
   }
 }
 
-.an-time-range {
-  align-items: center;
-  background: var(--brand-red);
-  border: 0;
-  border-radius: var(--r-pill);
-  color: var(--snow);
-  display: inline-flex;
-  flex: 0 0 auto;
-  font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 700;
-  gap: var(--space-1);
-  letter-spacing: 0.04em;
-  line-height: 1;
-  padding: 12px 20px;
-  text-transform: uppercase;
-  transition: transform 180ms var(--spring);
-
-  &:hover {
-    transform: translate(1px, 1px);
-  }
-
-  &:active {
-    transform: translate(2px, 2px) scale(0.98);
-  }
-}
-
 .an-range-icon {
   flex: 0 0 auto;
 }
@@ -621,7 +594,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .an-time-range,
   .an-stat-card,
   .an-chart-bar,
   .an-chart-tooltip,
@@ -629,8 +601,6 @@
     transition: none;
   }
 
-  .an-time-range:hover,
-  .an-time-range:active,
   .an-stat-card:hover,
   .an-stat-card:active,
   .an-leaderboard-item:hover,

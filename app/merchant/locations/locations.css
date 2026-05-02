@@ -237,38 +237,6 @@
   margin-top: var(--space-2);
 }
 
-.loc-view-toggle {
-  background: var(--surface-3);
-  border-radius: var(--r-pill);
-  display: inline-flex;
-  gap: 0;
-  padding: 4px;
-}
-
-.loc-view-toggle__button {
-  background: transparent;
-  border: 0;
-  border-radius: var(--r-pill);
-  color: var(--ink-3);
-  cursor: pointer;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  padding: 6px 16px;
-  text-transform: uppercase;
-  transition: background 180ms var(--spring), color 180ms var(--spring);
-}
-
-.loc-view-toggle__button:hover {
-  color: var(--ink);
-}
-
-.loc-view-toggle__button--active {
-  background: var(--ink);
-  color: var(--snow);
-}
-
 .loc-filter-row {
   display: flex;
   flex-wrap: wrap;
@@ -580,8 +548,7 @@
 @media (prefers-reduced-motion: reduce) {
   .loc-stat-tile,
   .loc-card,
-  .loc-add-cta,
-  .loc-view-toggle__button {
+  .loc-add-cta {
     transition: none !important;
   }
 

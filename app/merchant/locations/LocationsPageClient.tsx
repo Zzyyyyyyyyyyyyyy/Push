@@ -187,32 +187,14 @@ export default function LocationsPageClient({
 
       {/* View toggle */}
       <div className="loc-view-row">
-        <div className="loc-view-toggle" role="group" aria-label="Locations view">
-          <button
-            type="button"
-            className={
-              view === 'list'
-                ? 'loc-view-toggle__button loc-view-toggle__button--active'
-                : 'loc-view-toggle__button'
-            }
-            aria-pressed={view === 'list'}
-            onClick={() => setView('list')}
-          >
-            List
-          </button>
-          <button
-            type="button"
-            className={
-              view === 'map'
-                ? 'loc-view-toggle__button loc-view-toggle__button--active'
-                : 'loc-view-toggle__button'
-            }
-            aria-pressed={view === 'map'}
-            onClick={() => setView('map')}
-          >
-            Map
-          </button>
-        </div>
+        <FilterTabs
+          tabs={[
+            { value: 'list', label: 'List' },
+            { value: 'map', label: 'Map' },
+          ]}
+          value={view}
+          onChange={(v) => setView(v as ViewMode)}
+        />
 
         <div className="loc-filter-row">
           <FilterTabs tabs={cityTabs} value={cityFilter} onChange={setCityFilter} />

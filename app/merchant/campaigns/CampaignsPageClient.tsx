@@ -89,7 +89,7 @@ export default function CampaignsPageClient({ initialCampaigns }: CampaignsPageC
         title="Your Campaigns"
         subtitle="Manage active promotions, review pending launches, and close finished campaigns."
         action={
-          <Link className="cm-cta-pill" href="/merchant/campaigns/new">
+          <Link className="btn-primary" href="/merchant/campaigns/new">
             <svg aria-hidden="true" className="cm-cta-icon" viewBox="0 0 24 24">
               <path d="M12 5v14" />
               <path d="M5 12h14" />

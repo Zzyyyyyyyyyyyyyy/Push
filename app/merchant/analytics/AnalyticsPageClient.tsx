@@ -229,7 +229,7 @@ export default function AnalyticsPageClient({ summary }: AnalyticsPageClientProp
         <h1>ANALYTICS</h1>
         <div className="an-range-wrap">
           <button
-            className="an-time-range"
+            className="btn-primary"
             type="button"
             aria-haspopup="listbox"
             aria-expanded={rangeOpen}

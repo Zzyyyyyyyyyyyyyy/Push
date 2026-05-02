@@ -27,30 +27,6 @@
   justify-content: flex-end;
 }
 
-.notif-toggle {
-  background: transparent;
-  border: 1px solid var(--ink);
-  color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: var(--text-small);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: 14px 28px;
-  border-radius: var(--r-sm);
-  cursor: pointer;
-  transition: transform 180ms var(--spring), background 180ms ease;
-}
-
-.notif-toggle:hover {
-  transform: translate(1px, 1px);
-}
-
-.notif-toggle:active {
-  transform: translate(2px, 2px) scale(0.98);
-  background: var(--surface-3);
-}
-
 .notif-groups {
   display: grid;
   gap: var(--space-3);
@@ -191,12 +167,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .notif-toggle,
   .notif-item {
     transition: none !important;
   }
-  .notif-toggle:hover,
-  .notif-toggle:active,
   .notif-item:hover,
   .notif-item:active {
     transform: none !important;
