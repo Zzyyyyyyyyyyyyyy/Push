@@ -146,7 +146,7 @@ export default function LocationsPageClient({
             />
           </label>
 
-          <Link href="/merchant/locations/new" className="loc-add-cta">
+          <Link href="/merchant/locations/new" className="btn-primary">
             <span aria-hidden="true">+</span>
             <span>Add location</span>
           </Link>

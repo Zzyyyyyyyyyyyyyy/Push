@@ -280,14 +280,14 @@ export default function PaymentsClient({ initialPayments }: { initialPayments: P
               <div className="pay-method-actions">
                 <button
                   type="button"
-                  className="pay-link-btn"
+                  className="btn-ghost btn-sm"
                   onClick={() => removeMethod(method.id)}
                   disabled={methods.length <= 1}
                 >
                   Remove
                 </button>
                 {!method.isDefault ? (
-                  <button type="button" className="pay-link-btn" onClick={() => setDefaultMethod(method.id)}>
+                  <button type="button" className="btn-ghost btn-sm" onClick={() => setDefaultMethod(method.id)}>
                     Set default
                   </button>
                 ) : null}
@@ -361,7 +361,8 @@ export default function PaymentsClient({ initialPayments }: { initialPayments: P
                     <button
                       key={preset}
                       type="button"
-                      className={["pay-preset-btn", isActive ? 'pay-preset-btn-active' : ''].filter(Boolean).join(' ')}
+                      className="btn-pill"
+                      aria-pressed={isActive}
                       onClick={() => {
                         setSelectedPreset(preset);
                         setCustomAmount('');

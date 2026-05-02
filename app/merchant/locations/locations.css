@@ -118,33 +118,6 @@
   color: var(--ink-4);
 }
 
-.loc-add-cta {
-  align-items: center;
-  background: var(--brand-red);
-  border-radius: var(--r-pill);
-  color: var(--snow);
-  display: inline-flex;
-  font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 700;
-  gap: var(--space-1);
-  letter-spacing: 0.04em;
-  padding: 10px 18px;
-  text-decoration: none;
-  text-transform: uppercase;
-  transition: transform 180ms var(--spring), background 180ms var(--spring);
-  white-space: nowrap;
-}
-
-.loc-add-cta:hover {
-  transform: translate(1px, 1px);
-}
-
-.loc-add-cta:active {
-  background: var(--brand-red-deep);
-  transform: translate(2px, 2px) scale(0.98);
-}
-
 /* ── Stat tiles (top row) ────────────────────────────────────────────── */
 .loc-stat-grid {
   display: grid;
@@ -547,17 +520,14 @@
 
 @media (prefers-reduced-motion: reduce) {
   .loc-stat-tile,
-  .loc-card,
-  .loc-add-cta {
+  .loc-card {
     transition: none !important;
   }
 
   .loc-stat-tile:hover,
   .loc-stat-tile:active,
   .loc-card:hover,
-  .loc-card:active,
-  .loc-add-cta:hover,
-  .loc-add-cta:active {
+  .loc-card:active {
     transform: none !important;
   }
 }

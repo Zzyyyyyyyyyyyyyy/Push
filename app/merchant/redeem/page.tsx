@@ -341,7 +341,7 @@ export default function MerchantRedeemPage() {
                 <div className="redeem-result-actions">
                   <button
                     type="button"
-                    className="redeem-cta"
+                    className="btn-primary"
                     onClick={() => handleRedeem(result.claim_id)}
                     disabled={activeClaimId === result.claim_id}
                   >

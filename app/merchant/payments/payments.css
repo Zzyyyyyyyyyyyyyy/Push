@@ -120,35 +120,6 @@
   margin-top: 8px;
 }
 
-.pay-link-btn {
-  background: transparent;
-  border: 0;
-  border-bottom: 1px solid var(--hairline);
-  color: var(--ink);
-  cursor: pointer;
-  font-family: var(--font-mono);
-  font-size: var(--text-eyebrow);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  padding: 0 0 4px;
-  text-transform: uppercase;
-  transition: color 180ms ease, transform 180ms var(--spring);
-}
-
-.pay-link-btn:disabled {
-  color: var(--ink-4);
-  cursor: not-allowed;
-}
-
-.pay-link-btn:not(:disabled):hover {
-  color: var(--brand-red);
-  transform: translate(1px, 1px);
-}
-
-.pay-link-btn:not(:disabled):active {
-  transform: translate(2px, 2px) scale(0.98);
-}
-
 .pay-method-add {
   align-items: center;
   background: var(--snow);
@@ -272,35 +243,6 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-.pay-preset-btn {
-  background: var(--surface-2);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-sm);
-  color: var(--ink);
-  cursor: pointer;
-  font-family: var(--font-mono);
-  font-size: var(--text-eyebrow);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  padding: 10px 8px;
-  text-transform: uppercase;
-  transition: transform 180ms var(--spring), border-color 180ms ease, color 180ms ease;
-}
-
-.pay-preset-btn:hover {
-  transform: translate(1px, 1px);
-}
-
-.pay-preset-btn:active {
-  transform: translate(2px, 2px) scale(0.98);
-  background: var(--surface-3);
-}
-
-.pay-preset-btn-active {
-  border-color: var(--brand-red);
-  color: var(--brand-red);
-}
-
 .pay-input {
   background: var(--surface-2);
   border: 1px solid var(--hairline);
@@ -419,19 +361,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pay-method-card,
-  .pay-method-add,
-  .pay-preset-btn,
-  .pay-link-btn {
+  .pay-method-add {
     transition: none !important;
   }
   .pay-method-card:hover,
   .pay-method-card:active,
   .pay-method-add:hover,
-  .pay-method-add:active,
-  .pay-preset-btn:hover,
-  .pay-preset-btn:active,
-  .pay-link-btn:not(:disabled):hover,
-  .pay-link-btn:not(:disabled):active {
+  .pay-method-add:active {
     transform: none !important;
   }
 }
