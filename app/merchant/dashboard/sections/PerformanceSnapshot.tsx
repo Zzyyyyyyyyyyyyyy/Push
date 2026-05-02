@@ -91,7 +91,7 @@ export function PerformanceSnapshot({
           href="/merchant/analytics"
           aria-label="Open full analytics"
         >
-          ↗
+          <span aria-hidden="true">↗</span>
         </Link>
       </header>
 

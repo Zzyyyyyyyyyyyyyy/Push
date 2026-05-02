@@ -59,7 +59,7 @@ export function RecentApplications({ applications }: RecentApplicationsProps): J
             Recent Applications
           </h2>
           <Link className="ra-more" href="/merchant/applicants" aria-label="View all applicants">
-            <span aria-hidden="true">...</span>
+            <span aria-hidden="true">↗</span>
           </Link>
         </header>
 

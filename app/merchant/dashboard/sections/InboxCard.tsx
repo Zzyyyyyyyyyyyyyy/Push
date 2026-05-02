@@ -32,7 +32,7 @@ export function InboxCard({ conversations }: InboxCardProps): JSX.Element {
           href="/merchant/messages"
           aria-label="View all messages"
         >
-          ⋯
+          <span aria-hidden="true">↗</span>
         </Link>
       </div>
 
@@ -65,7 +65,15 @@ export function InboxCard({ conversations }: InboxCardProps): JSX.Element {
           })}
         </div>
       ) : (
-        <p className="ib-empty">No conversations yet.</p>
+        <div className="ib-empty">
+          <p className="ib-empty-title">No conversations yet</p>
+          <p className="ib-empty-description">
+            Creator messages will appear here once you accept applicants.
+          </p>
+          <Link className="ib-empty-cta" href="/merchant/messages">
+            Open messages
+          </Link>
+        </div>
       )}
     </section>
   );

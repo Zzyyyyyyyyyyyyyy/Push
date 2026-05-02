@@ -109,12 +109,49 @@
 }
 
 .ib-empty {
+  display: grid;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.ib-empty-title {
   margin: 0;
   font-family: var(--font-mono);
   font-size: 14px;
   font-weight: 700;
   line-height: 1.4;
   color: var(--ink-3);
+}
+
+.ib-empty-description {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+
+.ib-empty-cta {
+  align-self: start;
+  padding: 6px 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 120ms;
+}
+
+.ib-empty-cta:hover {
+  transform: translate(1px, 1px);
+}
+
+.ib-empty-cta:focus-visible {
+  outline: 2px solid var(--char);
+  outline-offset: 3px;
+  border-radius: var(--r-sm);
 }
 
 @media (max-width: 640px) {

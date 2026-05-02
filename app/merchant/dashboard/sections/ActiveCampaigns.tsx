@@ -62,20 +62,7 @@ export function ActiveCampaigns({ campaigns }: ActiveCampaignsProps) {
           href="/merchant/campaigns"
           aria-label="View all campaigns"
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 16 16"
-            className="ac-more-icon"
-            fill="none"
-          >
-            <path
-              d="M3 8h10M9 4l4 4-4 4"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="1.8"
-            />
-          </svg>
+          <span aria-hidden="true">↗</span>
         </Link>
       </header>
 

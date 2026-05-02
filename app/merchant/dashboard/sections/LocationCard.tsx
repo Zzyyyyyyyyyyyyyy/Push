@@ -22,7 +22,7 @@ export function LocationCard({ locations }: LocationCardProps): JSX.Element {
           LOCATION
         </p>
         <Link className="lc-more" href="/merchant/locations" aria-label="View all locations">
-          More
+          <span aria-hidden="true">↗</span>
         </Link>
       </div>
 
