@@ -1,5 +1,101 @@
 # Merchant Progress Log
 
+## 2026-05-02 (run 17, overnight) — Campaign detail tabs adopt WAI-ARIA tabs pattern (role=tab/tabpanel, roving tabindex, arrow-key nav)
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`, seventeenth run of the day).
+- Loop count: 1 (independent verification PASS on first pass — 13/13 checkpoints).
+
+### Project state at start
+- Branch: `main`, ~104 commits ahead of origin.
+- Last meaningful commit before this run: `591f96ce` (run 16 progress backfill).
+- Pending pre-run changes (user WIP, untouched by this run): `.claude/plan.md`, `Design.md` (still 1090-line WIP — do not disturb), `next-env.d.ts`.
+- Stale `.claude/worktrees/` entries (5 locked, pre-existing — left alone).
+- Untracked Firebase scaffolding (`.firebaserc`, `apphosting.yaml`, `firebase.json`) — left alone, out of scope.
+- Live preview server `merchant-app` running on port 3931 (serverId `87295a21`).
+
+### Design specs read
+- `Design.md` — left unread/untouched (still in user WIP).
+- `app/globals.css:501-541` — canonical `.btn-pill` definition + `[aria-pressed='true']` ink-fill state. Confirmed `.btn-pill` is the right base class for these tabs.
+- `app/globals.css:1084-1090` — generic `:focus-visible` ring (`outline: 4px solid var(--brand-red-focus)`) — already covers btn-pill, no extra focus rule needed for the buttons themselves.
+- `progress/merchant-progress.md` run 16 deferred item #1 ("Campaign detail tabs a11y").
+
+### Goal of this run
+Close run-16 deferred item #1: convert the campaign detail tabs from a toggle-button pattern (`<button aria-pressed>`) — which fails WAI-ARIA semantics on `role="tablist"` — into a proper W3C WAI-ARIA Authoring Practices Tabs Pattern (manual activation variant, since panel content is already client-rendered and switching is cheap). This was flagged P2 by run 16's audit subagent and skipped to keep that diff focused on QR cards.
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `app/merchant/campaigns/[id]/CampaignDetailPageClient.tsx` | **Tabs refactor.** Added `tabId(tab)` / `panelId(tab)` helpers (stable string ids derived from DETAIL_TABS). Imported `useRef` + `KeyboardEvent` type. Added `tabRefs: HTMLButtonElement[]` ref array, `focusTabAt(index)` (sets active tab + focuses the ref), `handleTabKeyDown(event, index)` (ArrowLeft/Right wrap, Home, End — each branch `preventDefault()` + `focusTabAt(...)`). Each tab `<button>` gets: `role="tab"`, `aria-selected={selected}`, `aria-controls={panelId(tab)}`, `id={tabId(tab)}`, `onKeyDown`, `ref` callback, `tabIndex={selected ? 0 : -1}` (roving tabindex). **Removed `aria-pressed`** (invalid on `role="tab"`). Each panel was previously wrapped in `<>` (overview) or bare `<section>` (creators/locations/timeline) — now wrapped in `<div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)} className="cd-tabpanel" tabIndex={0}>`. Indentation normalized inside the creators panel. |
+| `app/merchant/campaigns/campaigns.css` | Added `.cd-tabs > .btn-pill[aria-selected='true']` parallel to the canonical `.btn-pill[aria-pressed='true']` rule (`background: var(--ink); color: var(--snow);`) plus matching `:hover` (`translate(1px, 1px)`) and `:active` (`background: var(--char); transform: translate(2px, 2px) scale(0.98);`) per Design.md § 9 / § 16. Added `.cd-tabpanel { display: grid; gap: var(--space-6); }` (matches `.cd-left`'s gap, preserves visual rhythm) plus `.cd-tabpanel:focus-visible { outline: 4px solid var(--brand-red-focus); outline-offset: 4px; }`. Zero raw hex/rgba additions. |
+
+### Files deleted / merged
+- None this run.
+
+### Button & interaction outcomes
+| Site | Before | After |
+|------|--------|-------|
+| Tablist container | `role="tablist"` + `aria-label` (already correct) | Unchanged. |
+| Tab buttons (×4 — overview/creators/locations/timeline) | `<button aria-pressed={...} className="btn-pill">` — invalid combo because `role="tab"` was missing AND `aria-pressed` is the wrong state attribute for tabs (it's for toggle buttons). Screen readers would announce tabs as "pressed/not pressed buttons" instead of "tab N of 4, selected/not selected". Keyboard: only Tab key worked (no arrow nav, all 4 in tab sequence — no roving tabindex). | `role="tab"` + `aria-selected` + `aria-controls` + `id` + roving `tabIndex`. Arrow Left/Right wrap; Home jumps to first; End jumps to last. Each focus also flips selection (manual activation is fine here — panels are cheap). Only the active tab is in the document tab sequence. |
+| Tab panels (×4) | Bare conditional `<section>` (or `<>` fragment for overview's two stacked sections) — no panel role, no labelling, no tabIndex. Screen reader users couldn't even land on the panel content as a region. | `<div role="tabpanel" aria-labelledby={tabId} id={panelId} tabIndex={0}>` wrapping each panel's section(s). Panel is focusable so screen-reader users can reach it via Tab from the active tab; `aria-labelledby` ties it to its tab so the panel name is announced on entry. |
+| Filter tabs (`.ms-filter-tabs-btn[aria-pressed='true']` on campaigns LIST page) | `aria-pressed` toggle-button semantics. | **Unchanged.** Filter tabs are toggle buttons (each filter is independent on/off), not tabs in the WAI-ARIA sense — `aria-pressed` is correct there. |
+
+### Design.md updated?
+**No.** All edits use existing v12 tokens (`--ink`, `--snow`, `--char`, `--brand-red-focus`, `--space-6`). The new `.cd-tabs > .btn-pill[aria-selected='true']` rule is a structural mirror of the existing `.btn-pill[aria-pressed='true']` rule in `app/globals.css` — when Design.md WIP lands, the § 9 button-system entry for `.btn-pill` should note both attribute selectors as canonical states (`aria-pressed='true'` for toggle-button context, `aria-selected='true'` for `role="tab"` context). **Doc-side sync deferred.**
+
+### Subagents used
+- **Independent verification subagent** (Claude Code `general-purpose`, read-only) — 13-checkpoint pass: typecheck, role/attribute completeness on all 4 tabs + 4 panels, keyboard handler correctness (ArrowLeft/Right wrapping + Home/End + preventDefault on all branches), roving tabindex correctness, panel content preservation, CSS scoped-rule correctness, tabpanel CSS soundness, token discipline (zero hex/rgba), filter-tabs unaffected, no `aria-pressed` left behind, preview-server compile health, diff scope (only the 2 target files), no document-level keydown listener that could swallow Tab. Returned **13/13 PASS** on first pass.
+
+Per task spec: **NO Codex subagents used.** Implementation done inline by the main agent — single concern, two files, well within the protocol's tiny-task carve-out.
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` exit 0.
+- Browser preview (server `87295a21` on `:3931`):
+  - `/merchant/campaigns/demo-campaign-001` renders the canonical empty-state path (`<h2>Campaign not found</h2>`) — confirms the file compiles cleanly and the EmptyState branch is reachable. **Backend `/api/merchant/campaigns/[id]` returns 500/404 (documented out-of-scope), so live tablist click-test is not possible from this run** — that's the same constraint flagged in run 15 / 16.
+  - `/merchant/qr-codes` renders `<h1>QR Codes & Posters</h1>` cleanly, confirming the dev server is healthy and the campaigns refactor has zero cross-route regressions.
+- Console: stale errors from intermediate edit states (line 239 `</>` etc.) flushed on reload — current source has no fragment syntax at those lines. No live compile errors against current file.
+- Diff scope: only the 2 expected files (`CampaignDetailPageClient.tsx` +166/-89, `campaigns.css` +24). User-WIP files (`.claude/plan.md`, `Design.md`, `next-env.d.ts`) unchanged by this run.
+- Independent verification subagent: 13/13 PASS.
+
+No round 2 needed.
+
+### Browser-side e2e gap (transparency)
+Live click-driven verification of the new tablist (arrow-key nav, roving tabindex, focus indicator on active tab, panel transitions) was **not possible** because the campaign detail route requires a backend campaign and `/api/merchant/campaigns/[id]` returns 500. The verification path used here was: typecheck + WAI-ARIA spec checklist on the JSX/CSS source + compile-health probe via the EmptyState path. This matches the verification posture of runs 15 / 16 for this same backend constraint.
+
+**To unblock live e2e for the next AI**: either (a) wire a `NODE_ENV === 'development'` mock fallback in `app/merchant/campaigns/[id]/page.tsx` that hands the client a synthetic Campaign + AttributionSummary when the API returns null/500, or (b) wire the actual Supabase backend.
+
+### Commits
+- `5f8ff58f` — fix(merchant): campaign detail tabs adopt WAI-ARIA tabs pattern
+- `<TBD>` — docs(progress): record 2026-05-02 run 17 — campaign detail tabs WAI-ARIA refactor
+
+### Unresolved / deferred (carried forward + new this run)
+1. **Mock fallback for `/api/merchant/campaigns/[id]`** — small frontend-only fallback so the campaign detail page renders mock data in dev when backend 500s. Would unblock live e2e verification of this very refactor + analytics range-window propagation + future tab-content additions. **NEW deferred this run.**
+2. **`Design.md § 9` named exception for `.qr-card__action--primary`** — formalize the ink-fill tertiary variant once user WIP lands. (carried from run 16)
+3. **`Design.md § 9` `.btn-pill` dual-state note** — `[aria-pressed='true']` (toggle-button context) and `[aria-selected='true']` (role=tab context) should both be documented as canonical ink-fill triggers. **NEW deferred this run.**
+4. **`Design.md § 2` `--scrim` row** — once user WIP lands. (carried from run 15)
+5. **Backend 500s on `/api/merchant/settings`, `/api/merchant/campaigns` (LIST + DETAIL), `/api/merchant/attribution/summary`** — out of FE scope. (carried)
+6. **Mock data leaks** — dashboard inbox/locations always pull mock; analytics trend deltas hardcoded; settings DEFAULT_TEAM ships fake names; locations detail `trendSeries` hardcoded; dashboard MTD direction hard-coded `'down'`. (carried)
+7. **Payments↔Billing merger candidate** — both pages overlap heavily on wallet/top-up/methods/history. (carried)
+8. **Analytics range-window propagation** — listbox sets local state but server data isn't refetched. (carried)
+9. **Bespoke buttons** — `.pay-method-add` and `.msg-composer-send` still pending Design.md § 9 entry. (carried — blocked by user WIP)
+10. **External QR generator dependency** — `api.qrserver.com` is a third-party. Acceptable for current stage; consider client-side `qrcode` package or server-side endpoint for production. (carried from run 16)
+11. **Stale locked worktrees** in `.claude/worktrees/` — 5 entries, pre-existing leaks; user-managed. (carried)
+
+### Where the next AI should pick up
+With this run, every tablist-style nav in the merchant tree (campaign detail) follows W3C WAI-ARIA Authoring Practices. Filter tabs (`ms-filter-tabs`) correctly keep `aria-pressed` toggle-button semantics — those are not WAI-ARIA tabs.
+
+**Highest-impact next batches (in order)**:
+1. **Mock fallback for campaign detail route** — small targeted addition to `app/merchant/campaigns/[id]/page.tsx`: when API returns null/500 in `NODE_ENV === 'development'`, fall back to a synthetic `Campaign` + `AttributionSummary`. Unblocks live verification of (a) the WAI-ARIA tabs from this run, (b) future analytics propagation work, (c) future detail-page additions. Keep the synthetic data minimal — one campaign, three creators, two locations, five timeline days — enough to exercise all four tabs.
+2. **Bespoke button consolidation in Design.md § 9** — formalize `.pay-method-add` + `.msg-composer-send` + `.qr-card__action--primary` once user finishes WIP `Design.md`. Add a `.btn-pill` dual-state note (`[aria-pressed]` for toggle, `[aria-selected]` for tabs).
+3. **Payments↔Billing merger** — risky but high-leverage cleanup once the wallet UX direction is decided.
+4. **Analytics range-window propagation** — wire query-param + server fetch, or remove the affordance.
+5. **Wire `/api/merchant/settings`, `/api/merchant/campaigns`, `/api/merchant/attribution/summary`** — backend; unblocks end-to-end verification.
+
+**Reference docs the next AI must read first**: `Design.md` (v12 — § 1.1 Closed Allowed-Color List, § 2 token list, § 9 button system), this file's most recent entries (runs 12–17), `app/globals.css` (token source of truth — `.btn-pill` system at 501-541), and the most recent commits.
+
+---
+
 ## 2026-05-02 (run 16, late night) — QR poster cards get real actions (Preview / Copy link / Download), wire orphan PosterPreview, scrub phantom `.btn` prefix on PaymentsClient
 
 ### Run timing
