@@ -48,8 +48,7 @@
 .redeem-result-card,
 .redeem-inline-success,
 .redeem-toast {
-  background: var(--surface-2);
-  border: 1px solid var(--hairline);
+  background: var(--snow);
   border-radius: var(--r-md);
 }
 
@@ -75,7 +74,7 @@
 
 .redeem-search-input {
   appearance: none;
-  background: var(--surface);
+  background: var(--snow);
   border: 1px solid var(--ink);
   border-radius: var(--r-md);
   color: var(--ink);
@@ -119,6 +118,7 @@
 .redeem-inline-success {
   align-items: center;
   border-left: 4px solid var(--champagne);
+  box-shadow: var(--shadow-1);
   display: flex;
   gap: 12px;
   padding: 16px 20px;

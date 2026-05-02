@@ -86,8 +86,7 @@
 
 .notif-item {
   align-items: flex-start;
-  background: var(--surface-2);
-  border: 1px solid var(--hairline);
+  background: var(--snow);
   border-radius: var(--r-md);
   box-shadow: var(--shadow-1);
   display: grid;
@@ -179,8 +178,7 @@
 }
 
 .notif-empty-wrap {
-  background: var(--surface-2);
-  border: 1px solid var(--hairline);
+  background: var(--snow);
   border-radius: var(--r-md);
   box-shadow: var(--shadow-1);
   padding: var(--space-4);
