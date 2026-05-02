@@ -275,11 +275,6 @@ export default function AnalyticsPageClient({ summary }: AnalyticsPageClientProp
       </section>
 
       <section className="an-overview-panel" aria-labelledby="roi-title">
-        <div className="an-overview-bubble an-overview-bubble--blue" />
-        <div className="an-overview-bubble an-overview-bubble--green" />
-        <div className="an-overview-bubble an-overview-bubble--champagne" />
-        <div className="an-overview-bubble an-overview-bubble--orange" />
-        <div className="an-overview-bubble an-overview-bubble--red" />
         <div className="an-overview-body">
           <div className="an-overview-legend" aria-label="Performance overview legend">
             {legendItems.map((item) => (

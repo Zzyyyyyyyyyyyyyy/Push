@@ -271,55 +271,6 @@
   }
 }
 
-.an-overview-bubble {
-  border-radius: var(--r-full);
-  opacity: 0.16;
-  pointer-events: none;
-  position: absolute;
-  z-index: 0;
-}
-
-.an-overview-bubble--blue {
-  background: var(--accent-blue-tint);
-  height: 160px;
-  right: var(--space-6);
-  top: var(--space-3);
-  width: 160px;
-}
-
-.an-overview-bubble--green {
-  background: var(--success, var(--ga-green));
-  height: 96px;
-  opacity: 0.1;
-  right: 34%;
-  top: var(--space-6);
-  width: 96px;
-}
-
-.an-overview-bubble--champagne {
-  background: var(--champagne-tint);
-  bottom: var(--space-5);
-  height: 128px;
-  right: 18%;
-  width: 128px;
-}
-
-.an-overview-bubble--orange {
-  background: var(--ga-orange-tint);
-  bottom: var(--space-4);
-  height: 88px;
-  right: var(--space-5);
-  width: 88px;
-}
-
-.an-overview-bubble--red {
-  background: var(--brand-red-tint);
-  height: 104px;
-  left: 180px;
-  top: var(--space-3);
-  width: 104px;
-}
-
 .an-chart {
   align-items: end;
   display: grid;
