@@ -344,7 +344,12 @@ export default function PaymentsClient({ initialPayments }: { initialPayments: P
           </div>
         ) : (
           <div className="pay-empty-wrap">
-            <EmptyState title="No transactions yet" />
+            <EmptyState
+              title="No transactions yet"
+              description="Transactions appear here once you charge a customer or top up your wallet."
+              ctaLabel="Top up wallet"
+              ctaOnClick={openTopUp}
+            />
           </div>
         )}
       </section>
