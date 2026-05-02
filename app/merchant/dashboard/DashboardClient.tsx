@@ -1,5 +1,6 @@
 'use client';
 
+import { PageHeader } from '@/components/merchant/shared';
 import { ActiveCampaigns } from './sections/ActiveCampaigns';
 import { InboxCard } from './sections/InboxCard';
 import { LocationCard } from './sections/LocationCard';
@@ -29,6 +30,11 @@ interface DashboardClientProps {
 export default function DashboardClient({ initialData }: DashboardClientProps) {
   return (
     <div className="db-dashboard">
+      <PageHeader
+        eyebrow="Operations"
+        title="Dashboard"
+        subtitle="Live snapshot of campaigns, applications, inbox, and locations."
+      />
       <div className="db-grid">
         <PerformanceSnapshot
           campaigns={initialData.campaigns}
