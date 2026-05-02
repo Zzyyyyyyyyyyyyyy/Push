@@ -51,7 +51,6 @@
 
 .settings-chip:hover {
   transform: translate(1px, 1px);
-  background: var(--surface-2);
 }
 
 .settings-chip:active {
@@ -211,7 +210,7 @@
    -------------------------------------------------------------------------- */
 
 .settings-section {
-  background: var(--surface-2);
+  background: var(--snow);
   border: 1px solid var(--hairline);
   border-left: 4px solid var(--hairline);
   display: flex;
@@ -260,7 +259,7 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--space-3) var(--space-4);
-  background: var(--surface-2);
+  background: var(--snow);
   border: 1px solid var(--hairline);
   border-left: 4px solid var(--ink);
   margin-top: var(--space-2);

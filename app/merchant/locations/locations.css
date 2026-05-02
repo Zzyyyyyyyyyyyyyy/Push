@@ -673,7 +673,7 @@
 }
 
 .location-campaign-item {
-  background: var(--surface);
+  background: var(--snow);
   border: 1px solid var(--hairline);
   border-radius: var(--r-md);
   display: grid;
@@ -761,7 +761,7 @@
 }
 
 .location-log-table tbody tr:hover {
-  background: var(--surface);
+  background: var(--hairline-2);
 }
 
 .location-sticky-card {
