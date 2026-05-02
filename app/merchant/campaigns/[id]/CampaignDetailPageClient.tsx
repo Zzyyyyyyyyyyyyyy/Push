@@ -140,7 +140,7 @@ export default function CampaignDetailPageClient({
                   <p>{campaign.description || 'No campaign description provided.'}</p>
                   <p>
                     <strong>Status:</strong>{' '}
-                    <StatusBadge status={badgeStatus}>{campaign.status.toUpperCase()}</StatusBadge>
+                    <StatusBadge status={badgeStatus}>{campaign.status}</StatusBadge>
                   </p>
                   <p>
                     <strong>Start date:</strong> {formatDate(campaign.start_date)}

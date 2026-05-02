@@ -196,6 +196,7 @@ export default function BillingClient({ initialInvoices, initialPaymentMethods }
   return (
     <section className="bill-page">
       <PageHeader
+        eyebrow="Operations"
         title="Billing"
         subtitle="Wallet, invoices, payment methods"
         action={
@@ -255,7 +256,7 @@ export default function BillingClient({ initialInvoices, initialPaymentMethods }
                     <td>{formatDate(invoice.due_at)}</td>
                     <td>{formatCurrency(invoice.total_cents)}</td>
                     <td>
-                      <StatusBadge status={toBadgeStatus(invoice.status)}>{invoice.status.toUpperCase()}</StatusBadge>
+                      <StatusBadge status={toBadgeStatus(invoice.status)}>{invoice.status}</StatusBadge>
                     </td>
                   </tr>
                 ))}
