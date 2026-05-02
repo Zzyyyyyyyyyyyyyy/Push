@@ -19,7 +19,6 @@ interface MiniTileProps {
   value: string;
   caption: string;
   direction: TrendDirection;
-  variant?: 'mtd';
 }
 
 const compactNumberFormatter = new Intl.NumberFormat('en-US', {
@@ -48,12 +47,11 @@ function MiniTile({
   value,
   caption,
   direction,
-  variant,
 }: MiniTileProps): JSX.Element {
   const arrow = direction === 'up' ? '▲' : '▼';
 
   return (
-    <div className={variant === 'mtd' ? 'ps-tile ps-tile--mtd' : 'ps-tile'}>
+    <div className="ps-tile">
       <p className="ps-tile-label">{label}</p>
       <div className="ps-value-row">
         <span className="ps-value">{value}</span>
@@ -79,6 +77,8 @@ export function PerformanceSnapshot({
   // Application lacks a stable accepted-applicants aggregate in this target contract.
   // Using applications.length as the accepted creator count proxy until API data lands.
   const creatorFollowers = applications.length;
+  const mtdDirection = trendDirections.mtdSpend as TrendDirection;
+  const mtdArrow = mtdDirection === 'up' ? '▲' : '▼';
 
   return (
     <section className="ps-card" role="region" aria-labelledby="ps-heading">
@@ -94,6 +94,20 @@ export function PerformanceSnapshot({
           <span aria-hidden="true">↗</span>
         </Link>
       </header>
+
+      <div className="ps-headline">
+        <p className="ps-headline-label">MTD SPEND</p>
+        <div className="ps-headline-value-row">
+          <span className="ps-headline-value">{currencyFormatter.format(mtdSpend)}</span>
+          <span
+            className={`ps-trend ps-trend--${mtdDirection}`}
+            aria-label={`${mtdDirection} trend`}
+          >
+            {mtdArrow}
+          </span>
+        </div>
+        <p className="ps-headline-caption">Month to date spend</p>
+      </div>
 
       <div className="ps-grid">
         <MiniTile
@@ -121,14 +135,6 @@ export function PerformanceSnapshot({
           direction={trendDirections.totalReach}
         />
       </div>
-
-      <MiniTile
-        label="MTD SPEND"
-        value={currencyFormatter.format(mtdSpend)}
-        caption="Month to date spend"
-        direction={trendDirections.mtdSpend}
-        variant="mtd"
-      />
     </section>
   );
 }
