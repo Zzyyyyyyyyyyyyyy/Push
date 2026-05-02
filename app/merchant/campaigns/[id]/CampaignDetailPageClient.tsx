@@ -202,7 +202,7 @@ export default function CampaignDetailPageClient({
                       <div className="cl-row-main">
                         <div className="cl-row-heading">
                           <h3 className="cl-row-title">{creator.creator_id}</h3>
-                          <p className="cl-row-eyebrow">CREATOR</p>
+                          <p className="cl-row-eyebrow">Creator</p>
                         </div>
                         <div className="cl-row-meta">
                           <p className="cl-row-statline">Scans: {numberOrZero(creator.scans)}</p>
