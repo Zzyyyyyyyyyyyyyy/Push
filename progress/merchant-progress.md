@@ -1,5 +1,105 @@
 # Merchant Progress Log
 
+## 2026-05-02 (run 15, late evening) — Introduce `--scrim` token; migrate 4 modal/dialog backdrops to it
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`, fifteenth run of the day).
+- Loop count: 1 (independent verification PASS on first pass — 6/6 checkpoints).
+
+### Project state at start
+- Branch: `main`, ~99 commits ahead of origin, 96 behind.
+- Last meaningful commit before this run: `55f2b832` (run 14 progress note).
+- Pending pre-run changes (user WIP, untouched by this run): `.claude/plan.md`, `Design.md` (massive 1090-line WIP — do not disturb), `next-env.d.ts`.
+- Stale `.claude/worktrees/` entries (5 locked, pre-existing — left alone).
+- Untracked Firebase scaffolding (`.firebaserc`, `apphosting.yaml`, `firebase.json`) — left alone, out of scope.
+- Live preview server `merchant-app` running on port 3931 (serverId `87295a21`).
+
+### Design specs read
+- `Design.md` — left unread/untouched this run because user has heavy WIP on it (1090-line diff). Doc-side sync of `--scrim` deferred until user finishes their WIP.
+- `app/globals.css:86-114` — root token table (canonical source of truth at runtime).
+- Run 14's deferred-list item #1 ("Modal-backdrop scrim token — introduce `--scrim` (= 42% ink overlay) and migrate the two `rgba(10,10,10,0.42)` callsites").
+
+### Goal of this run
+Pick off run-14 deferred item #1: close the last hardcoded ink-alpha overlay in the merchant tree by introducing a `--scrim` token and migrating the modal/dialog backdrops to it.
+
+Run-14's note named two callsites at 0.42; my scan found **four** total scrim-style callsites — two at 0.42 (the dialog outliers run-14 flagged) and two at 0.45 (canonical Modal scrim + Settings confirm-modal). Decision: introduce `--scrim` at the canonical `0.45` value (matches `components/merchant/shared/modal.css` and `components/settings/settings.css`), and migrate all four. The two outliers normalize from 0.42 → 0.45 (~3% darker, visually imperceptible) but become token-correct and consolidated into a single overlay value.
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `app/globals.css` | Added `--scrim: rgba(10, 10, 10, 0.45);` to `:root` immediately after `--hairline-dotted` (now line 105). Sits in the same overlay-token group as `--hairline*`. +1 line. |
+| `components/merchant/shared/modal.css` | Line 5: `.ms-modal-backdrop` `background: rgba(10, 10, 10, 0.45)` → `background: var(--scrim);`. No visual change (was already at canonical 0.45). |
+| `components/settings/settings.css` | Line 750: `.confirm-modal-backdrop` `background: rgba(10, 10, 10, 0.45)` → `background: var(--scrim);`. No visual change. |
+| `app/merchant/applicants/applicant-detail-dialog.css` | Line 18: `.apd-backdrop` `background: rgba(10, 10, 10, 0.42)` → `background: var(--scrim);`. Outlier flip — ~3% darker (0.42 → 0.45), imperceptible, but now token-correct and consistent with the canonical Modal scrim. |
+| `app/merchant/locations/location-detail-dialog.css` | Line 10: `.ldd-backdrop` `background: rgba(10, 10, 10, 0.42)` → `background: var(--scrim);`. Same as above. |
+
+### Files deleted / merged
+- None this run.
+
+### Button & interaction outcomes
+| Site | Before | After |
+|------|--------|-------|
+| Canonical Modal (`<Modal>`) backdrop | `rgba(10, 10, 10, 0.45)` hardcoded | `var(--scrim)` (= 0.45). |
+| Settings confirm-delete modal backdrop | `rgba(10, 10, 10, 0.45)` hardcoded | `var(--scrim)`. |
+| Applicants detail-dialog backdrop | `rgba(10, 10, 10, 0.42)` hardcoded (off-token, § 1.1 violation) | `var(--scrim)` (= 0.45). |
+| Locations detail-dialog backdrop | `rgba(10, 10, 10, 0.42)` hardcoded (off-token, § 1.1 violation) | `var(--scrim)` (= 0.45). |
+
+### Design.md updated?
+**No.** User has a 1090-line WIP on `Design.md` that pre-dates this run. Per the run protocol I do not disturb user WIP. The token IS introduced in `app/globals.css` (the runtime source of truth), so all merchant-tree CSS callsites resolve correctly today. **Doc-side sync deferred to a future run** once the user lands their WIP — at that point `Design.md § 2` should gain a `--scrim` row alongside `--hairline` / `--hairline-2` / `--hairline-dotted`.
+
+### Subagents used
+- **Independent verification subagent** (Claude Code `general-purpose`, read-only) — 6-checkpoint pass: typecheck, source-side ink-alpha 0.4* scrub, diff scope, globals.css token placement, cross-callsite consistency on all 4 modified files, and run-14 `--hairline-2` invariant intact. Returned **6/6 PASS** on first pass.
+
+Per task spec: **NO Codex subagents used.** Implementation done inline by the main agent — diff totals 5 lines across 5 disjoint files, well under the protocol's tiny-task carve-out.
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` exit 0.
+- Source-side scrub: `grep -rn "rgba(10, *10, *10, *0\.4" app components` returns exactly one match — the new `--scrim` declaration in `app/globals.css`. Zero remaining hardcoded 0.4* ink-alpha callsites in `app/` or `components/`.
+- Live computed-style probe (preview server `87295a21` on port 3931):
+  - `:root` `--scrim` resolves to `#0a0a0a73` ≈ `rgba(10, 10, 10, 0.45)`.
+  - `/merchant/payments` injected `.ms-modal-backdrop` probe → computed `rgba(10, 10, 10, 0.45)` ✓.
+  - `/merchant/applicants` injected `.apd-backdrop` probe → computed `rgba(10, 10, 10, 0.45)` ✓.
+  - `/merchant/locations` injected `.ldd-backdrop` probe → computed `rgba(10, 10, 10, 0.45)` ✓.
+  - `/merchant/settings` injected `.confirm-modal-backdrop` probe → computed `rgba(10, 10, 10, 0.45)` ✓.
+- Console: zero errors across all four routes.
+- Diff scope: only the 5 expected files (`app/globals.css` +1, four `*.css` 1-line swaps each). User-WIP files (`.claude/plan.md`, `Design.md`, `next-env.d.ts`) unchanged by this run.
+- Run-14 invariant: `--hairline-2` still `rgba(10, 10, 10, 0.14)` at line 103; `.pay-history-row:hover` and `.bill-table tbody tr:hover` still use `var(--hairline-2)`.
+- Independent verification subagent: 6/6 PASS.
+
+No round 2 needed.
+
+### Commits
+- `333738ff` — fix(merchant): introduce `--scrim` token; migrate 4 modal/dialog backdrops
+- `<TBD>` — docs(progress): record 2026-05-02 run 15 — `--scrim` token + 4-callsite migration
+
+### Unresolved / deferred (carried forward + new this run)
+1. **`Design.md § 2` sync** — once user lands their WIP, add a `--scrim` row to the overlay-token block alongside `--hairline*`. **NEW deferred this run.**
+2. **Backend 500s on `/api/merchant/settings`, `/api/merchant/campaigns` (LIST + DETAIL), `/api/merchant/attribution/summary`** — out of FE scope. Wire to unblock end-to-end browser verification of campaign / settings flows + analytics range-window persistence.
+3. **Bespoke buttons** — `.pay-method-add` and `.msg-composer-send` still pending Design.md § 9 named-exception entries. Blocked by user's WIP `Design.md`.
+4. **Mock data leaks**: dashboard inbox/locations always pull mock; analytics trend deltas hardcoded; settings DEFAULT_TEAM ships fake names; locations detail `trendSeries` hardcoded; dashboard MTD direction hard-coded `'down'`. Defer until backend lands.
+5. **Payments↔Billing merger candidate** — both pages overlap heavily on wallet/top-up/methods/history. High-leverage cleanup once the wallet UX direction is decided.
+6. **PosterPreview orphans** — `components/merchant/qr/PosterPreview.tsx` and `app/merchant/qr-codes/PosterPreview.tsx` unused but contain real component code; likely WIP. Confirm deletability with user.
+7. **Analytics range-window propagation** — the listbox sets local state but server data isn't refetched. Either wire query-param + server fetch or remove the affordance.
+8. **`.input-row__input` dead-CSS cleanup** in `components/settings/settings.css` (carried from run 13 follow-up — never gets executed because each run focuses on token-discipline / consistency wins).
+9. **Stale locked worktrees** in `.claude/worktrees/` — 5 entries, pre-existing leaks; user-managed.
+
+### Where the next AI should pick up
+With run-14 deferred item #1 (this run) closed, the merchant tree's `app/` + `components/` directories now have **zero hardcoded ink-alpha overlay callsites**. The next ink-alpha audit can focus on shadow tokens (`--shadow-1`, `--shadow-2`) which still hardcode small-alpha values inline — but those are part of the shadow system (multi-stop) and likely intentional.
+
+**Highest-impact next batches (in order)**:
+1. **Wire `/api/merchant/settings`, `/api/merchant/campaigns` (LIST + DETAIL), `/api/merchant/attribution/summary`** — backend; unblocks end-to-end verification of campaign / settings flows. Highest impact unblock — but out of FE-only scope for this scheduled task.
+2. **Bespoke button consolidation** — formalise `.pay-method-add` + `.msg-composer-send` in Design.md § 9 once user finishes their WIP `Design.md`.
+3. **`Design.md § 2` sync** — add `--scrim` row to the token table once user WIP merges.
+4. **Payments↔Billing merger** — risky but high-leverage cleanup once the wallet UX direction is decided.
+5. **PosterPreview orphans** — confirm with user whether the two `PosterPreview.tsx` files can be deleted.
+6. **Analytics range-window propagation** — wire through query-param + server fetch, or remove the affordance.
+7. **`.input-row__input` dead-CSS cleanup** in `components/settings/settings.css` (small, mechanical).
+
+**Reference docs the next AI must read first**: `Design.md` (v12 — § 1.1 Closed Allowed-Color List, § 2 token list, § 9 button system), this file's most recent entries (runs 11–15), `app/globals.css` (token source of truth — now includes `--scrim` at line 105), and the most recent commits.
+
+---
+
 ## 2026-05-02 (run 14, evening) — Generalize `--hairline-2` row-hover pattern across product tables + token-align payments history
 
 ### Run timing
