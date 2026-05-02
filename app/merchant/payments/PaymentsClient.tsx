@@ -224,12 +224,12 @@ export default function PaymentsClient({ initialPayments }: { initialPayments: P
 
   const topUpFooter = (
     <div className="pay-modal-footer-actions">
-      <button type="button" className="btn btn-ghost pay-btn" onClick={closeTopUp}>
+      <button type="button" className="btn-ghost pay-btn" onClick={closeTopUp}>
         Cancel
       </button>
       <button
         type="button"
-        className="btn btn-primary pay-btn"
+        className="btn-primary pay-btn"
         disabled={
           topUpAmount <= 0 ||
           !selectedMethodId ||
@@ -250,7 +250,7 @@ export default function PaymentsClient({ initialPayments }: { initialPayments: P
         title="Payments & Wallet"
         subtitle="Fund your campaigns, manage payment methods, review transaction history."
         action={
-          <button type="button" className="btn btn-primary" onClick={openTopUp}>
+          <button type="button" className="btn-primary" onClick={openTopUp}>
             Top Up Balance
           </button>
         }
@@ -431,7 +431,7 @@ export default function PaymentsClient({ initialPayments }: { initialPayments: P
 
             <button
               type="button"
-              className="btn btn-primary pay-confirm-btn"
+              className="btn-primary pay-confirm-btn"
               disabled={
                 topUpAmount <= 0 ||
                 !selectedMethodId ||
