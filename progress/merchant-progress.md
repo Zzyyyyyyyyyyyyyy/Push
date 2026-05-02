@@ -1,5 +1,103 @@
 # Merchant Progress Log
 
+## 2026-05-02 (run 19, overnight) — Mirror `USE_MOCK` fallback onto `/merchant/campaigns` LIST + extract shared `mockMapper.ts` (closes run-18 deferred #11)
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`, nineteenth run of the day).
+- Loop count: 1 (independent verification PASS on first pass — 11/11 checkpoints).
+
+### Project state at start
+- Branch: `main`, ~109 commits ahead of origin, 96 behind.
+- Last meaningful commit before this run: `62ce851e` (run 18 progress log).
+- Pending pre-run changes (user WIP, untouched by this run): `.claude/plan.md`, `Design.md` (still 1090-line WIP — do not disturb), `next-env.d.ts`.
+- Stale `.claude/worktrees/` entries (5 locked, pre-existing — left alone).
+- Untracked Firebase scaffolding (`.firebaserc`, `apphosting.yaml`, `firebase.json`) — left alone, out of scope.
+- Live preview server `merchant-app` running on port 3931 (serverId `87295a21`).
+- `.env.local` has `NEXT_PUBLIC_USE_MOCK=1` (so the new fallback activates immediately).
+
+### Design specs read
+- `Design.md` — left unread/untouched per protocol (still in user WIP).
+- `progress/merchant-progress.md` runs 17–18 — context for deferred items #11 (mirror `USE_MOCK` on LIST page) and #12 (`as unknown as Campaign[]` coercion in `lib/data/api-client.ts`).
+- `app/merchant/campaigns/[id]/page.tsx` (post-run-18) — source of truth for the inline mapper copy that this run extracts.
+- `app/merchant/campaigns/page.tsx` — pre-existing `getCampaigns()` that swallowed errors silently.
+- `app/merchant/campaigns/mock.ts:243-249` — `MOCK_CAMPAIGNS` re-export + `getCampaignById` helper.
+- `app/merchant/campaigns/CampaignsListClient.tsx:31-41` — confirms LIST page consumes `Campaign['status']` enum via `getCardStatus`, validating that `RECORD_STATUS_TO_ENUM` round-trips through the LIST as well as the DETAIL.
+- `lib/data/types.ts:20-42` — `Campaign` type (21 required fields).
+
+### Goal of this run
+Close run-18 deferred item #11. Run 18 added a `NEXT_PUBLIC_USE_MOCK=1` short-circuit to the campaign DETAIL route only; the LIST route still went through `api.merchant.getCampaigns()` and silently fell back to `[]` (empty state) on the same backend 500. Mirror the same short-circuit on the LIST route AND deduplicate by extracting the run-18 inline helpers into a shared `mockMapper.ts` module so both routes read from one source of truth — eliminates a future drift hazard where the DETAIL and LIST mappers could diverge.
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `app/merchant/campaigns/mockMapper.ts` | **NEW (+125).** Owns `DEMO_MERCHANT_ID`, `RECORD_STATUS_TO_ENUM`, `humanizeLocationId`, `campaignRecordToCampaign`, `campaignRecordsToCampaigns`, `getMockCampaignList`, `attributionFallback`, `synthesizeAttributionSummary`. All 6 helpers are byte-for-byte ports of the run-18 inline versions in `[id]/page.tsx`; the two new helpers (`campaignRecordsToCampaigns` + `getMockCampaignList`) are thin convenience wrappers (`records.map(campaignRecordToCampaign)` and `campaignRecordsToCampaigns(MOCK_CAMPAIGNS)`). Imports `MOCK_CAMPAIGNS` from `./mock` (the only public alias for `DEMO_CAMPAIGN_RECORDS`). Pure logic; zero hex/rgba/CSS. |
+| `app/merchant/campaigns/page.tsx` | **+7/−0.** Added `USE_MOCK` constant (mirrors `[id]/page.tsx:7-8` + `messages/page.tsx:7-9`). Added `import { getMockCampaignList } from './mockMapper'`. Inserted early-return `if (USE_MOCK) return getMockCampaignList();` at the top of `getCampaigns()` — BEFORE the existing `try { api.merchant.getCampaigns() } catch { return [] }` block (which is preserved verbatim for the non-mock path). |
+| `app/merchant/campaigns/[id]/page.tsx` | **−111 LOC.** Removed the 6 inline helper definitions (`RECORD_STATUS_TO_ENUM`, `humanizeLocationId`, `campaignRecordToCampaign`, `synthesizeAttributionSummary`, `attributionFallback`, `getMockCampaignDetailPageData`'s mapper calls) and the `DEMO_MERCHANT_ID` constant. Replaced with `import { attributionFallback, campaignRecordToCampaign, synthesizeAttributionSummary } from '../mockMapper';` Removed the unused `CampaignStatus` + `CampaignRecord` imports (now indirect via mockMapper). All call sites unchanged. The `getMockCampaignDetailPageData(id)` dispatcher and the `getCampaignDetailPageData(id)` short-circuit are preserved exactly. The non-mock fetch path (`fetchMerchantJson` + `Promise.all`) is preserved verbatim. |
+
+### Files deleted / merged
+- None this run.
+
+### Button & interaction outcomes (live e2e)
+| Site | Before | After |
+|------|--------|-------|
+| `/merchant/campaigns` LIST page | Empty state (no cards) — backend 500 + silent `catch { return [] }`. KPI tiles read 0 / $0 / 0. Filter tabs all read 0. | All 5 demo campaign cards render — `demo-campaign-001`, `demo-campaign-mc-002`, `demo-campaign-mc-003`, `cpg-8998`, `cpg-9110`. Filter-tab counters: ALL=5 / ACTIVE=2 / PAUSED=1 / DRAFT=1 / CLOSED=1. KPI tiles populated (2 active campaigns / $400 MTD spend / 12 total reach). Cards link to `/merchant/campaigns/<id>` for each. |
+| `/merchant/campaigns/demo-campaign-001` DETAIL page | Worked from run 18. | Still works — h1 "Free Latte for a 30-Second Reel"; 4 WAI-ARIA tabs (`role="tab"`); programmatic `End` keydown on overview tab still focuses + selects `cd-tab-timeline` (run-17 invariant intact through the refactor). |
+| API path when `USE_MOCK !== '1'` | LIST: try/catch around `api.merchant.getCampaigns()`. DETAIL: `Promise.all` of two `fetchMerchantJson` calls. | Untouched on both routes. The new `USE_MOCK` short-circuit returns early; the original code paths remain reachable when the env var is absent or set to anything other than `'1'`. |
+
+### Design.md updated?
+**No.** Pure logic refactor — no new tokens, no CSS, no class names. The new `mockMapper.ts` is helper-module-only.
+
+### Subagents used
+- **Independent verification subagent** (Claude Code `general-purpose`, read-only) — 11-checkpoint pass: typecheck, mockMapper exports surface, no helper duplication in `[id]/page.tsx`, LIST page short-circuit ordering (early return BEFORE try/catch), API path preserved on both routes when `USE_MOCK` off, browser preview LIST renders all 5 cards with correct filter-tab counts, browser preview DETAIL renders 4 WAI-ARIA tabs, browser preview keyboard `End` lands on `cd-tab-timeline` (run-17 invariant), no fresh console errors mentioning the changed files (only stale `CampaignDetailPageClient.tsx:239` buffer noise), token discipline (zero hex/rgba in mockMapper.ts), diff scope (only the 3 expected files). Returned **11/11 PASS**.
+
+Per task spec: **NO Codex subagents used.** Implementation was inline by the main agent — single concern (extract + mirror), three files, well within the protocol's tiny-task carve-out.
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` exit 0, zero output.
+- Browser preview (server `87295a21` on `:3931`):
+  - `/merchant/campaigns` → 5 demo campaign cards rendered with hrefs `[/merchant/campaigns/new, demo-campaign-001, demo-campaign-mc-002, demo-campaign-mc-003, cpg-8998, cpg-9110]`; filter tablist counts `ALL 5 / ACTIVE 2 / PAUSED 1 / DRAFT 1 / CLOSED 1`; KPI region populated (2 / $400 / 12).
+  - `/merchant/campaigns/demo-campaign-001` → h1 "Free Latte for a 30-Second Reel"; 4 tabs `cd-tab-overview/creators/locations/timeline` all `role="tab"`, only `overview` `aria-selected="true"`.
+  - Keyboard nav probe: dispatched `KeyboardEvent('keydown', { key: 'End' })` on `cd-tab-overview`; after `setTimeout(30)` macrotask, `document.activeElement.id === 'cd-tab-timeline'` AND `[aria-selected="true"]` selector returns `cd-tab-timeline`.
+- Console: only stale buffer-noise errors at `CampaignDetailPageClient.tsx:239` (current source line 239 is `</div>`, verified). No fresh errors mention `page.tsx`, `[id]/page.tsx`, or `mockMapper.ts`.
+- Diff scope: exactly 3 files (mockMapper.ts new; page.tsx + [id]/page.tsx modified). User-WIP files (`.claude/plan.md`, `Design.md`, `next-env.d.ts`) unchanged by this run.
+- Independent verification subagent: 11/11 PASS.
+
+No round 2 needed.
+
+### Commits
+- `c3827d70` — fix(merchant): mirror USE_MOCK fallback on /merchant/campaigns LIST + extract shared mockMapper
+- `<TBD>` — docs(progress): record 2026-05-02 run 19 — LIST USE_MOCK fallback + shared mockMapper extraction
+
+### Unresolved / deferred (carried forward + new this run)
+1. **`lib/data/api-client.ts:596,752` unsafe `(DEMO_CAMPAIGNS as unknown as Campaign[])` coercion** — `DemoCampaign` shape doesn't match `Campaign` (different field names). Now that the LIST page short-circuits to mock before hitting `api-client`, this coercion is masked in dev mode but it remains a latent bug for any consumer that bypasses the page-level `USE_MOCK` guard. Could be fixed by replacing the cast with `MOCK_CAMPAIGNS.map(campaignRecordToCampaign)` from the new `mockMapper.ts`. (carried from run 18 deferred #12)
+2. **`Design.md § 9` named exception for `.qr-card__action--primary`** — formalize the ink-fill tertiary variant once user WIP lands. (carried from run 16)
+3. **`Design.md § 9` `.btn-pill` dual-state note** — `[aria-pressed='true']` (toggle-button context) and `[aria-selected='true']` (role=tab context) should both be documented as canonical ink-fill triggers. (carried from run 17)
+4. **`Design.md § 2` `--scrim` row** — once user WIP lands. (carried from run 15)
+5. **Backend 500s on `/api/merchant/settings`, `/api/merchant/campaigns` (LIST + DETAIL), `/api/merchant/attribution/summary`** — out of FE scope. Both LIST and DETAIL are now masked when `USE_MOCK=1` for visual QA, but the underlying issue (Supabase not configured) still affects every other write path. (carried)
+6. **Mock data leaks** — dashboard inbox/locations always pull mock; analytics trend deltas hardcoded; settings DEFAULT_TEAM ships fake names; locations detail `trendSeries` hardcoded; dashboard MTD direction hard-coded `'down'`. (carried)
+7. **Payments↔Billing merger candidate** — both pages overlap heavily on wallet/top-up/methods/history. (carried)
+8. **Analytics range-window propagation** — listbox sets local state but server data isn't refetched. (carried)
+9. **Bespoke buttons** — `.pay-method-add` and `.msg-composer-send` still pending Design.md § 9 entry. (carried — blocked by user WIP)
+10. **External QR generator dependency** — `api.qrserver.com` is a third-party. (carried from run 16)
+11. **Stale locked worktrees** in `.claude/worktrees/` — 5 entries, pre-existing leaks; user-managed. (carried)
+12. **LIST card REWARD shows `$0`** — `formatUsd` divides by 100 expecting cents, but `Campaign.reward_per_visit` (`record.payoutPerConversion`) is in dollars in the mock. Pre-existing unit mismatch surfaced by this run (cards now actually render, exposing the issue). Either: change `formatUsd`'s contract on the LIST card (make `reward_per_visit` dollars-typed there) OR multiply by 100 in the mapper. The fix touches non-mock callers too, so left for a focused unit-discipline pass. **NEW deferred this run.**
+
+### Where the next AI should pick up
+With this run, both `/merchant/campaigns` and `/merchant/campaigns/[id]` honor the same `NEXT_PUBLIC_USE_MOCK=1` env var, with one shared mapper module governing how `CampaignRecord` becomes `Campaign`. Future demo-mode bring-ups on this surface only need to extend `mockMapper.ts`, not duplicate logic.
+
+**Highest-impact next batches (in order)**:
+1. **Fix `lib/data/api-client.ts:596,752` `as unknown as Campaign[]` coercion** — replace the cast with `MOCK_CAMPAIGNS.map(campaignRecordToCampaign)` from the new `mockMapper.ts`. Closes deferred #1 (formerly run-18 #12). Strict-types win without UI risk.
+2. **REWARD `$0` unit-discipline pass** — pick a contract for `Campaign.reward_per_visit` (cents vs dollars) and reconcile every read site (`CampaignsListClient.tsx`, mock data, demo data, real API). One-shot but cross-cutting.
+3. **Bespoke button consolidation in Design.md § 9** — formalize `.pay-method-add` + `.msg-composer-send` + `.qr-card__action--primary` once user finishes WIP `Design.md`. Add a `.btn-pill` dual-state note (`[aria-pressed]` for toggle, `[aria-selected]` for tabs).
+4. **Payments↔Billing merger** — risky but high-leverage cleanup once the wallet UX direction is decided.
+5. **Analytics range-window propagation** — wire query-param + server fetch, or remove the affordance.
+6. **Wire `/api/merchant/settings`, `/api/merchant/campaigns`, `/api/merchant/attribution/summary`** — backend; unblocks end-to-end verification beyond mock mode.
+
+**Reference docs the next AI must read first**: `Design.md` (v12 — § 1.1 Closed Allowed-Color List, § 2 token list, § 9 button system), this file's most recent entries (runs 14–19), `app/globals.css` (token source of truth — `.btn-pill` system at 501-541), `app/merchant/campaigns/mockMapper.ts` (NEW source of truth for record→Campaign mapping + attribution synthesis), and the most recent commits.
+
+---
+
 ## 2026-05-02 (run 18, overnight) — `/merchant/campaigns/[id]` mock fallback when `USE_MOCK=1` (unblocks live e2e for run-17 WAI-ARIA tabs)
 
 ### Run timing
