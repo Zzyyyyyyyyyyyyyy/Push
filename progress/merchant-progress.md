@@ -1,5 +1,121 @@
 # Merchant Progress Log
 
+## 2026-05-02 (run 13, late afternoon) — Analytics → shared PageHeader + cream→snow wave 2 (locations/settings/messages) + empty-state CTAs
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`, thirteenth run of the day).
+- Loop count: 1 (independent verification PASS on first pass — 11/11 checkpoints).
+
+### Project state at start
+- Branch: `main`, 92 commits ahead of origin, 96 behind.
+- Last meaningful commit before this run: `45a48763` (run 12 progress note).
+- Pending pre-run changes (user WIP, untouched by this run): `.claude/plan.md`, `Design.md`, `next-env.d.ts`.
+- Stale `.claude/worktrees/` entries (5 locked, pre-existing — left alone).
+- Untracked Firebase scaffolding (`.firebaserc`, `apphosting.yaml`, `firebase.json`) — left alone, out of scope.
+- Live preview server `merchant-app` running on port 3931 (serverId `87295a21`).
+
+### Design specs read
+- Run 12's "Where the next AI should pick up" deferred items 1, 2, 3.
+- `Design.md` § 2.1 (product-UI canvas → `--snow`; cream `--surface*` reserved for marketing).
+- `app/globals.css:500-526` (`.btn-pill:hover` canonical pattern — transform-only, no bg change; sets the precedent for `.settings-chip:hover`).
+- `components/merchant/shared/PageHeader.tsx` (action-slot signature; existing call sites at `BillingClient.tsx:198`, `PaymentsClient.tsx:248`, `notifications/page.tsx:125`).
+- `components/merchant/shared/EmptyState.tsx` (CTA prop signature: `ctaLabel` + `ctaHref` for `<Link>`; `ctaLabel` + `ctaOnClick` for `<button>`).
+
+### Goal of this run
+Pick off the top-3 deferred items from run 12 — three frontend-only, mechanical wins that the previous AI explicitly named as "highest-impact next batches in order":
+
+1. **Analytics → shared PageHeader** (run 12 deferred item 1). Last register outlier among the 14 merchant pages.
+2. **Cream-on-card cleanup wave 2** (run 12 deferred item 2). 7 selectors across `locations.css` / `settings.css` / `messages.css` still using `--surface` or `--surface-2` on product-UI sub-panels.
+3. **EmptyState CTAs on Notifications + Messages chat empty pane** (run 12 deferred item 3). Both empty states currently terminate without a next step.
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `app/merchant/analytics/AnalyticsPageClient.tsx` | Imported `PageHeader` from `@/components/merchant/shared`. Replaced bespoke `<header className="an-header"><h1>Analytics</h1>{rangeButton}</header>` with `<PageHeader eyebrow="Operations" title="Analytics" subtitle="Conversions, revenue, and creator performance across your campaigns." action={rangeAction} />`. The time-range button + listbox dropdown moved into the `action` slot via a `rangeAction` JSX local. |
+| `app/merchant/analytics/analytics.css` | Removed `.an-header { ... & h1 { ... } }` rule (16 lines). Removed `.an-header { align-items: flex-start; flex-direction: column; }` from the `@media (max-width: 599px)` block. Net −22 lines. |
+| `app/merchant/locations/locations.css` | Line 676: `.location-campaign-item` background `var(--surface)` → `var(--snow)`. Line 764: `.location-log-table tbody tr:hover` background `var(--surface)` → `var(--hairline-2)` (transparent ink overlay; readable on snow without crossing into cream). |
+| `components/settings/settings.css` | Line 54: `.settings-chip:hover` dropped `background: var(--surface-2)` (transform-only hover, mirrors `.btn-pill:hover` canonical). Line 214: `.settings-section` background `var(--surface-2)` → `var(--snow)`. Line 263: `.settings-save-bar` background `var(--surface-2)` → `var(--snow)`. |
+| `app/merchant/messages/messages.css` | Line 335: `.msg-chat-back` rest background `var(--surface)` → `var(--snow)`. Line 358: `.msg-chat-back:active` dropped `background: var(--surface-2)` (transform-only press). Added new rule `.msg-chat-empty { display: flex; align-items: center; justify-content: center; height: 100%; padding: var(--space-6); }` to centre the empty pane EmptyState inside the `.msg-chat` grid cell. |
+| `app/merchant/messages/MessagesClient.tsx` | Line 417: bare `<p className="msg-loading">Select a conversation to begin.</p>` swapped for `<div className="msg-chat-empty"><EmptyState title="No conversation selected" description="Pick a thread from the list to read messages." /></div>`. |
+| `app/merchant/notifications/page.tsx` | Line 138 EmptyState gained `ctaLabel="Adjust notification settings"` + `ctaHref="/merchant/settings"` and a tightened description copy. |
+
+### Files deleted / merged
+- None this run.
+
+### Button & interaction outcomes
+| Site | Before | After |
+|------|--------|-------|
+| `/merchant/analytics` page header | bespoke `<header className="an-header">` with bare `<h1>`. No eyebrow, no subtitle. | Canonical `<PageHeader eyebrow="Operations" title="Analytics" subtitle="…" action={rangeAction} />`. Matches Billing / Payments / Dashboard / Redeem typography + spacing. |
+| `/merchant/analytics` time-range button | inside ad-hoc range row. | Inside `.ms-page-header-action` slot — rendered identically (same `.an-range-wrap` wrapper class), still toggles the same listbox menu. |
+| `/merchant/locations` location detail campaign list items | cream `--surface` background — broke the snow-card register. | `--snow` background; hairline border + parent shadow keep separation. |
+| `/merchant/locations` location-log table row hover | cream `--surface` background — visible cream inside a snow card. | `--hairline-2` (transparent ink overlay) — subtle hover signal that lives in the product-UI register. |
+| `/merchant/settings` chip hover (mobile chip-row) | `--surface-2` cream-tone bg overlap with the rest `--surface-3` rest. | Transform-only hover (matches `.btn-pill:hover`); rest bg unchanged. |
+| `/merchant/settings` section card | `--surface-2` cream-tone bg. | `--snow` bg — the canonical product-UI sub-panel surface. |
+| `/merchant/settings` sticky save bar | `--surface-2` cream-tone bg. | `--snow` bg with the existing 4px `--ink` left accent — accent now reads cleanly against snow. |
+| `/merchant/messages` chat-back arrow rest | `--surface` cream — broke the snow chat-pane register. | `--snow` rest; hairline border carries the affordance. |
+| `/merchant/messages` chat-back arrow active press | `--surface-2` cream. | Transform-only press (translate(2,2) + scale 0.98); border + transform carry the affordance. |
+| `/merchant/messages` empty chat pane | bare `<p className="msg-loading">Select a conversation to begin.</p>` — single-line gray text in the top-left of the chat cell. | Centred `<EmptyState title="No conversation selected" description="Pick a thread from the list to read messages." />`. Title cased + actionable; no CTA because the sidebar list is the next step. |
+| `/merchant/notifications` empty state | `<EmptyState title="No notifications yet" description="Alerts and system events will appear here." />` — no CTA, dead end. | Same title; tightened description; `Adjust notification settings` link to `/merchant/settings`. Empty no longer dead-ends. |
+
+### Design.md updated?
+**No.** Every change conformed to existing v12 tokens (`--snow`, `--hairline-2`, `--ink`, `--space-*`, `--font-mono`). No new tokens, no raw hex. The Analytics PageHeader migration uses the existing `eyebrow="Operations"` convention shared by Billing / Payments / Redeem / Dashboard. `Design.md` left in user-WIP state.
+
+### Subagents used
+- **Independent verification subagent** (Claude Code `general-purpose`) — read-only 11-checkpoint pass against typecheck, diff scope, source-side cream/`.an-header` greps, computed-style probes via `mcp__Claude_Preview__preview_eval` / `preview_inspect` on `/merchant/analytics`, `/merchant/notifications`, `/merchant/messages`, `/merchant/settings`, `/merchant/locations`, console-error sweep on all 5 routes, and run-12 invariant checks (`.merchant-shell-tile` 44px, `.settings-chip-row`, billing PageHeader). Returned **11/11 PASS** on first pass.
+
+Per task spec: **NO Codex subagents used.** All audit, implementation, and verification work performed by Claude Code's own `general-purpose` subagents. Implementation work was done inline by the main agent because each diff was small (≤8 lines per file), files disjoint, and the partition trivial — subagent dispatch overhead would have exceeded the work per the protocol's tiny-task carve-out.
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` exit 0.
+- Diff scope: 7 run-attributable files modified; 3 user-WIP files unchanged from pre-run state; nothing else touched.
+- Browser preview verification on `merchant-app` (port 3931):
+  - **`/merchant/analytics`**: `.ms-page-header-eyebrow` text "Operations"; `.ms-page-header-title` "Analytics"; `.ms-page-header-subtitle` rendered; `.ms-page-header-action .an-range-wrap` exists; `.an-header` is `null`. Range button click toggles `aria-expanded="true"` and renders `.an-range-menu` with 3 options.
+  - **`/merchant/notifications`**: empty state present; `.ms-empty-state-cta` is an `<a>` with text "Adjust notification settings" and `href="/merchant/settings"`.
+  - **`/merchant/messages`**: `.msg-chat-back` computed `background-color: rgb(255, 255, 255)`. JSX falsy-branch verified at `MessagesClient.tsx:417-422` rendering `<div className="msg-chat-empty"><EmptyState …/></div>`. (Empty pane not currently shown because a thread auto-loads; source verified.)
+  - **`/merchant/settings`**: `.settings-section` computed `background-color: rgb(255, 255, 255)`. `.settings-chip:hover` rule confirmed transform-only via grep.
+  - **`/merchant/locations`**: list page renders no detail-link (likely empty backend); source rule for `.location-campaign-item` verified at `locations.css:676` (`background: var(--snow)`).
+- Source-side scrubs: zero `.an-header` references in `analytics.css`; zero `var(--surface)` / `var(--surface-2)` references on the touched selectors after edit.
+- Run-12 invariants: `.merchant-shell-tile` min-height 44px preserved; `.settings-chip-row` rule still present (with mobile media query); `/merchant/billing` PageHeader still renders eyebrow="Operations".
+- Console: zero new client-side errors across all 5 routes. Pre-existing backend 500s on `/api/merchant/*` are unchanged (out of FE scope per task).
+- Independent verification subagent: 11/11 PASS.
+
+No round 2 needed.
+
+### Commits
+- `93e25aa2` — fix(merchant): Analytics → shared PageHeader (eyebrow Operations + subtitle)
+- `126cabc3` — fix(merchant): cream→snow wave 2 — locations / settings / messages product UI
+- `75666163` — fix(merchant): empty-state CTAs on notifications + messages chat pane
+- `<TBD>` — docs(progress): record 2026-05-02 run 13 — Analytics PageHeader + cream→snow wave 2 + empty-state CTAs
+
+### Unresolved / deferred (carried forward + new this run)
+1. **Backend 500s on `/api/merchant/settings`, `/api/merchant/campaigns` (LIST + DETAIL), `/api/merchant/attribution/summary`** — out of FE scope per task. Wire these to unblock end-to-end browser verification of campaign / settings flows + analytics range-window persistence.
+2. **Bespoke buttons** — `.pay-method-add` and `.msg-composer-send` still pending Design.md § 9 named-exception entries. Blocked by user's WIP `Design.md`.
+3. **Mock data leaks**: dashboard inbox/locations always pull mock; analytics trend deltas hardcoded; settings DEFAULT_TEAM ships fake names; locations detail `trendSeries` hardcoded; dashboard MTD direction hard-coded `'down'`. Defer until backend lands.
+4. **Payments↔Billing merger candidate** — both pages overlap heavily on wallet/top-up/methods/history. High-leverage cleanup once the wallet UX direction is decided.
+5. **PosterPreview orphans** — `components/merchant/qr/PosterPreview.tsx` and `app/merchant/qr-codes/PosterPreview.tsx` unused but contain real component code; likely WIP. Confirm deletability with user.
+6. **Messages composer keyboard interaction** — `position: sticky; bottom: 0` may be needed if iOS keyboard pushes composer off-screen — verify in real device.
+7. **`BillingClient.tsx:164` Stripe TODO** — pre-existing, backend integration pending.
+8. **Source-side `.toUpperCase()` survivors** — `app/merchant/dashboard/sections/InboxCard.tsx:18` and `RecentApplications.tsx:30` (avatar single-letter initials — benign, low priority).
+9. **Stale locked worktrees** in `.claude/worktrees/` — 5 entries, pre-existing leaks; user-managed.
+10. **Analytics range window doesn't actually re-fetch** — the listbox sets local state `timeRange` but the in-line note "Window applies on next page load — server data is fetched for the selected range." admits the FE doesn't propagate the choice. Wiring would need a query-param + server-side range filter on `/api/merchant/attribution/summary`.
+11. **Settings section bg flip side-effect to confirm** — `.settings-section` is now `--snow`; the parent `.settings-pane` should be a slightly different surface for visual layering. Spot check that the section cards still read as cards on whatever pane bg currently exists. (Run 12 left `.settings-pane` outside the cream→snow scope; this is a soft regression risk that next run should eyeball.)
+12. **`--hairline-2` as a row-hover bg** — first use in product UI; if other tables want a hover signal this becomes a candidate canonical pattern, or revisit if visual contrast feels too subtle.
+
+### Where the next AI should pick up
+**Highest-impact next batches (in order)**:
+1. **Settings pane / section visual layering check** — confirm `.settings-pane` parent bg still reads as a register layer below the now-snow `.settings-section` cards. If it doesn't, give `.settings-pane` a subtle bg or the page a soft tone so cards stand out.
+2. **Wire `/api/merchant/settings`, `/api/merchant/campaigns` (LIST + DETAIL), `/api/merchant/attribution/summary`** — backend; unblocks end-to-end verification of campaign / settings flows. Highest impact unblock.
+3. **Bespoke button consolidation** — formalise `.pay-method-add` + `.msg-composer-send` in Design.md § 9 once user finishes their WIP `Design.md`.
+4. **Payments↔Billing merger** — risky but high-leverage cleanup once the wallet UX direction is decided.
+5. **PosterPreview orphans** — confirm with user whether the two `PosterPreview.tsx` files can be deleted.
+6. **Analytics range-window propagation** — the listbox is currently cosmetic. Either remove the affordance or wire it through a query-param + server fetch.
+7. **Audit `.location-log-table` and other product tables** — if `--hairline-2` row hover reads correctly, generalise the pattern; if too subtle, design a token (e.g. `--row-hover`) and apply consistently.
+
+**Reference docs the next AI must read first**: `Design.md` (v12 — § 2.1 white-card no-cream rule, § 8.4 tone register, § 9 button system, § 14 mobile composition), this file's most recent entries (runs 9–13), `app/globals.css` (token source of truth — note `.btn-pill` canonical hover pattern at lines 500-526), and the most recent commits.
+
+---
+
 ## 2026-05-02 (run 12, mid-afternoon) — Tap-target floor sweep (8 selectors) + source-side scrubs + wizard cream→snow + Billing eyebrow
 
 ### Run timing
