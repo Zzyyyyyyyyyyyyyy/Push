@@ -1,5 +1,147 @@
 # Merchant Progress Log
 
+## 2026-05-02 (run 6, late overnight) — Tone register cohesion + accessibility/touch-target fixes + last hex swap
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`, sixth run of the day)
+- Loop count: 1 (verification PASS on first pass — static + browser-preview runtime spot-check)
+
+### Project state at start
+- Branch: `main`, ~57 commits ahead of origin, 96 behind.
+- Last meaningful commit: `3fd002ef` (previous run's progress note for settings inline-style refactor).
+- Pending pre-run changes: `.claude/plan.md`, `Design.md` (large user WIP — v11→v12 consolidation), `next-env.d.ts`. **Untouched by this run**.
+- Stale `.claude/worktrees/` entries (locked, not from this task; left alone).
+- Untracked Firebase scaffolding (`.firebaserc`, `apphosting.yaml`, `firebase.json`) — left alone, out of scope.
+
+### Design specs read
+- `progress/merchant-progress.md` top entry — flagged the single raw hex at `settings.css:246` as a quick-win and noted the 2 remaining bespoke buttons as blocked by user's WIP `Design.md`.
+- `Design.md` § 8.4 — UPPERCASE reserved for `.eyebrow` (CS Genio Mono 12px 700 0.12em). Page titles, body, button labels are Title/sentence case.
+- `app/globals.css` — `--success` token confirmation (`#34c759`), `--brand-red` (`#c1121f`), `--ink-4` (`#6a6a6a`).
+- `components/merchant/shared/page-header.css` — confirmed canonical pattern: only `.ms-page-header-eyebrow` is CSS-uppercased; `.ms-page-header-title` is NOT. So the source string IS what renders for titles.
+
+### Goal of this run
+Resolve highest-impact items surfaced by parallel Audit + Design Review subagents that did NOT require Design.md edits or backend work:
+1. **Tone register cohesion** — Notifications, Billing, Analytics were shouting in ALL CAPS while the rest of the merchant app uses Title Case (design review's #1 cohesion break).
+2. **A11y / touch-target gaps** — FilterTabs `role="tab"` + `aria-pressed` ARIA pattern violation; campaigns/new step indicator rendered as a dead `<button>` with `tabIndex={-1}`; `.msg-composer-send` is 40×40 (below WCAG 2.5.5).
+3. **Empty state CTA gaps** — Payments "No transactions yet" had no description and no CTA; Billing "no invoices" had no CTA.
+4. **Quick win** — last raw hex `#22c55e` at `settings.css:246` → `var(--success)`.
+
+### Pre-flight check
+- Raw hex sweep: 3 hits in `app/merchant/` + `components/merchant/` + `components/settings/`. The 2 in `LocationsMap.tsx:27` and `LocationMapInner.tsx:32` (`#c1121f`/`#6a6a6a`) are passed to Leaflet's runtime API — proper fix is runtime-resolution of CSS vars, deferred. The third (`settings.css:246`) is the documented quick win.
+- Bespoke-button consolidation: 2 remaining (`.pay-method-add`, `.msg-composer-send`) — still blocked by user's WIP `Design.md`.
+- `Design.md` and `.claude/plan.md` are still in dirty WIP state — preserve untouched per project convention.
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `components/settings/settings.css` | `.settings-save-bar__status--saved` color `#22c55e` → `var(--success)`. 1 line. Resolves the last raw-hex carryover. |
+| `app/merchant/payments/PaymentsClient.tsx` | `<EmptyState title="No transactions yet" />` → adds `description="Transactions appear here once you charge a customer or top up your wallet."` + `ctaLabel="Top up wallet"` + `ctaOnClick={openTopUp}` (existing in-file fn at line 170). |
+| `components/merchant/shared/FilterTabs.tsx` | Removed `aria-pressed={isActive}` (ARIA tab vs toggle violation). Added roving `tabIndex={isActive ? 0 : -1}`. Kept `role="tablist"` / `role="tab"` / `aria-selected={isActive}`. |
+| `app/merchant/campaigns/new/page.tsx` | `StepIndicator` map: `<button type="button" tabIndex={-1} aria-pressed={active}>` → `<div>`. `aria-current={active ? "step" : undefined}` preserved. The wrapping `<nav className="cn-steps" aria-label="Form steps">` already provides nav landmark context. |
+| `app/merchant/messages/messages.css` | `.msg-composer-send` `height: 40px` → `44px`, `width: 40px` → `44px`. Inner svg sizing (18×18) untouched. WCAG 2.5.5 minimum touch target met. |
+| `app/merchant/notifications/page.tsx` | UPPERCASE → Title/sentence case across: PageHeader title (`NOTIFICATIONS` → `Notifications`), FilterTabs labels (`ALL`/`UNREAD`), EmptyState (`NO NOTIFICATIONS` → `No notifications yet`; description sentence-cased), button labels (`MARK READ`, `VIEW`). |
+| `app/merchant/billing/BillingClient.tsx` | UPPERCASE → Title/sentence case across PageHeader title+subtitle, INVOICE_TABS, KPICards labels, section eyebrows, table headers, modal titles (`TOP UP WALLET` → `Top up wallet`, `ADD PAYMENT METHOD` → `Add payment method`), form labels, error literals. Plus: added `ctaLabel="Top up wallet"` + `ctaOnClick={() => setTopUpOpen(true)}` to no-invoices EmptyState. |
+| `app/merchant/analytics/AnalyticsPageClient.tsx` | `<h1>ANALYTICS</h1>` → `<h1>Analytics</h1>`, EmptyState titles (`NO CONVERSIONS YET` → `No conversions yet`, etc.), eyebrows (`TIME SERIES`, `BY CREATOR`), `<h2>PERFORMANCE OVERVIEW</h2>` → Title Case, StatCard trend `'STATIC'` → `'Static'`. Removed redundant `.toUpperCase()` on time-range button label (button is `.btn-primary`, already CSS-upper). |
+| `app/merchant/analytics/analytics.css` | `.an-header h1` block: removed `text-transform: uppercase`; set `letter-spacing: -0.025em` to align with shared `.ms-page-header-title`. Now the source-string Title Case actually renders. |
+
+### Files deleted / merged
+- None this run.
+
+### Button & interaction outcomes
+| Site | Before | After |
+|------|--------|-------|
+| Payments "No transactions yet" empty state | bare title only | title + description + "Top up wallet" CTA wired to `openTopUp` modal toggle |
+| Billing "No invoices" empty state | bare title only | title + description + "Top up wallet" CTA wired to `setTopUpOpen(true)` |
+| Notifications PageHeader / labels | `NOTIFICATIONS` H1 + ALL-CAPS button labels | `Notifications` H1 + Title-Case button labels |
+| Billing PageHeader / labels | `BILLING` H1 + ALL-CAPS subtitle, KPI labels, eyebrows, table headers, form labels | All Title/sentence case (eyebrows that get CSS-uppercase remain in normalized source form) |
+| Analytics H1 | `ANALYTICS` (CSS uppercased on top of source UPPERCASE) | `Analytics` (no CSS uppercase on `.an-header h1`) |
+| FilterTabs (used on every merchant filter UI) | `aria-selected` + `aria-pressed` mixed (ARIA violation) | `aria-selected` only + roving `tabIndex` (proper tablist semantics) |
+| Campaigns wizard step indicator | dead `<button tabIndex={-1} aria-pressed>` | non-interactive `<div aria-current="step">` |
+| Messages composer send | 40×40 (WCAG fail) | 44×44 (WCAG 2.5.5 PASS) |
+
+### Design.md updated?
+**No.** All changes conform to existing v12 rules — § 8.4 eyebrow tone register, § 9 unified buttons, canonical PageHeader pattern. No new tokens. `Design.md` still in user WIP state — left untouched.
+
+### Subagents used
+- **Parallel Audit subagent** + **Parallel Design Review subagent** (Claude Code `general-purpose`, dispatched together) — produced ranked P0/P1/P2 findings + Top-5 cohesion opportunities. The Audit subagent confirmed zero P0 (no broken interactions, no broken links). The Design Review subagent flagged tone register inconsistency as the #1 cohesion break.
+- **3 parallel Frontend Implementation subagents** (Claude Code `general-purpose`):
+  - Agent A — owned `notifications/page.tsx` + `billing/BillingClient.tsx` + `analytics/AnalyticsPageClient.tsx` (tone register + Billing CTA).
+  - Agent B — owned `FilterTabs.tsx` + `campaigns/new/page.tsx` + `messages.css` (a11y + touch target).
+  - Agent C — owned `payments/PaymentsClient.tsx` (empty-state CTA).
+  - Each got self-contained prompt with explicit "files you OWN" + "files you must NOT touch" lists. Worktree skipped per the tiny-task carve-out (small diffs, unambiguous file ownership, prompt-level isolation enforced via "do NOT touch" lists).
+- **Verification subagent** (Claude Code `general-purpose`) — read-only pass against an 11-item checklist; ran `npx tsc --noEmit`, hex sweep, ALL-CAPS sweep on the 3 normalized files, ARIA/tabIndex check on FilterTabs, step-indicator structural check, touch-target check, both empty-state CTA checks, analytics CSS check, diff-scope check, billing tone spot-check.
+
+Per task spec: NO Codex subagents used. All implementation, audit, design review, and verification work performed by Claude Code's own `general-purpose` subagents.
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` exit 0.
+- Hex sweep: only the 2 documented Leaflet sites remain (`LocationsMap.tsx:27`, `LocationMapInner.tsx:32`).
+- ALL-CAPS sweep on the 3 normalized files: 0 unexpected hits.
+- FilterTabs ARIA: `aria-pressed` count = 0; roving `tabIndex` present.
+- Step indicator: confirmed `<div>` not `<button>` for the steps map; `aria-current` preserved.
+- Touch target: `.msg-composer-send` confirmed `height: 44px; width: 44px;`.
+- Empty-state CTAs: Payments wired to `openTopUp`, Billing wired to `setTopUpOpen(true)`; both functions defined in their respective files.
+- Diff scope: only the 9 expected files modified by this run + the 3 user WIP files (`Design.md`, `.claude/plan.md`, `next-env.d.ts`) untouched.
+- Browser preview (server `87295a21` on `:3931`):
+  - `/merchant/billing` — `.ms-page-header-title` renders `text="Billing"`, `text-transform: none`, `font-size: 72px` ✓
+  - `/merchant/notifications` — `.ms-page-header-title` renders `text="Notifications"`, `text-transform: none` ✓
+  - `/merchant/analytics` — `.an-header h1` renders `text="Analytics"`, `text-transform: none`, `letter-spacing: -1.8px` (= -0.025em at 72px) ✓
+  - `/merchant/messages` — `.msg-composer-send` computed `height: 44px; width: 44px;` ✓
+  - Console: zero error-level entries across all visited routes.
+- Independent verification subagent: 11/11 PASS.
+
+No round 2 needed.
+
+### Commits
+- `92289da5` — fix(merchant): payments empty-state CTA + drop last raw hex in settings.css (2 files, +7/-2)
+- `1fd39096` — fix(merchant): a11y + touch target — FilterTabs aria-selected only, step indicator non-interactive, send button 44px (3 files, +5/-8)
+- `e92ea39a` — fix(merchant): drop ALL-CAPS surface text on notifications/billing/analytics — single Title Case register (4 files, +58/-57)
+- (this progress note's commit hash filled in by the next entry)
+
+### Unresolved / deferred (carried forward, with this run's items dropped)
+1. **Bespoke buttons** — only **2 remaining**, both genuinely bespoke and documented as approved exceptions in earlier runs:
+   - `.pay-method-add` — drop-zone tile affordance (dashed border, 198px min-height).
+   - `.msg-composer-send` — circular send button (now 44×44 to satisfy WCAG, geometry still genuinely unique).
+   Formalising in Design.md § 9 as named exceptions is **blocked** by user's WIP `Design.md`.
+2. **Mock data leaks**: dashboard inbox/locations always pulls mock; analytics trend deltas hardcoded; settings DEFAULT_TEAM ships fake names; locations detail `trendSeries` hardcoded. Defer until backend lands real endpoints.
+3. **Payments↔Billing merger candidate** — both pages overlap heavily on wallet/top-up/methods/history. With the tone register now aligned across both, the page-header voice is the same; the structural merger remains a future high-leverage cleanup.
+4. **PosterPreview orphans** — `components/merchant/qr/PosterPreview.tsx` and `app/merchant/qr-codes/PosterPreview.tsx` unused but contain real component code; likely WIP. Confirm deletability with user.
+5. **From design review — lower-priority polish** (deferred):
+   - Dashboard MTD Spend tile sits outside its 4-up grid as a 5th sibling — break in rhythm.
+   - Settings page lacks a top-bar/PageHeader-equivalent visual anchor at the top.
+   - Analytics 5 colored "bubble" decorations behind the chart legend violate § 2.6 (≤1 saturated moment per viewport).
+   - Dashboard "see more" affordances inconsistent across cards (⋯, ↗, →, dots, "More" word).
+   - Notifications PageHeader has only `title` slot used (no eyebrow/subtitle).
+   - Redeem page uses one-off `<header className="redeem-page-header">` instead of shared `<PageHeader>`.
+   - Empty `<div>` spacers (`pay-section-gap-sm` / `pay-section-gap-lg`) should be margin tokens, not DOM nodes.
+   - InboxCard empty state is one-line ("No conversations yet.") — missing description + CTA pattern.
+   - Mobile redesigns needed for Locations, Campaigns detail right-rail, Settings sidebar, Messages split (currently desktop-squeezed-down).
+6. **From audit — lower-priority polish** (deferred):
+   - Modal focus trap missing on `<Modal>` and `<ApplicantDetailDialog>`/`<LocationDetailDialog>` — Esc closes but Tab can escape.
+   - Some remaining ALL-CAPS string literals on Redeem page (`<header className="redeem-page-header">`'s eyebrow + button) — Redeem uses a one-off header pattern, not in scope of this run's 3-file normalization.
+7. **From audit — confirmed clean** (don't re-check):
+   - Zero broken `<Link href>` to `/merchant/*` routes.
+   - Zero `<button>` with no `onClick` (StepIndicator was the only one — fixed this run).
+   - Zero `href="#"` patterns.
+   - Modals use `role="dialog"` + `aria-modal` + `aria-label` correctly.
+   - Zero `style={{}}` blocks remain in `settings/page.tsx` (closed by previous run).
+
+### Where the next AI should pick up
+**Highest-impact next batches (in order)**:
+1. **Modal focus trap** — small, well-scoped a11y improvement. Add focus-trap sentinels (or react-focus-lock dep) to shared `<Modal>` and the two dialog components. Touches ~3 files.
+2. **Dashboard "see more" affordance unification** — pick one icon (probably `↗` since it already appears) and apply across `RecentApplications.tsx`, `InboxCard.tsx`, `ActiveCampaigns.tsx`, `LocationCard.tsx`, `PerformanceSnapshot.tsx`. Tiny mechanical edit.
+3. **InboxCard empty state** — promote to standard `<EmptyState title=... description=... ctaLabel="Open messages" ctaHref="/merchant/messages" />` pattern.
+4. **Redeem page header migration** — replace one-off `<header className="redeem-page-header">` with shared `<PageHeader>` + normalize the remaining ALL-CAPS strings on that page.
+5. **Decide on the 2 remaining bespoke buttons** — formalise `.pay-method-add` + `.msg-composer-send` in Design.md § 9 as named exceptions (run after a clean Design.md commit). Closes the bespoke-button consolidation arc.
+6. **Mobile redesign pass** for Settings sidebar (the most painful one — sidebar+forms layout doesn't gracefully collapse).
+7. **Wire dashboard inbox/locations + analytics trend deltas to real API** once backend endpoints are live.
+8. **Payments↔Billing merger** — risky but high-leverage cleanup once the wallet UX direction is decided.
+
+**Reference docs the next AI must read first**: `Design.md` (v12 — § 8.4 tone register, § 9 button system), this file's most recent entries, `app/globals.css` (token source of truth), the most recent commits (`92289da5`, `1fd39096`, `e92ea39a`).
+
+---
+
 ## 2026-05-02 (overnight) — Settings inline-style sprawl: 16 → typed CSS classes
 
 ### Run timing
