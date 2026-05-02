@@ -1,5 +1,71 @@
 # Merchant Progress Log
 
+## 2026-05-02 (run 13, late-afternoon follow-up) — Settings canvas + interior surfaces full cream→snow alignment
+
+### Trigger
+User feedback after run-13's first commit set: 设置页面还没改，没保持同样的设计 ("Settings page hasn't been updated, doesn't maintain the same design"). Root cause: run-13 flipped the section CARDS to snow but left the SHELL canvas cream — producing snow cards floating on a cream backdrop, the inverse of every other merchant page where the shell-layout canvas is snow.
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `components/settings/settings.css` | 10 selector edits in one commit. Page chrome: `.settings-shell` (line 16), `.settings-sidebar` (line 92), `.settings-chip-row` (mobile media-query) — all bg `--surface` → `--snow`. Interior: `.toggle-switch__thumb` (`--surface-2` → `--snow`), `.input-row__input` (`--surface` → `--snow`), `.api-key-row__value` (`--surface` → `--snow`), `.api-key-reveal__value` (`--surface-2` → `--snow`), `.confirm-modal` (`--surface-2` → `--snow`), `.tag-row` (`--surface` → `--snow`). Kept warm: `.avatar-upload__preview` bg `--surface` → `--surface-3` (canonical placeholder bg per `.btn-pill` rest / `.settings-chip` rest / `.msg-chat-head-avatar` precedent — preview needs visual weight as a placeholder). |
+
+### Visual outcome
+Before: cream `.settings-shell` (`rgb(248, 244, 232)`) + snow cards. Cards floated on cream — directly inconsistent with Billing / Payments / Dashboard / Notifications / Analytics / Redeem where layout = snow + cards = snow + body = cream.
+
+After: snow `.settings-shell` matching every other product-UI page. Cards still read as cards via the existing 1px hairline border + 4px left accent (`--ink` for default, `--brand-red` for danger). Form inputs render snow with hairline border in the canonical product-UI input style.
+
+### Why these specific selectors
+- **Page chrome** (shell / sidebar / chip-row): canvas itself — the biggest visual outlier flagged by the user.
+- **Toggle thumb**: cream knob on `--hairline-2` (off) / `--brand-red` (on) tracks — snow reads cleanly on both.
+- **Form inputs / api-key value / api-key-reveal**: form & data display surfaces should match the canonical product-UI input register (snow + hairline border).
+- **Confirm modal**: canonical Modal component is snow; this in-settings confirm dialog was the only outlier.
+- **Tag row**: tag-input field — input register, snow.
+- **Avatar preview**: KEPT cream-toned via `--surface-3` because it's a canonical placeholder bg pattern. Snow-on-snow with hairline would be too low-contrast for an image placeholder showing initials.
+
+### Design.md updated?
+**No.** All flips conform to existing v12 tokens. Avatar preview kept at `--surface-3` matches the established `.btn-pill` / `.msg-chat-head-avatar` placeholder pattern. `Design.md` left in user-WIP state.
+
+### Subagents used
+- **Independent verification subagent** (Claude Code `general-purpose`) — read-only 14-checkpoint pass: typecheck, diff scope, source-side cream-token sweep, computed-style probes on Settings (shell / sidebar / chip-row / section / input / page-header / console), cross-page coherence vs `/merchant/billing` (canvas should match), and run-12 / run-13 invariants. Returned **14/14 PASS** on first pass.
+
+Per task spec: NO Codex subagents used.
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` exit 0.
+- Diff scope: only `components/settings/settings.css` (run-attributable) + 3 user-WIP files (unchanged).
+- Browser preview verification on `merchant-app` (port 3931, `/merchant/settings`):
+  - `.settings-shell` `background-color: rgb(255, 255, 255)` ✓
+  - `.settings-sidebar` `background-color: rgb(255, 255, 255)` ✓
+  - `.settings-chip-row` `background-color: rgb(255, 255, 255)` ✓
+  - `.settings-section` `background-color: rgb(255, 255, 255)` ✓
+  - Form inputs (`.push-input` shared component) render `rgb(255, 255, 255)` ✓
+  - PageHeader title "Business Profile" renders ✓
+  - Console: no client errors.
+- Cross-page coherence vs `/merchant/billing`: body bg `rgb(248, 244, 232)` (cream); `.merchant-shell-layout` bg `rgb(255, 255, 255)` (snow). Settings `.settings-shell` now matches the SNOW layer, not the CREAM body. Coherence confirmed.
+- Run-12 / run-13 invariants: `.merchant-shell-tile` 44px floor preserved; `.settings-chip-row` mobile media query intact; `/merchant/analytics` PageHeader eyebrow="Operations" intact.
+- Independent verification subagent: 14/14 PASS.
+
+No round 2 needed.
+
+### Commits
+- `3d2ef844` — fix(merchant): Settings canvas + interior surfaces — full cream→snow alignment
+
+### Audit cleanup observation (deferred)
+- `.input-row__input` (line ~462 in `settings.css`) is dead CSS — no element with that class is currently rendered. Actual inputs use `.push-input` / `.push-select` from a shared component. The bg flip applied to the dead rule is harmless. Future scrub run can delete the dead block. Not pursued this run because it was tangential to the user's design-coherence complaint.
+
+### Where the next AI should pick up
+Same as run-13's deferred list — items 1-2 are now resolved (Settings visual layering was the implicit issue behind run-13's deferred item 11). New top items:
+1. **Wire `/api/merchant/settings`, `/api/merchant/campaigns` (LIST + DETAIL), `/api/merchant/attribution/summary`** — backend; unblocks end-to-end verification.
+2. **Bespoke button consolidation** — `.pay-method-add` + `.msg-composer-send` in Design.md § 9 once user finishes `Design.md`.
+3. **`.input-row__input` dead-CSS cleanup** in `components/settings/settings.css`.
+4. **Payments↔Billing merger** — high-leverage cleanup once wallet UX direction is decided.
+5. **PosterPreview orphans** — confirm with user whether the two `PosterPreview.tsx` files can be deleted.
+6. **Analytics range-window propagation** — the listbox is currently cosmetic; either remove or wire through query-param + server fetch.
+
+---
+
 ## 2026-05-02 (run 13, late afternoon) — Analytics → shared PageHeader + cream→snow wave 2 (locations/settings/messages) + empty-state CTAs
 
 ### Run timing
