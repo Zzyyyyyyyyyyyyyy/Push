@@ -58,14 +58,6 @@
   transition: transform 180ms var(--spring);
 }
 
-.cm-stat-tile:hover {
-  transform: translate(1px, 1px);
-}
-
-.cm-stat-tile:active {
-  transform: translate(2px, 2px) scale(0.98);
-}
-
 .cm-stat-tile--dark {
   background: var(--ink);
 }
@@ -750,6 +742,25 @@
   }
 
   .cd-tab {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+  }
+
+  .cm-page .ms-filter-tabs {
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: var(--space-2);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .cm-page .ms-filter-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cm-page .ms-filter-tabs-btn {
     flex: 0 0 auto;
     scroll-snap-align: start;
   }

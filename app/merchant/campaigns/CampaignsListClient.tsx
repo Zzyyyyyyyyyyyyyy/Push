@@ -88,7 +88,7 @@ export function CampaignsListClient({ campaigns }: CampaignsListClientProps) {
       <FilterTabs
         tabs={TAB_ORDER.map((tab) => ({
           value: tab,
-          label: tab.toUpperCase(),
+          label: tab,
           count: tabCounts[tab],
         }))}
         value={activeTab}
