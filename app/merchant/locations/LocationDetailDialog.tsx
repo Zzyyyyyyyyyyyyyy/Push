@@ -61,6 +61,15 @@ interface LocationDetailDialogProps {
   onClose: () => void;
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function getFocusable(container: HTMLElement | null): HTMLElement[] {
+  if (!container) return [];
+  const nodes = container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
+  return Array.from(nodes).filter((el) => el.getAttribute('aria-hidden') !== 'true');
+}
+
 function CloseIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -117,15 +126,40 @@ export function LocationDetailDialog({
   location,
   onClose,
 }: LocationDetailDialogProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
 
+  // Esc closes; Tab cycles focus within the dialog; focus is restored to the
+  // previously-focused element on close (WCAG 2.4.3 / 2.4.11).
   useEffect(() => {
     if (!location) return;
+
+    previouslyFocusedRef.current = document.activeElement as HTMLElement | null;
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
         onClose();
+        return;
+      }
+      if (event.key === 'Tab') {
+        const focusables = getFocusable(dialogRef.current);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        if (event.shiftKey) {
+          if (active === first || !dialogRef.current?.contains(active)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (active === last || !dialogRef.current?.contains(active)) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
       }
     };
 
@@ -137,6 +171,7 @@ export function LocationDetailDialog({
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = previousOverflow;
+      previouslyFocusedRef.current?.focus?.();
     };
   }, [location, onClose]);
 
@@ -153,6 +188,7 @@ export function LocationDetailDialog({
   return (
     <div className="ldd-backdrop" role="presentation" onClick={onClose}>
       <div
+        ref={dialogRef}
         className={`ldd-dialog ldd-dialog--${location.status}`}
         role="dialog"
         aria-modal="true"
