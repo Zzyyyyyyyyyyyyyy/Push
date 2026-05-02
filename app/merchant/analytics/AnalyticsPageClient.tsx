@@ -211,7 +211,7 @@ export default function AnalyticsPageClient({ summary }: AnalyticsPageClientProp
       icon: 'percent',
       label: 'Fraud Rate',
       value: summary.fraud_flags,
-      trend: 'STATIC',
+      trend: 'Static',
       trendTone: 'down',
     },
   ];
@@ -226,7 +226,7 @@ export default function AnalyticsPageClient({ summary }: AnalyticsPageClientProp
   return (
     <div className="an-page">
       <header className="an-header">
-        <h1>ANALYTICS</h1>
+        <h1>Analytics</h1>
         <div className="an-range-wrap">
           <button
             className="btn-primary"
@@ -235,7 +235,7 @@ export default function AnalyticsPageClient({ summary }: AnalyticsPageClientProp
             aria-expanded={rangeOpen}
             onClick={() => setRangeOpen((open) => !open)}
           >
-            <span>{TIME_RANGE_LABELS[timeRange].toUpperCase()}</span>
+            <span>{TIME_RANGE_LABELS[timeRange]}</span>
             <ChevronDownIcon />
           </button>
           {rangeOpen ? (
@@ -294,7 +294,7 @@ export default function AnalyticsPageClient({ summary }: AnalyticsPageClientProp
             {hasNoConversionData ? (
               <div className="an-empty-wrap">
                 <EmptyState
-                  title="NO CONVERSIONS YET"
+                  title="No conversions yet"
                   description="Data appears here once creators drive verified visits."
                 />
               </div>
@@ -304,24 +304,24 @@ export default function AnalyticsPageClient({ summary }: AnalyticsPageClientProp
           </div>
         </div>
         <div className="an-overview-title">
-          <p className="an-eyebrow">TIME SERIES</p>
-          <h2 id="roi-title">PERFORMANCE OVERVIEW</h2>
+          <p className="an-eyebrow">Time series</p>
+          <h2 id="roi-title">Performance overview</h2>
         </div>
       </section>
 
       <section className="an-section" aria-labelledby="creator-leaderboard-title">
         <div className="an-section-head">
-          <p className="an-eyebrow">BY CREATOR</p>
+          <p className="an-eyebrow">By creator</p>
           <h2 id="creator-leaderboard-title">Creator Leaderboard</h2>
         </div>
         {hasNoConversionData ? (
           <div className="an-empty-wrap">
-            <EmptyState title="NO ATTRIBUTED CREATORS YET" />
+            <EmptyState title="No attributed creators yet" />
           </div>
         ) : summary.by_creator.length === 0 ? (
           <div className="an-empty-wrap">
             <EmptyState
-              title="NO ATTRIBUTED CREATORS YET"
+              title="No attributed creators yet"
               description="Creator performance appears after verified activity."
             />
           </div>

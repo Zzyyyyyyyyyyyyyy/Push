@@ -10,8 +10,8 @@ type NotificationFilter = 'all' | 'unread';
 type NotificationGroup = 'TODAY' | 'YESTERDAY' | 'EARLIER';
 
 const FILTER_TABS = [
-  { value: 'all', label: 'ALL' },
-  { value: 'unread', label: 'UNREAD' },
+  { value: 'all', label: 'All' },
+  { value: 'unread', label: 'Unread' },
 ] as const;
 
 function formatTimestamp(value: string): string {
@@ -118,7 +118,7 @@ export default function MerchantNotificationsPage() {
 
   return (
     <section className="notif-page">
-      <PageHeader title="NOTIFICATIONS" />
+      <PageHeader title="Notifications" />
 
       <div className="notif-toolbar">
         <FilterTabs tabs={[...FILTER_TABS]} value={filter} onChange={(value) => setFilter(value as NotificationFilter)} />
@@ -127,7 +127,7 @@ export default function MerchantNotificationsPage() {
 
       {filteredNotifications.length === 0 ? (
         <div className="notif-empty-wrap">
-          <EmptyState title="NO NOTIFICATIONS" description="ALERTS AND SYSTEM EVENTS WILL APPEAR HERE." />
+          <EmptyState title="No notifications yet" description="Alerts and system events will appear here." />
         </div>
       ) : (
         <div className="notif-groups">
@@ -156,12 +156,12 @@ export default function MerchantNotificationsPage() {
                       <div className="notif-actions">
                         {!notification.read_at ? (
                           <button type="button" className="btn-ghost" onClick={() => handleMarkRead(notification)}>
-                            MARK READ
+                            Mark read
                           </button>
                         ) : null}
                         {notification.link ? (
                           <Link className="btn-secondary notif-link" href={notification.link}>
-                            VIEW
+                            View
                           </Link>
                         ) : null}
                       </div>

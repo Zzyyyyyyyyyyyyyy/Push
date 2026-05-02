@@ -13,10 +13,10 @@ type BillingClientProps = {
 };
 
 const INVOICE_TABS = [
-  { value: 'all', label: 'ALL' },
-  { value: 'paid', label: 'PAID' },
-  { value: 'pending', label: 'PENDING' },
-  { value: 'failed', label: 'FAILED' },
+  { value: 'all', label: 'All' },
+  { value: 'paid', label: 'Paid' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'failed', label: 'Failed' },
 ] as const;
 
 const CARD_BRANDS = ['VISA', 'MASTERCARD', 'AMEX', 'DISCOVER'] as const;
@@ -138,7 +138,7 @@ export default function BillingClient({ initialInvoices, initialPaymentMethods }
     const amountCents = Math.round(parsedAmount * 100);
 
     if (!Number.isFinite(parsedAmount) || amountCents <= 0) {
-      setTopUpError('ENTER A POSITIVE AMOUNT.');
+      setTopUpError('Enter a positive amount.');
       return;
     }
 
@@ -154,7 +154,7 @@ export default function BillingClient({ initialInvoices, initialPaymentMethods }
       setTopUpAmount('');
       setTopUpOpen(false);
     } catch (error) {
-      setTopUpError(error instanceof Error ? error.message.toUpperCase() : 'TOP UP FAILED.');
+      setTopUpError(error instanceof Error ? error.message : 'Top up failed.');
     } finally {
       setTopUpSubmitting(false);
     }
@@ -166,7 +166,7 @@ export default function BillingClient({ initialInvoices, initialPaymentMethods }
     setMethodError('');
 
     if (!/^\d{4}$/.test(lastFour)) {
-      setMethodError('ENTER EXACTLY FOUR DIGITS.');
+      setMethodError('Enter exactly four digits.');
       return;
     }
 
@@ -187,7 +187,7 @@ export default function BillingClient({ initialInvoices, initialPaymentMethods }
       setBrand('VISA');
       setAddMethodOpen(false);
     } catch (error) {
-      setMethodError(error instanceof Error ? error.message.toUpperCase() : 'METHOD SAVE FAILED.');
+      setMethodError(error instanceof Error ? error.message : 'Method save failed.');
     } finally {
       setMethodSubmitting(false);
     }
@@ -196,21 +196,21 @@ export default function BillingClient({ initialInvoices, initialPaymentMethods }
   return (
     <section className="bill-page">
       <PageHeader
-        title="BILLING"
-        subtitle="WALLET, INVOICES, PAYMENT METHODS"
+        title="Billing"
+        subtitle="Wallet, invoices, payment methods"
         action={
           <button type="button" className="btn-primary" onClick={() => setTopUpOpen(true)}>
-            TOP UP
+            Top up
           </button>
         }
       />
 
-      <section className="bill-kpis" aria-label="BILLING OVERVIEW">
-        <KPICard label="WALLET BALANCE" value="—" />
-        <KPICard label="THIS MONTH" value={formatCurrency(thisMonthTotal)} />
+      <section className="bill-kpis" aria-label="Billing overview">
+        <KPICard label="Wallet balance" value="—" />
+        <KPICard label="This month" value={formatCurrency(thisMonthTotal)} />
         <div className="bill-kpi-action">
           <button type="button" className="btn-primary" onClick={() => setTopUpOpen(true)}>
-            TOP UP
+            Top up
           </button>
         </div>
       </section>
@@ -218,9 +218,9 @@ export default function BillingClient({ initialInvoices, initialPaymentMethods }
       <section className="bill-section" aria-labelledby="billing-invoices-title">
         <div className="bill-section-head">
           <div>
-            <p className="bill-eyebrow">LEDGER</p>
+            <p className="bill-eyebrow">Ledger</p>
             <h2 id="billing-invoices-title" className="bill-section-title">
-              INVOICES
+              Invoices
             </h2>
           </div>
           <FilterTabs tabs={tabs} value={invoiceFilter} onChange={(value) => setInvoiceFilter(value as InvoiceFilter)} />
@@ -229,8 +229,10 @@ export default function BillingClient({ initialInvoices, initialPaymentMethods }
         {filteredInvoices.length === 0 ? (
           <div className="bill-empty-wrap">
             <EmptyState
-              title="NO INVOICES"
-              description="INVOICES WILL APPEAR HERE AFTER BILLING RUNS."
+              title="No invoices yet"
+              description="Invoices will appear here after billing runs."
+              ctaLabel="Top up wallet"
+              ctaOnClick={() => setTopUpOpen(true)}
             />
           </div>
         ) : (
@@ -238,11 +240,11 @@ export default function BillingClient({ initialInvoices, initialPaymentMethods }
             <table className="bill-table">
               <thead>
                 <tr>
-                  <th>INVOICE</th>
-                  <th>ISSUED</th>
-                  <th>DUE</th>
-                  <th>TOTAL</th>
-                  <th>STATUS</th>
+                  <th>Invoice</th>
+                  <th>Issued</th>
+                  <th>Due</th>
+                  <th>Total</th>
+                  <th>Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -266,22 +268,22 @@ export default function BillingClient({ initialInvoices, initialPaymentMethods }
       <section className="bill-section" aria-labelledby="billing-methods-title">
         <div className="bill-section-head">
           <div>
-            <p className="bill-eyebrow">CHECKOUT</p>
+            <p className="bill-eyebrow">Checkout</p>
             <h2 id="billing-methods-title" className="bill-section-title">
-              PAYMENT METHODS
+              Payment methods
             </h2>
           </div>
           <button type="button" className="btn-secondary" onClick={() => setAddMethodOpen(true)}>
-            ADD METHOD
+            Add method
           </button>
         </div>
 
         {paymentMethods.length === 0 ? (
           <div className="bill-empty-wrap">
             <EmptyState
-              title="NO PAYMENT METHODS"
-              description="ADD A CARD TO STORE BILLING METADATA FOR FUTURE STRIPE WIRING."
-              ctaLabel="ADD METHOD"
+              title="No payment methods yet"
+              description="Add a card to store billing metadata for future Stripe wiring."
+              ctaLabel="Add method"
               ctaOnClick={() => setAddMethodOpen(true)}
             />
           </div>
@@ -291,7 +293,7 @@ export default function BillingClient({ initialInvoices, initialPaymentMethods }
               <article key={method.id} className="bill-method-card">
                 <div>
                   <p className="bill-method-brand">{method.brand}</p>
-                  <p className="bill-method-meta">ENDING IN {method.last4}</p>
+                  <p className="bill-method-meta">Ending in {method.last4}</p>
                 </div>
                 <div className="bill-method-side">
                   <p className="bill-method-meta">{method.provider.toUpperCase()}</p>
@@ -309,12 +311,12 @@ export default function BillingClient({ initialInvoices, initialPaymentMethods }
           setTopUpOpen(false);
           setTopUpError('');
         }}
-        title="TOP UP WALLET"
+        title="Top up wallet"
         size="sm"
       >
         <form className="bill-form" onSubmit={handleTopUpSubmit}>
           <div className="form-field">
-            <label htmlFor="topup-amount">AMOUNT IN DOLLARS</label>
+            <label htmlFor="topup-amount">Amount in dollars</label>
             <input
               id="topup-amount"
               inputMode="decimal"
@@ -328,10 +330,10 @@ export default function BillingClient({ initialInvoices, initialPaymentMethods }
           </div>
           <div className="bill-modal-actions">
             <button type="button" className="btn-ghost" onClick={() => setTopUpOpen(false)}>
-              CANCEL
+              Cancel
             </button>
             <button type="submit" className="btn-primary" disabled={topUpSubmitting}>
-              {topUpSubmitting ? 'PROCESSING' : 'TOP UP'}
+              {topUpSubmitting ? 'Processing' : 'Top up'}
             </button>
           </div>
         </form>
@@ -343,12 +345,12 @@ export default function BillingClient({ initialInvoices, initialPaymentMethods }
           setAddMethodOpen(false);
           setMethodError('');
         }}
-        title="ADD PAYMENT METHOD"
+        title="Add payment method"
         size="sm"
       >
         <form className="bill-form" onSubmit={handleAddMethodSubmit}>
           <div className="form-field">
-            <label htmlFor="payment-brand">BRAND</label>
+            <label htmlFor="payment-brand">Brand</label>
             <select id="payment-brand" value={brand} onChange={(event) => setBrand(event.target.value as (typeof CARD_BRANDS)[number])}>
               {CARD_BRANDS.map((value) => (
                 <option key={value} value={value}>
@@ -358,7 +360,7 @@ export default function BillingClient({ initialInvoices, initialPaymentMethods }
             </select>
           </div>
           <div className="form-field">
-            <label htmlFor="payment-last-four">LAST FOUR</label>
+            <label htmlFor="payment-last-four">Last four</label>
             <input
               id="payment-last-four"
               inputMode="numeric"
@@ -371,10 +373,10 @@ export default function BillingClient({ initialInvoices, initialPaymentMethods }
           </div>
           <div className="bill-modal-actions">
             <button type="button" className="btn-ghost" onClick={() => setAddMethodOpen(false)}>
-              CANCEL
+              Cancel
             </button>
             <button type="submit" className="btn-primary" disabled={methodSubmitting}>
-              {methodSubmitting ? 'SAVING' : 'ADD METHOD'}
+              {methodSubmitting ? 'Saving' : 'Add method'}
             </button>
           </div>
         </form>
