@@ -1,5 +1,97 @@
 # Merchant Progress Log
 
+## 2026-05-02 (run 14, evening) — Generalize `--hairline-2` row-hover pattern across product tables + token-align payments history
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`, fourteenth run of the day).
+- Loop count: 1 (independent verification PASS on first pass — 6/6 checkpoints).
+
+### Project state at start
+- Branch: `main`, ~98 commits ahead of origin, 96 behind.
+- Last meaningful commit before this run: `00e3084b` (run 13 follow-up progress note).
+- Pending pre-run changes (user WIP, untouched by this run): `.claude/plan.md`, `Design.md`, `next-env.d.ts`.
+- Stale `.claude/worktrees/` entries (5 locked, pre-existing — left alone).
+- Untracked Firebase scaffolding (`.firebaserc`, `apphosting.yaml`, `firebase.json`) — left alone, out of scope.
+- Live preview server `merchant-app` running on port 3931 (serverId `87295a21`).
+
+### Design specs read
+- `Design.md` (v12 token discipline — closed Allowed-Color List rule; `--hairline-2` is the canonical 10% ink overlay token).
+- Run 13 follow-up's "Where the next AI should pick up" deferred items 1, 7.
+- Run 13's introduction of `--hairline-2` as a row-hover bg at `app/merchant/locations/locations.css:763-765` — first product-UI table to receive it.
+
+### Goal of this run
+Pick off three small, verifiable, frontend-only items from run-13 follow-up's deferred list. The audit subagent (see below) downscoped two of them — leaving one real fix and one cross-page consistency add:
+
+1. **Settings pane / section visual layering check** (run 13 follow-up #1) — confirm `.settings-section` (now snow) still reads as a card on its parent. **Result: not a regression.** The 1px hairline + 4px ink-rail left border carry the separation per the v12 "card differentiated by hairline, no shadow needed" pattern. No edit needed.
+2. **`.input-row__input` dead-CSS cleanup** (run 13 follow-up audit observation) — already gone. **Result: no edit needed.** Stale note in run-13 follow-up has been overtaken by reality.
+3. **Generalize `--hairline-2` row-hover pattern** (run 13 follow-up #7) — locations log table introduced the canonical pattern in run 13. Audit found two product-table candidates: `.pay-history-row:hover` (using off-token hardcoded `rgba(10,10,10,0.03)`) and `.bill-table tbody tr` (no hover at all). Both fixed.
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `app/merchant/payments/payments.css` | Line 195-197: `.pay-history-row:hover` background `rgba(10, 10, 10, 0.03)` → `var(--hairline-2)`. Closed Allowed-Color List compliance: hardcoded ink-alpha was a § 1.1 violation; `--hairline-2` is the canonical 10% ink overlay token. Visually near-identical (rgba was 3% black; `--hairline-2` is `#0a0a0a24` ≈ 14% black) but token-correct and matches the locations log row hover from run 13. |
+| `app/merchant/billing/billing.css` | After `.bill-table td.bill-table-name` (line 95), added two new rules: `.bill-table tbody tr { transition: background 180ms ease; }` and `.bill-table tbody tr:hover { background: var(--hairline-2); }`. Brings billing's plan-history / receipts table into the same row-hover convention as locations log + payments history. Bill table previously had no row hover — neutral but inconsistent. |
+
+### Files deleted / merged
+- None this run.
+
+### Button & interaction outcomes
+| Site | Before | After |
+|------|--------|-------|
+| `/merchant/payments` history rows | hover bg = hardcoded `rgba(10,10,10,0.03)` (3% ink alpha — off-token, § 1.1 violation) | hover bg = `var(--hairline-2)` (canonical token; matches `/merchant/locations` log table). |
+| `/merchant/billing` plan history table | rows had no hover signal at all | hover bg = `var(--hairline-2)` with `180ms` transition; matches the canonical product-table row-hover pattern. |
+
+### Design.md updated?
+**No.** Both edits use existing `--hairline-2` token. No new tokens introduced. `Design.md` left in user-WIP state.
+
+### Subagents used
+- **Audit subagent** (Claude Code `general-purpose`, read-only) — produced a 3-task structured table covering settings-pane layering, dead-CSS confirmation, and a row-hover survey across 9 product CSS files. Downscoped the run from 3 anticipated fixes to 1 real fix + 1 consistency add by confirming items #1 and #2 were already in good state.
+- **Independent verification subagent** (Claude Code `general-purpose`, read-only) — 6-checkpoint pass: typecheck, source-side rgba scrub, live computed-style probes on `/merchant/payments` and `/merchant/billing` via `mcp__Claude_Preview__preview_eval`, console-error sweep, diff-scope sanity, run-13 invariant check on `.location-log-table tbody tr:hover`. Returned **6/6 PASS** on first pass.
+
+Per task spec: **NO Codex subagents used.** Implementation done inline by the main agent — both diffs were ≤8 lines per file, files disjoint, partition trivial — well under the protocol's tiny-task carve-out for inline work.
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` exit 0.
+- Source-side scrub: zero remaining `rgba(10, 10, 10, 0.03)` in `app/merchant/**/*.css`. (Two `rgba(10,10,10,0.42)` instances exist in `applicants/applicant-detail-dialog.css` and `locations/location-detail-dialog.css` — modal backdrops, different opacity + purpose, out of scope.)
+- Live stylesheet probe (preview server `87295a21` on port 3931):
+  - `/merchant/payments` chunk: `.pay-history-row:hover { background: var(--hairline-2); }` ✓
+  - `/merchant/billing` chunk: `.bill-table tbody tr { transition: background 0.18s; }` ✓ + `.bill-table tbody tr:hover { background: var(--hairline-2); }` ✓
+  - `--hairline-2` resolves to `#0a0a0a24` on `:root`.
+- Console: zero errors on both routes.
+- Diff scope: only `app/merchant/billing/billing.css` (+8) and `app/merchant/payments/payments.css` (+1/-1). User-WIP files unchanged.
+- Run-13 invariant: `.location-log-table tbody tr:hover` still `background: var(--hairline-2);` (untouched).
+- Independent verification subagent: 6/6 PASS.
+
+No round 2 needed.
+
+### Commits
+- `<TBD>` — fix(merchant): canonical `--hairline-2` row-hover on payments history + billing plan tables
+- `<TBD>` — docs(progress): record 2026-05-02 run 14 — `--hairline-2` row-hover generalization
+
+### Unresolved / deferred (carried forward + new this run)
+1. **Backend 500s on `/api/merchant/settings`, `/api/merchant/campaigns` (LIST + DETAIL), `/api/merchant/attribution/summary`** — out of FE scope per task. Wire these to unblock end-to-end browser verification of campaign / settings flows + analytics range-window persistence.
+2. **Bespoke buttons** — `.pay-method-add` and `.msg-composer-send` still pending Design.md § 9 named-exception entries. Blocked by user's WIP `Design.md`.
+3. **Mock data leaks**: dashboard inbox/locations always pull mock; analytics trend deltas hardcoded; settings DEFAULT_TEAM ships fake names; locations detail `trendSeries` hardcoded; dashboard MTD direction hard-coded `'down'`. Defer until backend lands.
+4. **Payments↔Billing merger candidate** — both pages overlap heavily on wallet/top-up/methods/history. High-leverage cleanup once the wallet UX direction is decided.
+5. **PosterPreview orphans** — `components/merchant/qr/PosterPreview.tsx` and `app/merchant/qr-codes/PosterPreview.tsx` unused but contain real component code; likely WIP. Confirm deletability with user.
+6. **Analytics range-window propagation** — the listbox sets local state but server data isn't refetched. Either wire query-param + server fetch or remove the affordance.
+7. **Modal-backdrop opacity tokens** — `applicant-detail-dialog.css:18` and `location-detail-dialog.css:10` use hardcoded `rgba(10,10,10,0.42)` for modal scrim. Out-of-Allowed-List (§ 1.1). Future scrub: introduce `--scrim` token (= 42% ink overlay) or accept as a documented exception.
+8. **Stale locked worktrees** in `.claude/worktrees/` — 5 entries, pre-existing leaks; user-managed.
+
+### Where the next AI should pick up
+**Highest-impact next batches (in order)**:
+1. **Modal-backdrop scrim token** — introduce `--scrim` (= 42% ink overlay) in Design.md § 2 and migrate the two `rgba(10,10,10,0.42)` callsites. Closes the last hardcoded ink-alpha overlay in the merchant tree. Mechanical, frontend-only.
+2. **Wire `/api/merchant/settings`, `/api/merchant/campaigns` (LIST + DETAIL), `/api/merchant/attribution/summary`** — backend; unblocks end-to-end verification of campaign / settings flows. Highest impact unblock.
+3. **Bespoke button consolidation** — formalise `.pay-method-add` + `.msg-composer-send` in Design.md § 9 once user finishes their WIP `Design.md`.
+4. **Payments↔Billing merger** — risky but high-leverage cleanup once the wallet UX direction is decided.
+5. **PosterPreview orphans** — confirm with user whether the two `PosterPreview.tsx` files can be deleted.
+6. **Analytics range-window propagation** — wire through query-param + server fetch, or remove the affordance.
+
+**Reference docs the next AI must read first**: `Design.md` (v12 — § 1.1 Closed Allowed-Color List, § 2 token list, § 9 button system), this file's most recent entries (runs 11–14), `app/globals.css` (token source of truth), and the most recent commits.
+
+---
+
 ## 2026-05-02 (run 13, late-afternoon follow-up) — Settings canvas + interior surfaces full cream→snow alignment
 
 ### Trigger
