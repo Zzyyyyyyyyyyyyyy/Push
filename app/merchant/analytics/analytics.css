@@ -4,23 +4,6 @@
   font-family: var(--font-mono);
 }
 
-.an-header {
-  align-items: center;
-  display: flex;
-  gap: var(--space-3);
-  justify-content: space-between;
-
-  & h1 {
-    color: var(--ink);
-    font-family: var(--font-display);
-    font-size: var(--text-h1);
-    font-weight: 800;
-    letter-spacing: -0.025em;
-    line-height: 1;
-    margin: 0;
-  }
-}
-
 .an-range-icon {
   flex: 0 0 auto;
 }
@@ -563,11 +546,6 @@
 }
 
 @media (max-width: 599px) {
-  .an-header {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
   .an-kpis {
     grid-template-columns: 1fr;
   }

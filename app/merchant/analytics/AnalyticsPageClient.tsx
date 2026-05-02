@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { EmptyState } from '@/components/merchant/shared';
+import { EmptyState, PageHeader } from '@/components/merchant/shared';
 import type { AttributionSummary } from '@/lib/data/api-client';
 import './analytics.css';
 
@@ -222,50 +222,56 @@ export default function AnalyticsPageClient({ summary }: AnalyticsPageClientProp
     { label: 'Fraud', value: summary.fraud_flags, tone: 'fraud' },
   ];
 
+  const rangeAction = (
+    <div className="an-range-wrap">
+      <button
+        className="btn-primary"
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={rangeOpen}
+        onClick={() => setRangeOpen((open) => !open)}
+      >
+        <span>{TIME_RANGE_LABELS[timeRange]}</span>
+        <ChevronDownIcon />
+      </button>
+      {rangeOpen ? (
+        <ul className="an-range-menu" role="listbox" aria-label="Select time range">
+          {(Object.keys(TIME_RANGE_LABELS) as TimeRange[]).map((value) => (
+            <li key={value}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={timeRange === value}
+                className={
+                  timeRange === value
+                    ? 'an-range-option an-range-option--active'
+                    : 'an-range-option'
+                }
+                onClick={() => {
+                  setTimeRange(value);
+                  setRangeOpen(false);
+                }}
+              >
+                {TIME_RANGE_LABELS[value]}
+              </button>
+            </li>
+          ))}
+          <li className="an-range-note">
+            Window applies on next page load — server data is fetched for the selected range.
+          </li>
+        </ul>
+      ) : null}
+    </div>
+  );
+
   return (
     <div className="an-page">
-      <header className="an-header">
-        <h1>Analytics</h1>
-        <div className="an-range-wrap">
-          <button
-            className="btn-primary"
-            type="button"
-            aria-haspopup="listbox"
-            aria-expanded={rangeOpen}
-            onClick={() => setRangeOpen((open) => !open)}
-          >
-            <span>{TIME_RANGE_LABELS[timeRange]}</span>
-            <ChevronDownIcon />
-          </button>
-          {rangeOpen ? (
-            <ul className="an-range-menu" role="listbox" aria-label="Select time range">
-              {(Object.keys(TIME_RANGE_LABELS) as TimeRange[]).map((value) => (
-                <li key={value}>
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={timeRange === value}
-                    className={
-                      timeRange === value
-                        ? 'an-range-option an-range-option--active'
-                        : 'an-range-option'
-                    }
-                    onClick={() => {
-                      setTimeRange(value);
-                      setRangeOpen(false);
-                    }}
-                  >
-                    {TIME_RANGE_LABELS[value]}
-                  </button>
-                </li>
-              ))}
-              <li className="an-range-note">
-                Window applies on next page load — server data is fetched for the selected range.
-              </li>
-            </ul>
-          ) : null}
-        </div>
-      </header>
+      <PageHeader
+        eyebrow="Operations"
+        title="Analytics"
+        subtitle="Conversions, revenue, and creator performance across your campaigns."
+        action={rangeAction}
+      />
 
       <section className="an-headline" aria-label="Headline metric">
         <p className="an-headline-label">Revenue</p>
