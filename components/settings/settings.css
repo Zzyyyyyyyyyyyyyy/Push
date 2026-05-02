@@ -18,45 +18,70 @@
   position: relative;
 }
 
-/* Mobile header (hidden on desktop) */
-.settings-mobile-header {
+/* --------------------------------------------------------------------------
+   Mobile chip row (hidden on desktop, visible ≤768px)
+   Mirrors the canonical .cd-tabs ≤640px scroll-snap pattern.
+   -------------------------------------------------------------------------- */
+
+.settings-chip-row {
   display: none;
-  grid-column: 1 / -1;
-  padding: var(--space-2);
-  background: var(--surface-2);
-  border-bottom: 1px solid var(--hairline);
-  position: sticky;
-  top: 0;
-  z-index: 50;
 }
 
-.settings-mobile-toggle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  background: none;
-  border: 1px solid var(--hairline);
-  padding: 12px var(--space-2);
+.settings-chip {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
   min-height: 44px;
-  font-family: var(--font-mono);
-  font-size: var(--text-small);
-  font-weight: 600;
-  color: var(--ink);
-  cursor: pointer;
-  width: 100%;
-  text-align: left;
-  letter-spacing: 0.02em;
-  transition: background var(--t-fast);
-}
-
-.settings-mobile-toggle:hover {
+  padding: 10px 14px;
   background: var(--surface-3);
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-pill);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast),
+    transform 180ms var(--spring);
+  white-space: nowrap;
 }
 
-.settings-mobile-toggle__icon {
-  font-size: 16px;
-  width: 20px;
-  text-align: center;
+.settings-chip:hover {
+  transform: translate(1px, 1px);
+  background: var(--surface-2);
+}
+
+.settings-chip:active {
+  transform: translate(2px, 2px) scale(0.98);
+}
+
+.settings-chip:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.settings-chip--active {
+  background: var(--ink);
+  color: var(--snow);
+  border-color: var(--ink);
+}
+
+.settings-chip--active:active {
+  background: var(--char);
+}
+
+.settings-chip--danger {
+  color: var(--brand-red);
+  border-color: var(--brand-red);
+}
+
+.settings-chip--danger.settings-chip--active {
+  background: var(--brand-red);
+  color: var(--snow);
+  border-color: var(--brand-red);
 }
 
 /* --------------------------------------------------------------------------
@@ -973,31 +998,28 @@
     grid-template-rows: auto 1fr;
   }
 
-  .settings-mobile-header {
-    display: block;
-  }
-
   .settings-sidebar {
-    position: fixed;
+    display: none;
+  }
+
+  .settings-chip-row {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    padding: var(--space-2) var(--space-3);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    background: var(--surface);
+    border-bottom: 1px solid var(--hairline);
+    position: sticky;
     top: 0;
-    left: -220px;
-    width: 220px;
-    height: 100vh;
-    z-index: 100;
-    box-shadow: 0 8px 24px rgba(10, 10, 10, 0.18);
-    transition: left var(--t-base);
-    grid-row: auto;
+    z-index: 50;
   }
 
-  .settings-sidebar--open {
-    left: 0;
-  }
-
-  .settings-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(10, 10, 10, 0.3);
-    z-index: 90;
+  .settings-chip-row::-webkit-scrollbar {
+    display: none;
   }
 
   .settings-pane {
