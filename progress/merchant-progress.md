@@ -1,5 +1,105 @@
 # Merchant Progress Log
 
+## 2026-05-02 (afternoon) — Settings v10 button burn-down + § 9.0 hover/active cleanup
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`, second run of the day)
+- Loop count: 1 (verification PASS on first pass)
+
+### Project state at start
+- Branch: `main`, 51 commits ahead of origin, 96 behind.
+- Last meaningful commit: `f46fd998` (previous run's progress note for the cream→snow re-skin).
+- Pending changes pre-run: `.claude/plan.md`, `Design.md` (large user WIP — v11→v12 consolidation, §20→§19 renumber), `next-env.d.ts`. **Untouched by this run** — preserved on disk, kept out of this commit per the convention from the prior two runs.
+- Stale `.claude/worktrees/` entries (locked, not from this task; left alone).
+
+### Design specs read
+- `Design.md` — § 9 Unified Button System (5 variants, no exceptions), § 9.0 Hover-vs-Press Direction Rule (hover NEVER darkens, `:active` always darkens via `--*-deep`), § 16 bottom-right hover shift signature, § 11 elevation tokens.
+- `progress/merchant-progress.md` — most recent two entries; previous run flagged the Settings `.btn--*` system, the four darken-on-hover sites, and the `:active` scale deviations as the next highest-impact batch.
+
+### Goal of this run
+Top three deferred items from the previous progress note, bundled because they're all § 9 button-system violations and trivially independent edits:
+1. Migrate settings page from the orphan v10 `.btn .btn--*` button system (lift-shadow style, parallel to the canonical) to canonical `.btn-primary` / `.btn-ghost` per § 9. Drops 59 lines of orphan CSS.
+2. Add a canonical `.btn-sm` size modifier (`8px 16px` / `14px`) to the 4 filled/ghost variants — needed because the canonical system has no documented small size, and the settings page has 17 inline-row actions that need it. Document in Design.md § 9.6.1.
+3. Fix the 4 darken-on-hover sites (`.ac-more`, `.loc-add-cta`, `.msg-composer-send`, `.pay-method-add`) — § 9.0 forbids hover-darkens; move the `*-deep` colour to `:active`.
+4. Fix the 3 `:active` `scale(0.96)` deviations (`.msg-composer-send`, `.apd-close`, `.ldd-close`) and the `.ac-more:active` translate-magnitude deviation (`translate(1px,1px)` → `translate(2px,2px)`).
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `app/globals.css` | Added `.btn-sm` modifier block right after `.btn-ghost:focus-visible`. Composes with `.btn-primary / .btn-secondary / .btn-ink / .btn-ghost` only — pill is already small, editorial is single-stamp. |
+| `Design.md` | New § 9.6.1 documenting the `.btn-sm` modifier as a 📐 STRUCTURED variant (16 lines added immediately before § 9.7 Button Discipline). User's pre-existing v11→v12 WIP carved out of this commit and preserved on disk. |
+| `app/merchant/settings/page.tsx` | 20 button class strings rewritten: `btn btn--ghost` → `btn-ghost` (3); `btn btn--ghost btn--sm` → `btn-ghost btn-sm` (9); `btn btn--primary` → `btn-primary` (2); `btn btn--primary btn--sm` → `btn-primary btn-sm` (3); `btn btn--danger` → `btn-primary` (1); `btn btn--danger btn--sm` → `btn-primary btn-sm` (2). |
+| `components/settings/settings.css` | Deleted orphan v10 button block (was lines 477-530): `.btn`, `.btn--primary`, `.btn--ghost`, `.btn--danger`, `.btn--sm` and their hovers — total 59 lines removed. Lift-shadow `box-shadow: 3px 3px 0 var(--brand-red-deep)` retired. |
+| `app/merchant/dashboard/sections/active-campaigns.css` | `.ac-more:hover` removed `color: var(--snow); background: var(--ink);` → transform-only `translate(1px, 1px)` (matches ghost-button hover signature). `.ac-more:active` now `background: var(--surface-3); transform: translate(2px, 2px) scale(0.98);` (was `translate(1px, 1px) scale(0.98)` — wrong magnitude, no press-fill). |
+| `app/merchant/locations/locations.css` | `.loc-add-cta:hover` removed `background: var(--brand-red-deep);` (kept transform). `.loc-add-cta:active` now sets `background: var(--brand-red-deep)` per § 9.1 press semantic. |
+| `app/merchant/messages/messages.css` | `.msg-composer-send:hover:not(:disabled)` removed `background: var(--accent-blue-deep);`. `.msg-composer-send:active:not(:disabled)` now `background: var(--accent-blue-deep); transform: translate(2px, 2px) scale(0.98);` (scale fixed from 0.96 → 0.98). |
+| `app/merchant/payments/payments.css` | `.pay-method-add:hover` removed `background: var(--surface-2);` — kept `border-color: var(--ink);` (the dashed-border affordance hint, not a colour-darken on the surface) and the `translate(1px, 1px)` transform. |
+| `app/merchant/applicants/applicant-detail-dialog.css` | `.apd-close:active` `scale(0.96)` → `scale(0.98)`. |
+| `app/merchant/locations/location-detail-dialog.css` | `.ldd-close:active` `scale(0.96)` → `scale(0.98)`. |
+
+### Files deleted / merged
+- None this run. (The `.btn--*` block was removed in-file.)
+
+### Button & interaction outcomes
+| Site | Before | After |
+|------|--------|-------|
+| Settings 20 buttons (modals + rows + save bar) | v10 `.btn .btn--primary/ghost/danger/sm` (lift-shadow `3px 3px 0`) | Canonical `.btn-primary/.btn-ghost` ± `.btn-sm`, transform-only hover, `--brand-red-deep` press fill, no shadow. |
+| `.ac-more` (dashboard More-arrow) | Hover swap to ink-on-snow (darken violation), active translate(1,1) | Hover transform-only (ghost signature), active `surface-3 + translate(2,2) scale(0.98)`. |
+| `.loc-add-cta` (Add Location pill) | Hover darkens to `brand-red-deep` (§ 9.0 violation) | Hover transform-only; press-darken now on `:active`. |
+| `.msg-composer-send` (Send arrow) | Hover darkens to `accent-blue-deep`; active scale(0.96) | Hover transform-only; active darken + correct scale(0.98). |
+| `.pay-method-add` (Add payment method tile) | Hover swaps bg to `surface-2` (cream — darker than snow base) | Hover keeps surface, only border-color flip + transform. |
+| `.apd-close` / `.ldd-close` (dialog close) | `scale(0.96)` press | Canonical `scale(0.98)` press. |
+
+### Design.md updated?
+**Yes — additive only.** Added § 9.6.1 documenting the `.btn-sm` size modifier as a 📐 STRUCTURED variant. Composes with the four filled/ghost variants; explicitly forbidden on `.btn-pill` (already small) and `.btn-editorial` (single-stamp only). All other § 9 rules unchanged. Per task spec ("可以更新 design.md，但只能补充或修正与本次 merchant 页面修改相关的设计规范"), this addition is scoped to the run's button work.
+
+### Subagents used
+- **Audit subagent** (Claude Code `general-purpose`) — confirmed exact file:line for the 4 darken-on-hover sites + the 5 `scale(0.96/0.97)` matches. Found 3 real `:active` violations (the 2 `@keyframes from { ... scale(0.97) }` matches in dialog entrance animations are NOT button press states and were left alone). Bonus catch: `.ac-more:active` uses `translate(1px,1px)` instead of `2px,2px` — fixed in the same pass.
+- **Verification subagent** (Claude Code `general-purpose`) — independent read-only pass. Ran `npx tsc --noEmit` (clean), grepped the merchant tree for `btn--` literals (5 unrelated BEM modifiers in `ms-filter-tabs-btn--active` / `ob2-integration-btn--selected` — both legit, NOT v10 button system), grepped for `scale(0.96)` (zero hits remaining), confirmed each of 7 fixes shows the claimed value at the cited line, confirmed Design.md § 9.6.1 exists with the documented composition rule. PASS on all 5 items.
+
+Per task spec: NO Codex subagents used.
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` clean.
+- Browser preview (server `87295a21` on `:3931`):
+  - `/merchant/settings` — Logo "Upload logo" button renders as `.btn-ghost.btn-sm`: `padding: 8px 16px`, `font-size: 14px`, transparent bg, ink border, 8px radius. Zero `[class*="btn--"]` elements in DOM (was 20+ before).
+  - `/merchant/settings` API Keys — "Generate new key" / "Revoke" render as `.btn-primary.btn-sm`: brand-red `rgb(193, 18, 31)`, snow text, 8px 16px padding, 14px font, **box-shadow: none** (lift-shadow retired).
+  - Modal "Generate API key" — Cancel = `.btn-ghost` full size (14×28, 16px font), Generate key = `.btn-primary` full size (correctly disabled `--ink-6` bg when input empty).
+  - `/merchant/dashboard` — `.ac-more:hover` stylesheet rule = `transform: translate(1px, 1px);` (was `color/background` swap). `:active` = `background: var(--surface-3); transform: translate(2px, 2px) scale(0.98);`.
+  - `/merchant/locations` — `.loc-add-cta:hover` = transform-only; `:active` carries `--brand-red-deep`.
+  - `/merchant/messages` — `.msg-composer-send:hover:not(:disabled)` = transform-only; `:active:not(:disabled)` = `--accent-blue-deep + translate(2,2) scale(0.98)`.
+  - `/merchant/payments` — `.pay-method-add:hover` = `border-color: var(--ink); transform: translate(1px, 1px);` (no `surface-2` darken).
+  - `/merchant/applicants` — opening any applicant card hydrates `.apd-close`; computed `:active` = `transform: translate(2px, 2px) scale(0.98);`.
+  - `/merchant/locations` (dialog chunk loaded) — `.ldd-close:active` rule = `transform: translate(2px, 2px) scale(0.98);`.
+- Console: zero errors across 5 visited routes.
+- Independent verification subagent: 5/5 PASS.
+
+No round 2 needed.
+
+### Commits
+- `a26c6ae8` — refactor(merchant): canonical .btn-sm + settings v10 burn-down + § 9.0 hover/active fixes
+- (this progress note commit hash filled in by the next entry)
+
+### Unresolved / deferred (carried over from previous run, with this run's items dropped)
+1. **Bespoke buttons (10 one-off classes remaining; was 11)** — `.cm-cta-pill`, `.loc-add-cta` (kept — single-page pill is OK as one specialised use of brand-red, but consider canonicalising), `.loc-view-toggle__button`, `.qr-toggle`, `.notif-toggle`, `.redeem-cta`, `.an-time-range`, `.msg-composer-send` (kept — circular send button has unique geometry), `.pay-link-btn`, `.pay-method-add`, `.pay-preset-btn` — still violate § 9.7.1. Audit-recommended next-batch.
+2. **Settings inline-style sprawl** (15+ `style={{}}` blocks in `settings/page.tsx`) — bypasses the type scale. Refactor candidate.
+3. **Mock data leaks**: dashboard inbox/locations always pulls mock; analytics trend deltas hardcoded; settings DEFAULT_TEAM ships fake names; locations detail `trendSeries` hardcoded. Defer until backend lands.
+4. **Payments↔Billing merger candidate** — both pages overlap heavily.
+5. **PosterPreview orphans** — `components/merchant/qr/PosterPreview.tsx` and `app/merchant/qr-codes/PosterPreview.tsx` unused but contain real component code; likely WIP.
+6. **Sweep `app/merchant/**/*.css` for any remaining cream-on-card-surface violations** not covered by the previous run's batch (locations detail, applicants, analytics, campaigns detail, messages cards).
+
+### Where the next AI should pick up
+**Highest-impact next batches (in order)**:
+1. Bespoke-button consolidation — pick 4-5 of the 10 remaining one-offs and migrate to `.btn-primary / .btn-ghost / .btn-pill` (with the new `.btn-sm` available where size matters). The simplest wins: `.qr-toggle`, `.notif-toggle`, `.an-time-range`, `.cm-cta-pill`, `.loc-view-toggle__button` — these are pure pills/ghosts with no special geometry.
+2. Cream-on-card-surface sweep across `locations/[id]`, `applicants`, `analytics`, `campaigns/[id]`, `messages` cards — confirmed-not-yet-checked from the previous re-skin pass.
+3. Settings inline-style sprawl (`settings/page.tsx`) — 15+ `style={{}}` blocks bypass the type scale; convert to CSS classes.
+4. Wire dashboard inbox/locations + analytics trend deltas to real API once backend endpoints are live.
+
+**Reference docs the next AI must read first**: `Design.md` (v12 — § 9 button system + § 9.0 hover-vs-press direction rule + the new § 9.6.1 `.btn-sm` modifier), this file's most recent entries, the most recent commits.
+
+---
+
 ## 2026-05-02 — Cream→snow product-UI re-skin
 
 ### Run timing
