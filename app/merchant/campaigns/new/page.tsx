@@ -263,8 +263,7 @@ function StepIndicator({ current }: { current: Step }) {
         const active = stepNumber === current;
 
         return (
-          <button
-            type="button"
+          <div
             key={stepNumber}
             className={[
               "btn-pill",
@@ -275,8 +274,6 @@ function StepIndicator({ current }: { current: Step }) {
               .filter(Boolean)
               .join(" ")}
             aria-current={active ? "step" : undefined}
-            aria-pressed={active}
-            tabIndex={-1}
           >
             <span className="cn-step__num" aria-hidden="true">
               {done ? (
@@ -302,7 +299,7 @@ function StepIndicator({ current }: { current: Step }) {
             <span className="cn-step__label">
               {STEP_META[stepNumber].indicator}
             </span>
-          </button>
+          </div>
         );
       })}
     </nav>

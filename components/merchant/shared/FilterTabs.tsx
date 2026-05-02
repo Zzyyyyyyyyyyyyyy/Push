@@ -26,7 +26,7 @@ export function FilterTabs({ tabs, value, onChange }: FilterTabsProps) {
             type="button"
             role="tab"
             aria-selected={isActive}
-            aria-pressed={isActive}
+            tabIndex={isActive ? 0 : -1}
             className={[
               'ms-filter-tabs-btn btn-pill',
               isActive ? 'ms-filter-tabs-btn--active' : '',
