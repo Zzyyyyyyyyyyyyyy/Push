@@ -2,7 +2,7 @@
 
 .cn-page {
   min-height: 100svh;
-  background: var(--surface);
+  background: var(--snow);
   color: var(--ink-3);
   font-family: var(--font-mono);
 }
