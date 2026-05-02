@@ -14,15 +14,19 @@ const FILTER_TABS = [
   { value: 'unread', label: 'Unread' },
 ] as const;
 
+const GROUP_LABELS: Record<NotificationGroup, string> = {
+  TODAY: 'Today',
+  YESTERDAY: 'Yesterday',
+  EARLIER: 'Earlier',
+};
+
 function formatTimestamp(value: string): string {
-  return new Date(value)
-    .toLocaleString('en-US', {
-      month: 'short',
-      day: '2-digit',
-      hour: 'numeric',
-      minute: '2-digit',
-    })
-    .toUpperCase();
+  return new Date(value).toLocaleString('en-US', {
+    month: 'short',
+    day: '2-digit',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
 }
 
 function getGroupLabel(value: string): NotificationGroup {
@@ -61,7 +65,7 @@ export default function MerchantNotificationsPage() {
         return;
       }
 
-      setError(result.error.toUpperCase());
+      setError(result.error);
     });
 
     return () => {
@@ -113,12 +117,16 @@ export default function MerchantNotificationsPage() {
     setNotifications((current) =>
       current.map((item) => (item.id === notification.id ? { ...item, read_at: notification.read_at } : item)),
     );
-    setError(result.error.toUpperCase());
+    setError(result.error);
   }
 
   return (
     <section className="notif-page">
-      <PageHeader title="Notifications" />
+      <PageHeader
+        eyebrow="Activity"
+        title="Notifications"
+        subtitle="Alerts, applications, and system events across your account."
+      />
 
       <div className="notif-toolbar">
         <FilterTabs tabs={[...FILTER_TABS]} value={filter} onChange={(value) => setFilter(value as NotificationFilter)} />
@@ -136,7 +144,7 @@ export default function MerchantNotificationsPage() {
               <section key={group} className="notif-group" aria-labelledby={`notifications-${group.toLowerCase()}`}>
                 <div className="notif-group-head">
                   <p id={`notifications-${group.toLowerCase()}`} className="notif-group-title">
-                    {group}
+                    {GROUP_LABELS[group]}
                   </p>
                 </div>
                 <ul className="notif-list">
