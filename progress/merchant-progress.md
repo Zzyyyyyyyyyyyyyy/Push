@@ -1,5 +1,116 @@
 # Merchant Progress Log
 
+## 2026-05-02 (run 9, mid-morning) — Settings eyebrow ALL-CAPS scrub + Campaign detail per-creator attribution styling
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`, ninth run of the day)
+- Loop count: 1 (verification PASS on first pass — static + read-only diff inspection across a 12-item checklist)
+
+### Project state at start
+- Branch: `main`, ~66 commits ahead of origin, 96 behind.
+- Last meaningful commit before this run: `15b4658a` (run 8's PageHeader rollout to dashboard).
+- Pending pre-run changes (user WIP, untouched by this run): `.claude/plan.md`, `Design.md`, `next-env.d.ts`.
+- Stale `.claude/worktrees/` entries (locked, not from this task; left alone).
+- Untracked Firebase scaffolding (`.firebaserc`, `apphosting.yaml`, `firebase.json`) — left alone, out of scope.
+- Live preview server already running (`merchant-app` on port 3931).
+
+### Design specs read
+- Run 8's "Where the next AI should pick up" list — items 1 (Settings sidebar literal — already fixed source-side, now confirmed) and 2 (Settings page top anchor investigation).
+- `Design.md` § 8.4 (tone register: UPPERCASE reserved for `.eyebrow` slot, applied via CSS `text-transform`) — drove both fixes.
+- `components/merchant/shared/page-header.css:24` — confirmed `.ms-page-header-eyebrow { text-transform: uppercase }` is the canonical visual register for eyebrows; source-side may safely become Title case.
+- `components/settings/SettingsShell.tsx:52` — already on Title case `Settings` (no work needed; deferred-list item 4 from run 8 was already done in an earlier run, so just confirmed-clean here).
+- `components/settings/settings.css:84-90` — confirmed `.settings-sidebar__label { text-transform: uppercase }` preserves the sidebar visual register.
+- `app/merchant/campaigns/campaigns.css` — read § 472–533 (`.cd-eyebrow`, `.cd-budget-number`, `.cd-meta`) to mirror token vocabulary on the new `.cl-*` block.
+
+### Goal of this run
+Pick off two cleanly-bounded items: one source-side cohesion polish, one real broken-UI fix.
+
+1. **Settings page `eyebrow="SETTINGS"` source-side ALL-CAPS scrub** — 7 PageHeader instances on `app/merchant/settings/page.tsx` were still rendering the eyebrow literal in shouty source case (lines 891, 977, 1058, 1128, 1168, 1248, 1284). Normalize to Title case `"Settings"`; the `.ms-page-header-eyebrow { text-transform: uppercase }` CSS rule preserves the visible UPPERCASE register so the visual is identical. Last lingering source-side ALL-CAPS eyebrow in the merchant tree.
+2. **Campaign detail per-creator attribution `.cl-row*` family — missing CSS + CREATOR literal** — the JSX in `app/merchant/campaigns/[id]/CampaignDetailPageClient.tsx:198–225` referenced 12 classes (`.cl-list`, `.cl-row`, `.cl-row-image`, `.cl-row-image--placeholder`, `.cl-row-main`, `.cl-row-heading`, `.cl-row-title`, `.cl-row-eyebrow`, `.cl-row-meta`, `.cl-row-statline`, `.cl-row-stats`, `.cl-row-budget`) but **zero** CSS rules existed for any of them — the entire creators-tab list was rendering as completely unstyled inline HTML. Plus the row eyebrow rendered the literal source-side `CREATOR` (no CSS uppercase rule existed yet, since the class itself had no CSS). Fix both: scrub the literal to `Creator` (Title case), and add the missing 12 CSS rules so the list actually renders as a proper image-anchored row with heading + eyebrow + meta + right-aligned stats column. Mobile stacking added at ≤640px.
+
+The Settings top-bar anchor concern from run 8's deferred list was investigated and resolved as **moot**: each settings section already renders a `<PageHeader>` (with eyebrow + title + subtitle) inside the `<main className="settings-pane">`, the SettingsShell sidebar has its own `.settings-sidebar__title` ("Merchant"), and on mobile the `.settings-mobile-toggle` provides an additional anchor. No parent-level header is needed.
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `app/merchant/settings/page.tsx` | 7 instances of `eyebrow="SETTINGS"` → `eyebrow="Settings"` (lines 891, 977, 1058, 1128, 1168, 1248, 1284). No other changes. CSS untouched — `.ms-page-header-eyebrow` already uppercases the visible cell. |
+| `app/merchant/campaigns/[id]/CampaignDetailPageClient.tsx` | Line 205: `<p className="cl-row-eyebrow">CREATOR</p>` → `<p className="cl-row-eyebrow">Creator</p>`. |
+| `app/merchant/campaigns/campaigns.css` | Added a 113-line block immediately after `.cd-bottom-bar .cd-action-ghost` and before `@media (min-width: 1024px) { .cd-layout … }`: `.cl-list` (grid + `var(--space-2)` gap), `.cl-row` (3-column 56px / 1fr / auto grid with `var(--surface)` bg, `var(--hairline)` border, `var(--r-md)` radius, `var(--space-3)` padding, `var(--spring)` border-color transition), `.cl-row:hover` (border darkens to `var(--ink-4)`), `.cl-row-image` (56×56 + `var(--r-md)`), `.cl-row-image--placeholder` (`var(--surface-3)` fill), `.cl-row-main` (grid + 8px gap + `min-width: 0`), `.cl-row-heading` (flex baseline + wrap + `var(--space-2)` gap), `.cl-row-title` (`var(--font-display)` 18px / 700 / `var(--ink)` / -0.01em / single-line ellipsis), `.cl-row-eyebrow` (`var(--font-mono)` 11px / 700 / `var(--ink-4)` / 0.12em / `text-transform: uppercase`), `.cl-row-meta` (4px-gap grid), `.cl-row-statline` (`var(--font-mono)` 13px / `var(--ink-3)`), `.cl-row-stats` (right-justified 96px-min column), `.cl-row-budget` (`var(--font-display)` 24px / 700 / `var(--ink)`), plus a `@media (max-width: 640px)` block that collapses the 3-column grid to 2 columns and pushes `.cl-row-stats` to a full-width second row. |
+
+### Files deleted / merged
+- None this run.
+
+### Button & interaction outcomes
+| Site | Before | After |
+|------|--------|-------|
+| Settings page → Business Profile / Team / Notifications / Billing / API Keys / Privacy / Danger Zone PageHeader eyebrow | source `"SETTINGS"` (shouty literal); visible cell already uppercase via CSS | source `"Settings"` (Title case); visible cell still uppercase via `.ms-page-header-eyebrow` |
+| Campaign detail → Creators tab → per-creator row | `.cl-list / .cl-row*` rendered as default-styled HTML (no border, no padding, no grid layout, no avatar placeholder, no right-aligned stats column) | proper 3-column row layout with image placeholder, heading + eyebrow, scan/verified meta + ProgressBar, right-aligned revenue + ROI; hover darkens border; mobile stacks to 2 rows |
+| Campaign detail → Creators tab → row eyebrow text | `CREATOR` literal (rendered as plain text since no CSS existed) | `Creator` (Title case at source); `.cl-row-eyebrow { text-transform: uppercase }` now in CSS so visible cell renders as `CREATOR` in mono / 11px / 0.12em |
+
+### Design.md updated?
+**No.** All new CSS rules use only existing v12 tokens (`--ink`, `--ink-3`, `--ink-4`, `--surface`, `--surface-3`, `--hairline`, `--font-display`, `--font-mono`, `--r-md`, `--space-2`, `--space-3`, `--spring`). Zero new tokens, zero raw hex colors. The `.cl-row-eyebrow` rule mirrors `.cd-eyebrow` and `.ms-page-header-eyebrow` (mono / 700 / uppercase / 0.12em letter-spacing). Visual register entirely consistent with existing § 8.4 tone-register policy. `Design.md` still in user WIP state — left untouched.
+
+### Subagents used
+- **Independent verification subagent** (Claude Code `general-purpose`) — read-only 12-item checklist (diff scope, ALL-CAPS source removal counts, CSS rule presence, token discipline, typecheck, no-accidental-other-file-modifications, JSX context preservation, no duplicate selectors). Returned **PASS** on first pass.
+- **Implementation work** done directly by main agent (small, well-scoped, two unrelated diffs that did not need parallel partitioning).
+
+Per task spec: **NO Codex subagents used.** All verification work performed by Claude Code's own `general-purpose` subagent. Implementation in main agent.
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` exit 0.
+- Browser preview (`merchant-app` on port 3931):
+  - Navigated to `/merchant/settings` and clicked through all 7 sections; confirmed source-side `Settings` eyebrow renders with `text-transform: uppercase` (visible: `SETTINGS`) and each section's title updates correctly (Business Profile / Team / Notifications / Billing / API Keys / Privacy / Danger Zone).
+  - Confirmed `.settings-sidebar__label` source = `Settings`, computed style = uppercase. Visual register preserved.
+  - Console error log: empty.
+  - Confirmed all 12 `.cl-row*` selectors are loaded in the live stylesheet via `document.styleSheets` introspection.
+- Independent verification subagent: 12/12 PASS:
+  1. ✅ git diff scope = 3 run-attributable files + 3 unchanged user-WIP files.
+  2. ✅ Zero `eyebrow="SETTINGS"` remaining in `app/merchant/settings/page.tsx`.
+  3. ✅ Exactly 7 `eyebrow="Settings"` literals at lines 891, 977, 1058, 1128, 1168, 1248, 1284.
+  4. ✅ `.ms-page-header-eyebrow { text-transform: uppercase }` preserved in `components/merchant/shared/page-header.css:24`.
+  5. ✅ Zero `>CREATOR<` literal remaining in `CampaignDetailPageClient.tsx`.
+  6. ✅ `.cl-row-eyebrow` includes `text-transform: uppercase`.
+  7. ✅ All 12 `.cl-*` selectors defined; bonus `:hover` + `@media (max-width: 640px)` block.
+  8. ✅ Only existing v12 tokens used; zero raw hex colors.
+  9. ✅ `npx tsc --noEmit` exit 0.
+  10. ✅ Only 3 changed files attributable to this run; user-WIP and untracked entries unchanged.
+  11. ✅ All 7 sampled `eyebrow="Settings"` lines have intact JSX context.
+  12. ✅ No duplicate `.cl-*` selector definitions.
+
+No round 2 needed.
+
+### Commits
+- `b912968c` — fix(merchant): settings page eyebrow="SETTINGS" → "Settings" source-side scrub (1 file, +7/-7)
+- `6312a58b` — fix(merchant): style campaign detail per-creator attribution rows (2 files, +114/-1)
+- (this progress note's commit hash filled in by the next entry)
+
+### Unresolved / deferred (carried forward)
+1. **Bespoke buttons** — `.pay-method-add` and `.msg-composer-send` still pending Design.md § 9 named-exception entries. Blocked by user's WIP `Design.md`.
+2. **Mock data leaks**: dashboard inbox/locations always pull mock; analytics trend deltas hardcoded; settings DEFAULT_TEAM ships fake names; locations detail `trendSeries` hardcoded; dashboard MTD direction hard-coded `'down'`. Defer until backend lands.
+3. **Payments↔Billing merger candidate** — both pages overlap heavily on wallet/top-up/methods/history. Still a future high-leverage cleanup.
+4. **PosterPreview orphans** — `components/merchant/qr/PosterPreview.tsx` and `app/merchant/qr-codes/PosterPreview.tsx` unused but contain real component code; likely WIP. Confirm deletability with user.
+5. **Mobile redesigns**: Locations, Campaigns detail right-rail, Settings sidebar, Messages split (currently desktop-squeezed-down). Settings sidebar still the most painful collapse.
+6. **Campaign detail `/api/merchant/campaigns/[id]` returns 500 in the running dev server** — noticed during preview verification (`/merchant/campaigns/demo-campaign-001` rendered "Campaign not found"). Not in scope for this run (backend), but flag for whoever wires the API.
+7. **`BillingClient.tsx:164` Stripe TODO** — pre-existing, backend integration pending.
+8. **Confirmed clean this run** (no need to re-check):
+   - Zero `eyebrow="[A-Z][A-Z]+"` source-side ALL-CAPS literals anywhere in `app/merchant` or `components/merchant` (last batch was settings; this run scrubbed it).
+   - All 12 `.cl-row*` classes are now styled.
+   - `SettingsShell.tsx:52` already uses Title-case `Settings` (run 8's deferred-list item 4 was already done; this run confirmed it).
+   - Settings page sectional PageHeader anchor strategy adequate; no parent-level header needed.
+
+### Where the next AI should pick up
+**Highest-impact next batches (in order)**:
+1. **Bespoke button consolidation completion** — formalise `.pay-method-add` + `.msg-composer-send` in Design.md § 9 once user finishes their WIP `Design.md`.
+2. **Mobile redesign pass** — start with Settings sidebar (most painful collapse), then Messages split / Locations / Campaigns detail right-rail.
+3. **Wire dashboard inbox/locations + analytics trend deltas + MTD direction to real API** once backend endpoints are live. Also fix the campaign-detail `/api/merchant/campaigns/[id]` 500.
+4. **Payments↔Billing merger** — risky but high-leverage cleanup once the wallet UX direction is decided.
+5. **PosterPreview orphans** — confirm with user whether `components/merchant/qr/PosterPreview.tsx` and `app/merchant/qr-codes/PosterPreview.tsx` can be deleted.
+
+**Reference docs the next AI must read first**: `Design.md` (v12 — § 2.6 saturated-moment rule, § 4.3 cell-span vocabulary, § 8.4 tone register, § 9 button system, § 9.0 hover signature), this file's most recent entries (runs 7 / 8 / 9), `app/globals.css` (token source of truth), the most recent commits (`b912968c`, `6312a58b`).
+
+---
+
 ## 2026-05-02 (run 8, pre-dawn) — Notifications PageHeader cohesion + Analytics chart-bubble desaturation + Dashboard MTD headline promotion + Payments spacer-div refactor
 
 ### Run timing
