@@ -1,5 +1,150 @@
 # Merchant Progress Log
 
+## 2026-05-02 (run 12, mid-afternoon) — Tap-target floor sweep (8 selectors) + source-side scrubs + wizard cream→snow + Billing eyebrow
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`, twelfth run of the day)
+- Loop count: 1 (independent verification PASS on first pass — 9/9 change-groups verified, all run-11 invariants intact)
+
+### Project state at start
+- Branch: `main`, ~70 commits ahead of origin, 96 behind.
+- Last meaningful commit before this run: `83777950` (run 11's progress note).
+- Pending pre-run changes (user WIP, untouched by this run): `.claude/plan.md`, `Design.md`, `next-env.d.ts`.
+- Stale `.claude/worktrees/` entries (5 locked, pre-existing — left alone).
+- Untracked Firebase scaffolding (`.firebaserc`, `apphosting.yaml`, `firebase.json`) — left alone, out of scope.
+- Live preview server running (`merchant-app` on port 3931).
+
+### Design specs read
+- Run 11's "Where the next AI should pick up" deferred list (items 1, 3, 9, 10).
+- `Design.md` § 2.1 (product-UI canvas → `--snow`; cream reserved for marketing register).
+- `Design.md` § 14 (44×44 mobile tap-target floor).
+- `Design.md` § 8.4 (tone register; StatusBadge CSS owns the uppercase via `text-transform`).
+- `app/merchant/campaigns/campaigns.css:737-746` (canonical `.cd-tabs` ≤640 horizontal-scroll-snap pattern; child selector was dead).
+- `components/merchant/shared/status-badge.css:25` (`text-transform: uppercase` already applied — source-side `.toUpperCase()` redundant).
+- `app/globals.css:515` (`.btn-pill { text-transform: uppercase }` confirmed for label scrubs).
+
+### Goal of this run
+Pick off run 11's deferred items + bundle whatever new mechanical wins a fresh audit subagent surfaces. Specifically:
+
+1. **`.merchant-shell-avatar` 44×44 floor** (run 11 deferred item 1 — flagged but not fixed).
+2. **`StatusBadge` source-side `.toUpperCase()` migration** at `CampaignDetailPageClient.tsx:143` and `BillingClient.tsx:258` (run 11 deferred item 3 + 9).
+3. **Settings `eyebrow="Settings"` 7× DRY refactor** (run 11 deferred item 7 — broad audit "lift to outer wrapper if touching settings shell anyway"; cleanest mechanical win is to remove the redundant chrome since the SettingsShell sidebar/chip-row already signals the section context).
+4. **Orphan `transition: transform` on `.cm-stat-tile`** (run 11 deferred item 10 — leftover after run-11 dropped the matching `:hover`/`:active` rules).
+
+Plus newly-surfaced audit findings (P0 + clean P1s):
+
+5. **Campaign wizard canvas cream→snow** (`/merchant/campaigns/new` was shipping on `var(--surface)` — wrong canvas color for product UI on a high-traffic flow).
+6. **Billing missing `eyebrow`** — every other merchant page sets one; Billing was bare.
+7. **Dead `.cd-tab` selector** inside `campaigns.css` ≤640 media query — replaced with `.cd-tabs > .btn-pill` so scroll-snap children actually match the rendered DOM.
+8. **Tap-target floor sweep** — 5 dashboard "more" classes (`.ac-more`, `.ac-empty-action`, `.ib-more-link`, `.ra-more`, `.lc-more`) at 32px, applicants `.ap-action-btn` at 32px, shell `.merchant-shell-brand` at 40px — all lifted to 44×44 globally to match the run-11 precedent (`.merchant-shell-tile`, FilterTabs).
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `components/merchant/shell/merchant-shell.css` | `.merchant-shell-avatar` 40×40 → 44×44; `.merchant-shell-brand` 40×40 → 44×44 (preserves circle/rounded-square shape on both). |
+| `app/merchant/campaigns/campaigns.css` | Removed orphan `transition: transform 180ms var(--spring)` on base `.cm-stat-tile` (no consumer left after run 11 dropped `:hover`/`:active`). Replaced dead `.cd-tab` selector inside ≤640 media query with `.cd-tabs > .btn-pill` so the parent's `scroll-snap-type: x mandatory` actually has snap targets. |
+| `app/merchant/campaigns/[id]/CampaignDetailPageClient.tsx` | Line 143: `<StatusBadge status={badgeStatus}>{campaign.status.toUpperCase()}</StatusBadge>` → drops `.toUpperCase()` (CSS already uppercases). |
+| `app/merchant/billing/BillingClient.tsx` | Added `eyebrow="Operations"` to PageHeader (matches sibling `/merchant/payments`). Line 258: `{invoice.status.toUpperCase()}` → `{invoice.status}` inside `<StatusBadge>`. |
+| `app/merchant/settings/page.tsx` | All 7 occurrences of `              eyebrow="Settings"\n` removed (one per section: business, team, notifications, billing, api-keys, privacy, danger). Visual section title + subtitle remain; eyebrow chrome dropped because the sidebar/chip-row already signals "Settings". |
+| `app/merchant/campaigns/new/campaign-new.css` | `.cn-page { background: var(--surface) }` → `var(--snow)`. Aligns the wizard canvas with the cream→snow re-skin landed earlier on /qr-codes /billing /payments /notifications /redeem. |
+| `app/merchant/dashboard/sections/active-campaigns.css` | `.ac-more` 32×32 → 44×44; `.ac-empty-action` `min-height: 32px` → `44px` (padding bumped 4 10 → 4 12 to compensate for the visual band growth). |
+| `app/merchant/dashboard/sections/inbox-card.css` | `.ib-more-link` 32×32 → 44×44. |
+| `app/merchant/dashboard/sections/recent-applications.css` | `.ra-more` 32×32 → 44×44. |
+| `app/merchant/dashboard/sections/location-card.css` | `.lc-more` 32×32 → 44×44. |
+| `app/merchant/applicants/applicants.css` | `.ap-action-btn` `min-height: 32px` → `44px` (Accept / Shortlist / Reject row, used heavily on phone screens). |
+
+### Files deleted / merged
+- None this run.
+
+### Button & interaction outcomes
+| Site | Before | After |
+|------|--------|-------|
+| Shell avatar (top-right of merchant rail) | 40×40 — below 44 floor. | 44×44, circle preserved (`border-radius: var(--r-full)`). |
+| Shell brand link (top-left "P" → /merchant) | 40×40 with min-height 40. | 44×44 floor — the brand "P" remains visually centered via existing `place-items: center`. |
+| Dashboard ActiveCampaigns header `→` arrow | 32×32 — below 44 floor. | 44×44 (icon stays 14px, hit area expanded). |
+| Dashboard ActiveCampaigns empty-state CTA | min-height 32 / padding 4 10. | min-height 44 / padding 4 12 — visually balanced inside the empty-card. |
+| Dashboard Inbox `→` arrow | 32×32. | 44×44. |
+| Dashboard RecentApplications `→` arrow | 32×32 with hairline border. | 44×44 with hairline border. |
+| Dashboard LocationCard `→` arrow | 32×32. | 44×44. |
+| Applicants Accept / Shortlist / Reject row | min-height 32 — heavily-tapped triplet. | min-height 44 — easier on phone screens. |
+| Campaign wizard `/merchant/campaigns/new` page bg | cream `var(--surface)` (wrong register). | white `var(--snow)` — matches the rest of product UI. |
+| Billing PageHeader | no eyebrow (bare title "Billing"). | eyebrow="Operations" — matches `/merchant/payments` sibling. |
+| Campaign detail `<StatusBadge>` body | `{campaign.status.toUpperCase()}` shouty source literal. | `{campaign.status}` — visible cell still uppercase via `.ms-status-badge { text-transform: uppercase }`. |
+| Billing invoice table `<StatusBadge>` body | `{invoice.status.toUpperCase()}`. | `{invoice.status}`. |
+| Settings 7 sections PageHeader eyebrow | identical "Settings" repeated 7×. | dropped — section title now reads cleanly without redundant chrome (sidebar/chip-row already shows the user is in Settings). |
+| Campaign detail mobile tab scroll-snap | targeting non-existent `.cd-tab` child class. | targeting actual rendered child `.cd-tabs > .btn-pill` — scroll-snap-align now works as intended. |
+| `.cm-stat-tile` `<article>` element | base rule had orphan `transition: transform` after run-11 dropped its consumers. | rule removed; tile is now cleanly static. |
+
+### Design.md updated?
+**No.** All changes conformed to existing v12 tokens. The wizard cream→snow flip, eyebrow scrubs, dead-rule replacement, and tap-target lifts are all rule-conforming corrections of prior drift, not new rules. `Design.md` still in user WIP state — left untouched.
+
+### Subagents used
+- **Audit subagent** (Claude Code `general-purpose`, run in background while I made the small fixes inline) — fresh sweep of the merchant tree for NEW issues NOT already on run 11's deferred list. Surfaced 2 P0s (campaign wizard cream + Analytics-no-PageHeader), 6 P1s (5 dashboard tap-target sites, applicants triplet, cream-on-card in locations/settings/messages, Billing missing eyebrow, dead `.cd-tab`, EmptyState lacks CTA). Confirmed clean: no `href="#"` zombies, all merchant buttons have handlers, no raw hex in product UI, all eyebrows that exist are Title Case.
+- **Independent verification subagent** (Claude Code `general-purpose`) — read-only 9-group checklist run after all edits. Used `mcp__Claude_Preview__preview_eval` / `preview_inspect` against the live preview server (port 3931). Returned **9/9 PASS** on first pass with run-11 invariants intact.
+
+Per task spec: **NO Codex subagents used.** All audit, implementation, and verification work performed by Claude Code's own `general-purpose` subagents. 2 subagents this run (1 audit + 1 verification); the implementation work was done inline by the main agent because the edits were all small, mechanical, and disjoint enough that subagent dispatch overhead would have exceeded the work.
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` exit 0.
+- Diff scope: 11 run-attributable files modified; 3 user-WIP files unchanged from pre-run state; nothing else touched.
+- Browser preview verification on `merchant-app` (port 3931):
+  - **Dashboard (desktop)**: `.merchant-shell-avatar` 44×44 (border-radius 50%), `.merchant-shell-brand` 44×44, `.ac-more` 44×44, `.ib-more-link` 44×44, `.ra-more` 44×44, `.lc-more` 44×44.
+  - **Dashboard (mobile 375×812)**: 12 visible `.merchant-shell-tile` still 44px (run-11 invariant), avatar 44×44 with 14px font.
+  - **Campaigns LIST**: `.cm-stat-tile` `transition-duration: 0s` confirmed (orphan rule removed).
+  - **Campaign wizard `/merchant/campaigns/new`**: `.cn-page` background `rgb(255, 255, 255)` (snow).
+  - **Billing**: `.ms-page-header-eyebrow` text "Operations".
+  - **Settings (mobile 375×812)**: 0 elements with class `.ms-page-header-eyebrow`; 7 chips at 44px height; `.settings-chip-row` `display: flex` (run-11 invariant).
+  - **Applicants**: `.ap-action-btn` computed `min-height: 44px`.
+  - **Console**: zero new client-side errors. Pre-existing backend 500s on `/api/merchant/campaigns/[id]` confirmed unchanged (out of FE scope per task).
+- Source-side scrubs: 0 matches for `campaign.status.toUpperCase`/`invoice.status.toUpperCase` and `eyebrow="Settings"`. `transition: transform` count in `campaigns.css` 4 → 3 (`.cm-stat-tile` line removed).
+- Run-11 invariants: `.merchant-shell-tile` min-height 44px, `.settings-chip-row` rule still in `components/settings/settings.css`, `.cd-tabs ≤640` horizontal-scroll rules still present (with corrected child selector).
+- Independent verification subagent: 9/9 PASS.
+
+No round 2 needed.
+
+### Commits
+- `1d39b3ea` — fix(merchant): 44px tap-target floor sweep — 8 selectors lifted from 32/40
+- `ef8c43f8` — fix(merchant): source-side scrubs — settings eyebrow DRY + StatusBadge .toUpperCase + dead .cd-tab + orphan transition
+- `fba8913b` — fix(merchant): campaign wizard canvas cream→snow (§ 2.1 product-UI)
+- `<TBD>` — docs(progress): record 2026-05-02 run 12 — tap-target sweep + source scrubs + wizard cream→snow + Billing eyebrow
+
+### Unresolved / deferred (carried forward + new this run)
+
+**From audit (NEW, not yet picked up):**
+1. **Analytics has no PageHeader** — `app/merchant/analytics/AnalyticsPageClient.tsx:226-228` rolls its own `<header className="an-header"><h1>Analytics</h1>` instead of the shared `<PageHeader>` used by every other merchant page. Should use `<PageHeader eyebrow="Operations" title="Analytics" subtitle="..." />` for register cohesion.
+2. **Cream-on-card violations in product UI** (Design.md § 2.1) NOT covered by earlier cream→snow runs:
+   - `app/merchant/locations/locations.css:676` `.location-campaign-item { background: var(--surface) }` — list item inside a card uses cream.
+   - `app/merchant/locations/locations.css:764` table-row hover uses `var(--surface)`.
+   - `components/settings/settings.css:54, 214, 263` use `var(--surface-2)` for product-UI sub-panels.
+   - `app/merchant/messages/messages.css:335,358` `.msg-chat-back` rest/active use `--surface`/`--surface-2`.
+3. **EmptyState lacks CTA** at `app/merchant/notifications/page.tsx:138` (`<EmptyState title="No notifications yet" .../>` no `ctaLabel`/`ctaHref`); same for Messages chat panel "Select a conversation to begin." (bare `<p>`, not even an EmptyState).
+
+**Carried over from run 11:**
+4. **Backend 500s on `/api/merchant/settings`, `/api/merchant/campaigns` (LIST + DETAIL), `/api/merchant/attribution/summary`** — out of FE scope per task. Wire these to unblock end-to-end mobile verification of campaign / settings flows.
+5. **Bespoke buttons** — `.pay-method-add` and `.msg-composer-send` still pending Design.md § 9 named-exception entries. Blocked by user's WIP `Design.md`.
+6. **Mock data leaks**: dashboard inbox/locations always pull mock; analytics trend deltas hardcoded; settings DEFAULT_TEAM ships fake names; locations detail `trendSeries` hardcoded; dashboard MTD direction hard-coded `'down'`. Defer until backend lands.
+7. **Payments↔Billing merger candidate** — both pages overlap heavily.
+8. **PosterPreview orphans** — `components/merchant/qr/PosterPreview.tsx` and `app/merchant/qr-codes/PosterPreview.tsx` unused but contain real component code; likely WIP. Confirm deletability with user.
+9. **Messages composer keyboard interaction** — `position: sticky; bottom: 0` may be needed if iOS keyboard pushes composer off-screen — verify in real device.
+10. **`BillingClient.tsx:164` Stripe TODO** — pre-existing, backend integration pending.
+11. **Source-side `.toUpperCase()` survivors** — `app/merchant/dashboard/sections/InboxCard.tsx:18` and `RecentApplications.tsx:30` (avatar single-letter initials — benign, low priority).
+12. **Stale locked worktrees** in `.claude/worktrees/` — 5 entries, pre-existing leaks; user-managed.
+
+### Where the next AI should pick up
+**Highest-impact next batches (in order)**:
+1. **Analytics → shared PageHeader** — bespoke header is the last register outlier among the 14 merchant pages. Tiny refactor.
+2. **Cream-on-card cleanup wave 2** — 4 files (locations, settings, messages) using `var(--surface)`/`var(--surface-2)` on product-UI sub-panels. Mechanical CSS edits.
+3. **EmptyState CTAs on `/merchant/notifications` and Messages chat empty pane** — wire concrete next-step copy + href so empty states stop being dead ends.
+4. **Wire `/api/merchant/settings`, `/api/merchant/campaigns` (LIST + DETAIL), `/api/merchant/attribution/summary`** — backend; unblocks end-to-end browser verification of multiple mobile flows.
+5. **Bespoke button consolidation** — formalise `.pay-method-add` + `.msg-composer-send` in Design.md § 9 once user finishes their WIP `Design.md`.
+6. **Payments↔Billing merger** — risky but high-leverage cleanup once the wallet UX direction is decided.
+7. **PosterPreview orphans** — confirm with user whether the two `PosterPreview.tsx` files can be deleted.
+
+**Reference docs the next AI must read first**: `Design.md` (v12 — § 2.1 white-card no-border rule, § 8.4 tone register, § 14 mobile composition, § 9 button system), this file's most recent entries (runs 9 / 10 / 11 / 12), `app/globals.css` (token source of truth), `app/merchant/campaigns/campaigns.css` (canonical sticky-rail + bottom-bar + horizontal-scroll-tabs pattern, now with corrected child selector), `components/settings/settings.css` (canonical chip-row pattern), and the most recent commits.
+
+---
+
 ## 2026-05-02 (run 11, midday) — Settings sidebar chip-row migration + Campaigns LIST mobile filter-tabs + shared FilterTabs / shell rail 44px floor
 
 ### Run timing
