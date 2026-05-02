@@ -46,11 +46,11 @@ export default async function LocationDetailPage({
   return (
     <section className="location-detail-page">
       <PageHeader
-        eyebrow={`LOCATION · ${id}`}
+        eyebrow={`Location · ${id}`}
         title={location.name}
         subtitle={`${location.address}, ${location.city}, ${location.state} ${location.zip}`}
         action={
-          <Link href={`/merchant/locations`} className="locations-add-link">
+          <Link href={`/merchant/locations`} className="btn-ghost btn-sm">
             Back to locations
           </Link>
         }
