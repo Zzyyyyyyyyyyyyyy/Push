@@ -1,5 +1,133 @@
 # Merchant Progress Log
 
+## 2026-05-02 (run 11, midday) — Settings sidebar chip-row migration + Campaigns LIST mobile filter-tabs + shared FilterTabs / shell rail 44px floor
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`, eleventh run of the day)
+- Loop count: 1 (verification PASS on first pass — 20/20 PASS on independent checklist)
+
+### Project state at start
+- Branch: `main`, ~67 commits ahead of origin, 96 behind.
+- Last meaningful commit before this run: `9a2ab0a9` (run 10's progress note).
+- Pending pre-run changes (user WIP, untouched by this run): `.claude/plan.md`, `Design.md`, `next-env.d.ts`.
+- Stale `.claude/worktrees/` entries (5 locked, not from this task; left alone — pre-existing leaks).
+- Untracked Firebase scaffolding (`.firebaserc`, `apphosting.yaml`, `firebase.json`) — left alone, out of scope.
+- Live preview server running (`merchant-app` on port 3931).
+
+### Design specs read
+- Run 10's "Where the next AI should pick up" list — items 2 (Settings sidebar chip-row migration) and 3 (Campaigns LIST mobile audit).
+- `Design.md` § 14 (mobile composition: same hierarchy across breakpoints; 44×44 tap-target floor).
+- `Design.md` § 8.4 (tone register: UPPERCASE only via CSS `text-transform`).
+- `Design.md` § 9 (button system: hover / active / focus-visible / disabled states required).
+- `app/merchant/campaigns/campaigns.css:737-756` (canonical `.cd-tabs` ≤640px horizontal-scroll-snap pattern shipped run 10) — mirrored verbatim by both Settings chip-row and Campaigns LIST mobile-tabs.
+- `components/settings/settings.css:22-60, 970-1001` (drawer rules to remove).
+- `components/merchant/shared/filter-tabs.css:9` (existing `min-height: 40px` floor — bumped to 44px globally; benefits 8 merchant pages).
+- `components/merchant/shell/merchant-shell.css:112` (existing `.merchant-shell-tile { height: 40px }` — replaced with `min-height: 44px`).
+- `app/globals.css:515` (`.btn-pill { text-transform: uppercase }` — confirms source-side `.toUpperCase()` on filter labels is redundant).
+
+### Goal of this run
+Pick off the next two items from run 10's deferred list (the two largest mobile improvements still open) plus an opportunistic shared-component leverage fix surfaced by the broad audit.
+
+1. **Settings sidebar drawer → chip row migration** (run 10 deferred item 2 — biggest pending win). Replace the off-canvas hamburger drawer at ≤768px with a horizontal scrolling chip row pinned under the page, mirroring the canonical `.cd-tabs` pattern. Desktop rail unchanged.
+2. **Campaigns LIST mobile filter-tabs fix** (run 10 deferred item 3). 5 tabs were wrapping to 2 rows at 375px viewport. Apply same `.cd-tabs` mirror.
+3. **Shared FilterTabs + merchant shell rail tap-target** (broad audit P1 — NEW finding). `.ms-filter-tabs-btn` was 40px (used in 8 pages); `.merchant-shell-tile` was 40px (mobile primary nav). Bumped both to 44px in shared CSS.
+
+Plus opportunistic inline fixes:
+- Source-side `tab.toUpperCase()` literal at `CampaignsListClient.tsx:91` scrubbed to `tab` (run 10 carried this over as deferred item 8). `.btn-pill` already CSS-uppercases.
+- `.cm-stat-tile` `:hover` and `:active` transforms removed — non-clickable `<article>` was reading as a CTA.
+- `.ms-filter-tabs-count` gained `margin-left: 4px` to break the "ALL5" / "ACTIVE5" visual cramp.
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `components/settings/SettingsShell.tsx` | +30/-22 (net +8 lines). Removed `useState` import + `mobileOpen` state + `setMobileOpen` calls + `.settings-mobile-header` block + `.settings-overlay` block + `--open` class join + `activeItem` lookup (now unused). Added `useRef` (object-map keyed by `item.key`) + `useEffect` on `activeSection` calling `chipRefs.current[activeSection]?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" })`. Added `<nav className="settings-chip-row" role="tablist" aria-label="Settings sections">` rendering `navItems.map` as label-only chips with `--active`/`--danger` modifier classes and `role="tab"` + `aria-selected`. |
+| `components/settings/settings.css` | +73/-47 (net +26 lines). Deleted `.settings-mobile-header` (lines 22-31), `.settings-mobile-toggle` + `:hover` + `__icon` rules (lines 33-60). Inside `@media (max-width: 768px)`: replaced fixed-drawer rules + `.settings-sidebar--open` + `.settings-overlay` with `.settings-sidebar { display: none; }` and a new `.settings-chip-row { display: flex; ... sticky/scroll-snap/scrollbar-hidden ... }` rule mirroring `.cd-tabs` ≤640px verbatim. Added at desktop scope: `.settings-chip-row { display: none; }` (default-hidden), `.settings-chip` (44px min-height, pill radius, mono uppercase, surface-3 bg), `.settings-chip:hover` (translate + surface-2), `.settings-chip:active` (scale 0.98), `.settings-chip:focus-visible` (2px ink outline), `.settings-chip--active` (ink bg + snow text), `.settings-chip--active:active` (char bg), `.settings-chip--danger` (brand-red text + border), `.settings-chip--danger.settings-chip--active` (brand-red bg + snow text). |
+| `app/merchant/campaigns/CampaignsListClient.tsx` | One line (91): `label: tab.toUpperCase()` → `label: tab`. Visible cell stays uppercase via `.btn-pill { text-transform: uppercase }` per `globals.css:515`. |
+| `app/merchant/campaigns/campaigns.css` | +19/-8 (net +11 lines). Removed `.cm-stat-tile:hover` + `.cm-stat-tile:active` rule blocks (lines 61-67 — non-clickable article reading as a CTA). Inside the existing `@media (max-width: 640px)` block: appended `.cm-page .ms-filter-tabs { flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding-bottom: var(--space-2); scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }` + `.cm-page .ms-filter-tabs::-webkit-scrollbar { display: none; }` + `.cm-page .ms-filter-tabs-btn { flex: 0 0 auto; scroll-snap-align: start; }` mirroring `.cd-tabs` verbatim (gap 8px instead of 12px to match the existing campaigns list cadence). |
+| `components/merchant/shared/filter-tabs.css` | +2/-1 (net +1 line). Line 9: `min-height: 40px` → `min-height: 44px`. Line 27: added `margin-left: 4px;` to `.ms-filter-tabs-count`. |
+| `components/merchant/shell/merchant-shell.css` | +1/-1 (1 line). Line 112: `height: 40px` → `min-height: 44px` on `.merchant-shell-tile`. |
+
+### Files deleted / merged
+- None this run.
+
+### Button & interaction outcomes
+| Site | Before | After |
+|------|--------|-------|
+| `/merchant/settings` mobile nav (≤768px) | Off-canvas hamburger drawer slid in via `left: -220px → 0`; tap-blocking overlay; `mobileOpen` local state. Hidden behind a single hamburger affordance. | Horizontal scrolling chip row pinned sticky under page; all 7 sections visible/scrollable inline; active chip auto-scrolls into center on section change. Drawer code fully removed. |
+| `/merchant/settings` mobile chip tap targets | drawer toggle 44px (run 10 floor); nav items inside drawer 44px. | All 7 chips 44px (HIG floor preserved). Active chip rendered in `--ink` background + `--snow` text. |
+| `/merchant/settings` Danger Zone chip | Inside drawer with red `.settings-nav-item--danger` styling (left-border accent). | Chip variant `.settings-chip--danger` — `--brand-red` text + border when inactive; `--brand-red` background + `--snow` text when active. Reads terminal in the row. |
+| `/merchant/settings` desktop (≥769px) | 220px rail + 7 nav items. | UNCHANGED — `.settings-chip-row { display: none; }` at desktop, sidebar untouched. |
+| `/merchant/campaigns` filter tabs at ≤640px | `flex-wrap: wrap` caused 5 tabs (475px wide) to wrap to 2 rows on 375px viewport (319px container). | Single horizontal-scroll row with `scroll-snap-type: x mandatory`. Scrollbar hidden on WebKit. Mirrors `.cd-tabs` ≤640px treatment. |
+| `/merchant/campaigns` filter tab tap targets | `.ms-filter-tabs-btn` 40px (shared CSS). | 44px globally — benefits campaigns + payments + applicants + qr-codes + billing + locations + notifications. |
+| `/merchant/campaigns` filter tab "ALL5" cramp | count abutted label without spacing. | `.ms-filter-tabs-count { margin-left: 4px }` — visible "ALL 5" with breathing room. |
+| `/merchant/campaigns` source-side `tab.toUpperCase()` | shouty source literal on FilterTabs labels. | scrubbed to `tab`; visible cell still uppercase via `.btn-pill { text-transform: uppercase }`. |
+| `/merchant/campaigns` `.cm-stat-tile` interactivity | `<article>` element, but `:hover` translated and `:active` scaled — read as a fake CTA to keyboard/touch users. | static — no transforms; tile is purely informational. (Base `transition: transform` is now orphaned but harmless.) |
+| Merchant shell rail tile (mobile primary nav) | `height: 40px` rigid — below HIG 44px floor on the dominant mobile nav surface. | `min-height: 44px` — measured 44px on all 12 visible tiles. |
+
+### Design.md updated?
+**No.** All new CSS rules use only existing v12 tokens (`--ink`, `--ink-3`, `--ink-4`, `--surface`, `--surface-2`, `--surface-3`, `--hairline`, `--snow`, `--char`, `--brand-red`, `--font-mono`, `--font-display`, `--space-2`, `--space-3`, `--r-pill`, `--t-fast`, `--spring`). Zero new tokens, zero raw hex. The chip-row pattern mirrors `.cd-tabs`; the chip itself reuses `.btn-pill` token vocabulary. `Design.md` still in user WIP state — left untouched.
+
+### Subagents used
+- **3 parallel audit subagents** (Claude Code `general-purpose`, dispatched in a single turn):
+  - **Audit A — Campaigns LIST mobile**: read-only sweep of `app/merchant/campaigns/CampaignsListClient.tsx` + `campaigns.css` + canonical patterns. Surfaced 5-tabs-wrap-to-2-rows P0, the `.cm-stat-tile` fake-CTA P1, the `min-height: 40px` shared violation, and the `.toUpperCase()` source scrub.
+  - **Audit B — Settings chip-row feasibility**: produced concrete migration plan (file-level diffs, ~50 LOC net, scrollIntoView for active chip, `.cd-tabs` mirror at ≤768px, no Design.md § 14 violation argued). Recommended ship-this-run.
+  - **Audit C — Fresh broad merchant audit**: confirmed run 10's deferred list still accurate; surfaced two NEW P1s — `.ms-filter-tabs-btn` 40px floor (shared, used in 8 pages) and `.merchant-shell-tile` 40px floor (mobile primary nav). All other class-orphan / dead-CTA / display-none-mobile checks came back clean.
+- **3 parallel implementation subagents** (Claude Code `general-purpose`, dispatched in a single turn):
+  - **Agent A** — Settings chip-row migration. Files: `SettingsShell.tsx` (+30/-22), `settings.css` (+73/-47). 5 judgement calls flagged (object-map ref keyed by `item.key` over array index for stable refs; chip row above sidebar in JSX so desktop layout unchanged; `useState` and `activeItem` lookup removed; `behavior: "smooth"` kept despite headless-eval scroll quirk).
+  - **Agent B** — Campaigns LIST. Files: `CampaignsListClient.tsx` (1 line), `campaigns.css` (+19/-8). Flagged orphaned `transition: transform` on base `.cm-stat-tile` as future cleanup (harmless, kept per spec).
+  - **Agent C** — Shared component hardening. Files: `filter-tabs.css` (+2/-1), `merchant-shell.css` (+1/-1). Correctly flagged that `.merchant-shell-tile-icon` (40×40 grid column) and `.merchant-shell-avatar` (40×40 circle) should NOT be touched in this scope — both need paired width+height adjustment, not a one-line swap. `.merchant-shell-avatar` 40×40 logged as separate run-12 candidate.
+- **Independent verification subagent** (Claude Code `general-purpose`) — read-only 20-item checklist covering static, diff scope, mobile chip-row structure + computed styles, desktop preserved, campaigns mobile filter-tabs, merchant rail tile, run-10 invariants (locations / messages / campaigns detail), and console errors. Returned **20/20 PASS** on first pass.
+
+Per task spec: **NO Codex subagents used.** All audit, design review, implementation, and verification work performed by Claude Code's own `general-purpose` subagents. 7 subagents total (3 audit + 3 impl + 1 verification). Worktrees skipped per the tiny-task carve-out (3 disjoint surfaces with unambiguous file ownership; prompt-level "do NOT touch" lists enforced and respected).
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` exit 0.
+- Diff scope: 6 run-attributable files modified; 3 user-WIP files unchanged from pre-run state; nothing else touched.
+- Browser preview verification on `merchant-app` (port 3931):
+  - **Settings mobile (375×812)**: chip row `display: flex`; sticky position; `overflow-x: auto`; `scroll-snap-type: x mandatory`; 7 chips; min-height 44px; offsetHeight 44; `.settings-mobile-toggle` and `.settings-overlay` confirmed REMOVED. Click test: clicking "Notifications" chip swaps active state correctly. Active chip `rgb(10,10,10)` bg + white text; inactive `rgb(236,233,224)` bg + ink text. Danger Zone chip `rgb(193,18,31)` text/border.
+  - **Settings desktop (1280×800)**: chip row `display: none`; sidebar `display: flex`; 7 nav items intact; `min-height: 44px` preserved on nav items.
+  - **Campaigns LIST mobile (375×812)**: 5 filter tabs, all on single row (`new Set(boundingTops).size === 1`), `flex-wrap: nowrap`, `overflow-x: auto`, `scroll-snap-type: x mandatory`, scrollWidth 527 > clientWidth 319. All 5 tabs `offsetHeight = 44`. DOM source label `"all"` lowercase, computed `text-transform: uppercase`. `.ms-filter-tabs-count` `margin-left: 4px` confirmed. `.cm-stat-tile` is still `<article>`, no `:hover`/`:active` transforms (CSS rule absence verified by grep).
+  - **Merchant shell rail (375×812)**: all 12 visible `.merchant-shell-tile` measure `offsetHeight: 44`, `min-height: 44px`.
+  - **Run-10 invariants check**: `/merchant/locations/[id]` `.location-detail-layout` still `display: grid`; `/merchant/messages` `.msg-chat-back` still toggles `--list-only` ↔ `--chat-only`; `/merchant/campaigns/[id]` `.cd-tabs` ≤640 + `.cd-right` ≤768 rules still present.
+  - **Console**: zero new client-side errors across `/merchant/settings`, `/merchant/campaigns`, `/merchant/messages`, `/merchant/locations` mobile pages. Backend 500s on `/api/merchant/settings`, `/api/merchant/campaigns`, `/api/merchant/attribution/summary` flagged by Audit C are preexisting (deferred — out of FE scope per task).
+- Independent verification subagent: 20/20 PASS.
+
+No round 2 needed.
+
+### Commits
+- `e6348047` — fix(merchant): settings sidebar drawer → mobile chip-row migration
+- `8dc49ee5` — fix(merchant): campaigns list mobile filter-tabs row + scrub source ALL-CAPS
+- `11d6b7f6` — fix(merchant): shared FilterTabs + shell rail tile tap-target floor
+- `<TBD>` — docs(progress): record 2026-05-02 run 11 — settings chip-row + campaigns list mobile + shared 44px floors
+
+### Unresolved / deferred (carried forward)
+1. **Backend 500s on `/api/merchant/settings`, `/api/merchant/campaigns` (LIST), `/api/merchant/attribution/summary`, and `/api/merchant/campaigns/[id]` (DETAIL — flagged run 10)** — confirmed by broad audit; out of FE scope per task. Wire these to unblock end-to-end mobile verification of campaign / settings flows. Also wire dashboard inbox/locations + analytics trend deltas + MTD direction (run 10 deferred).
+2. **`.merchant-shell-avatar` 40×40 still violates 44×44 mobile floor** — surfaced by Agent C; not fixed this run because it requires a paired width+height bump (or padding-based hit-area expansion) that preserves the circle. Quick follow-up.
+3. **Bespoke buttons** — `.pay-method-add` and `.msg-composer-send` still pending Design.md § 9 named-exception entries. Blocked by user's WIP `Design.md`.
+4. **Mock data leaks**: dashboard inbox/locations always pull mock; analytics trend deltas hardcoded; settings DEFAULT_TEAM ships fake names; locations detail `trendSeries` hardcoded; dashboard MTD direction hard-coded `'down'`. Defer until backend lands.
+5. **Payments↔Billing merger candidate** — both pages overlap heavily on wallet/top-up/methods/history. Future high-leverage cleanup.
+6. **PosterPreview orphans** — `components/merchant/qr/PosterPreview.tsx` and `app/merchant/qr-codes/PosterPreview.tsx` unused but contain real component code; likely WIP. Confirm deletability with user.
+7. **Other mobile redesigns still pending**: Messages composer keyboard interaction (`position: sticky; bottom: 0` may be needed if iOS keyboard pushes composer off-screen — verify in real device).
+8. **`BillingClient.tsx:164` Stripe TODO** — pre-existing, backend integration pending.
+9. **Source-side `.toUpperCase()` survivors** — `CampaignDetailPageClient.tsx:143` (inside `<StatusBadge>{...}</StatusBadge>` — StatusBadge has its own visual register; consider moving uppercasing into StatusBadge CSS); `app/merchant/dashboard/sections/InboxCard.tsx:18` and `RecentApplications.tsx:30` (avatar single-letter initials — benign, low priority). Run 11 confirmed `CampaignsListClient.tsx:91` is now scrubbed.
+10. **Dead `transition: transform` on `.cm-stat-tile` base rule** — Agent B left this intact per spec (kept "all other rules" untouched). Harmless but technically orphaned now that `:hover`/`:active` transforms are gone. Future cleanup pass.
+11. **Stale locked worktrees** in `.claude/worktrees/` — 5 entries, pre-existing leaks from prior runs. Locked, so this run did not clean them up; user-managed.
+
+### Where the next AI should pick up
+**Highest-impact next batches (in order)**:
+1. **`.merchant-shell-avatar` 44×44 floor** — paired width+height bump preserving the circle (or padding-based hit-area expansion). Tiny fix flagged this run.
+2. **Wire `/api/merchant/settings`, `/api/merchant/campaigns` (LIST), `/api/merchant/attribution/summary`, `/api/merchant/campaigns/[id]`** — backend; unblocks end-to-end browser verification of multiple mobile flows.
+3. **`StatusBadge` source-side `.toUpperCase()` migration** — move the uppercasing into the `StatusBadge` CSS so `CampaignDetailPageClient.tsx:143` can pass clean values; closes the last meaningful source-side ALL-CAPS literal in the merchant tree.
+4. **Bespoke button consolidation** — formalise `.pay-method-add` + `.msg-composer-send` in Design.md § 9 once user finishes their WIP `Design.md`.
+5. **Payments↔Billing merger** — risky but high-leverage cleanup once the wallet UX direction is decided.
+6. **PosterPreview orphans** — confirm with user whether the two `PosterPreview.tsx` files can be deleted.
+7. **Settings page `eyebrow="Settings"` 7× DRY refactor** — broad audit flagged as cosmetic; lift to outer wrapper if touching settings shell anyway.
+
+**Reference docs the next AI must read first**: `Design.md` (v12 — § 14 mobile composition rule, § 9 button system, § 8.4 tone register, § 2.1 white-card no-border rule), this file's most recent entries (runs 9 / 10 / 11), `app/globals.css` (token source of truth), `app/merchant/campaigns/campaigns.css` (canonical sticky-rail + bottom-bar + horizontal-scroll-tabs pattern), `components/settings/settings.css` (now-canonical chip-row pattern alongside the canonical `.cd-tabs`), and the most recent commits.
+
+---
+
 ## 2026-05-02 (run 10, late morning) — Mobile redesign pass: Locations detail CSS rebuild + Messages single-pane router + Settings mobile polish + Campaigns mobile rail restore
 
 ### Run timing
