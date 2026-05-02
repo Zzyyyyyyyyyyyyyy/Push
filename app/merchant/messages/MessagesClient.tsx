@@ -414,7 +414,12 @@ export default function MessagesClient({
                 </form>
               </>
             ) : (
-              <p className="msg-loading">Select a conversation to begin.</p>
+              <div className="msg-chat-empty">
+                <EmptyState
+                  title="No conversation selected"
+                  description="Pick a thread from the list to read messages."
+                />
+              </div>
             )}
           </section>
         </div>

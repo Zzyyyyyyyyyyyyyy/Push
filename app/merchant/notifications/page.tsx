@@ -135,7 +135,12 @@ export default function MerchantNotificationsPage() {
 
       {filteredNotifications.length === 0 ? (
         <div className="notif-empty-wrap">
-          <EmptyState title="No notifications yet" description="Alerts and system events will appear here." />
+          <EmptyState
+            title="No notifications yet"
+            description="Alerts and system events will appear here. Configure what you want to hear about in settings."
+            ctaLabel="Adjust notification settings"
+            ctaHref="/merchant/settings"
+          />
         </div>
       ) : (
         <div className="notif-groups">
