@@ -1,6 +1,6 @@
 .kpi-card {
   animation: db-slideInUp 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  background: var(--surface-2);
+  background: var(--snow);
   border-radius: var(--r-xl);
   box-shadow: var(--shadow-1);
   cursor: pointer;
