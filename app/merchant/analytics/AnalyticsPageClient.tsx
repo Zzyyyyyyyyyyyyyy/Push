@@ -178,18 +178,17 @@ export default function AnalyticsPageClient({ summary }: AnalyticsPageClientProp
   const [timeRange, setTimeRange] = useState<TimeRange>('30');
   const [rangeOpen, setRangeOpen] = useState(false);
   // trend: static placeholder — API does not return period-over-period deltas
+  // Revenue promoted to headline emphasis block above the 4-up grid (Design.md § 4.3 — 12 / 4+4+4+4 split).
+  const revenueHeadline = {
+    value: formatUsd(summary.revenue_attributed / 100),
+    trend: '↑ +18%',
+    trendTone: 'up' as const,
+  };
   const statCards: StatCardProps[] = [
     {
       icon: 'bar-chart',
       label: 'Total Conversions',
       value: summary.verified_customers,
-      trend: '↑ +18%',
-      trendTone: 'up',
-    },
-    {
-      icon: 'dollar-sign',
-      label: 'Revenue',
-      value: formatUsd(summary.revenue_attributed / 100),
       trend: '↑ +18%',
       trendTone: 'up',
     },
@@ -267,6 +266,15 @@ export default function AnalyticsPageClient({ summary }: AnalyticsPageClientProp
           ) : null}
         </div>
       </header>
+
+      <section className="an-headline" aria-label="Headline metric">
+        <p className="an-headline-label">Revenue</p>
+        <div className="an-headline-value-row">
+          <span className="an-headline-value">{revenueHeadline.value}</span>
+          <span className="an-headline-trend">{revenueHeadline.trend}</span>
+        </div>
+        <p className="an-headline-caption">Attributed revenue · last {timeRange} days</p>
+      </section>
 
       <section className="an-kpis" aria-label="Overview metrics">
         {statCards.map((card) => (
