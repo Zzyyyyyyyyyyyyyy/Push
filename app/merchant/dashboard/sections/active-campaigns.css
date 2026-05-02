@@ -48,8 +48,8 @@
 .ac-more {
   display: inline-grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   color: var(--ink);
   font-family: var(--font-mono);
   font-size: 14px;
@@ -170,8 +170,8 @@
 .ac-empty-action {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
-  padding: 4px 10px;
+  min-height: 44px;
+  padding: 4px 12px;
   color: var(--ink);
   font-family: var(--font-mono);
   font-size: 12px;

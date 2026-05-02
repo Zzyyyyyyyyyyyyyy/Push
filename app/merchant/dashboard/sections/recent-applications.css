@@ -40,12 +40,12 @@
   font-family: var(--font-mono);
   font-size: 14px;
   font-weight: 700;
-  height: 32px;
+  height: 44px;
   justify-content: center;
   line-height: 1;
   text-decoration: none;
   transition: transform 180ms var(--spring);
-  width: 32px;
+  width: 44px;
 }
 
 .ra-more:hover {

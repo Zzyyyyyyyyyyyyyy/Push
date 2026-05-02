@@ -41,8 +41,8 @@
 
 /* Brand block at the top */
 .merchant-shell-brand {
-  width: 40px;
-  min-height: 40px;
+  width: 44px;
+  min-height: 44px;
   display: grid;
   place-items: center;
   margin-left: 4px;
@@ -198,8 +198,8 @@
 }
 
 .merchant-shell-avatar {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   margin-left: 0;
   border-radius: var(--r-full);
   border: 0;
