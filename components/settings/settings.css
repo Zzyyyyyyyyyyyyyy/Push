@@ -13,7 +13,7 @@
   grid-template-rows: auto 1fr;
   min-height: 100vh;
   min-height: 100svh;
-  background: var(--surface);
+  background: var(--snow);
   font-family: var(--font-mono);
   position: relative;
 }
@@ -89,7 +89,7 @@
 
 .settings-sidebar {
   grid-row: 1 / -1;
-  background: var(--surface);
+  background: var(--snow);
   border-right: 1px solid var(--hairline);
   display: flex;
   flex-direction: column;
@@ -351,7 +351,7 @@
   left: 3px;
   width: 18px;
   height: 18px;
-  background: var(--surface-2);
+  background: var(--snow);
   transition: transform var(--t-base);
   display: block;
 }
@@ -464,7 +464,7 @@
   font-family: var(--font-mono);
   font-size: var(--text-small);
   color: var(--ink);
-  background: var(--surface);
+  background: var(--snow);
   border: 1px solid var(--hairline);
   border-radius: var(--r-sm);
   outline: none;
@@ -513,7 +513,7 @@
 .avatar-upload__preview {
   width: 72px;
   height: 72px;
-  background: var(--surface);
+  background: var(--surface-3);
   border: 1px solid var(--hairline);
   display: flex;
   align-items: center;
@@ -645,7 +645,7 @@
   font-family: var(--font-mono);
   font-size: var(--text-caption);
   color: var(--ink-3);
-  background: var(--surface);
+  background: var(--snow);
   border: 1px solid var(--hairline);
   padding: 8px 12px;
   letter-spacing: 0.04em;
@@ -697,7 +697,7 @@
   font-family: var(--font-mono);
   font-size: var(--text-caption);
   color: var(--ink);
-  background: var(--surface-2);
+  background: var(--snow);
   border: 1px solid var(--hairline);
   padding: 12px 12px;
   word-break: break-all;
@@ -757,7 +757,7 @@
 }
 
 .confirm-modal {
-  background: var(--surface-2);
+  background: var(--snow);
   border: 1px solid var(--hairline);
   border-top: 4px solid var(--brand-red);
   padding: var(--space-5);
@@ -855,7 +855,7 @@
   gap: var(--space-1);
   padding: 8px;
   border: 1px solid var(--hairline);
-  background: var(--surface);
+  background: var(--snow);
   min-height: 44px;
   align-items: center;
 }
@@ -1010,7 +1010,7 @@
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
-    background: var(--surface);
+    background: var(--snow);
     border-bottom: 1px solid var(--hairline);
     position: sticky;
     top: 0;
