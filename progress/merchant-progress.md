@@ -1,5 +1,84 @@
 # Merchant Progress Log
 
+## 2026-05-02 — Cream→snow product-UI re-skin
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`)
+- Loop count: 1 (verification PASS on first pass)
+
+### Project state at start
+- Branch: `main`, 48 commits ahead of origin, 96 behind.
+- Last meaningful commit: `36276231` (previous run's progress note).
+- Pending changes pre-run: `.claude/plan.md`, `Design.md`, `next-env.d.ts` (untouched by this run).
+- Stale `.claude/worktrees/` entries (locked, not from this task; left alone).
+
+### Design specs read
+- `Design.md` (v12 — § 2.1 STRICT card-surface rules: page + card backgrounds = `#ffffff` `--snow`; cards have NO border; cream tokens reserved for Marketing register)
+- `progress/merchant-progress.md` (previous run's deferred-list pointed at exactly this batch)
+
+### Goal of this run
+Highest-impact deferred item from previous progress note: cream→snow re-skin across `/merchant/qr-codes`, `/billing`, `/payments`, `/notifications`, `/redeem` card surfaces — the single biggest visual cohesion win flagged by the design review subagent. Mechanical CSS edits, ~6 files.
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `app/merchant/qr-codes/qr-codes.css` | `.qr-poster-card`, `.qr-poster-code`, `.qr-empty-wrap` → `--snow` bg, removed `1px solid var(--hairline)`, added `--shadow-1` where missing |
+| `app/merchant/billing/billing.css` | `.bill-kpi-action`, `.bill-section`, `.bill-method-card` → `--snow` bg, hairline border removed, `--shadow-1` added on `.bill-method-card` |
+| `app/merchant/payments/payments.css` | `.pay-method-card`, `.pay-history-table`, `.pay-empty-wrap`, `.pay-fee-box` → `--snow` bg, hairline removed, shadow added on empty-wrap; `.pay-method-add` flipped bg to snow but kept dashed border (drop-zone affordance) |
+| `app/merchant/notifications/notifications.css` | `.notif-item`, `.notif-empty-wrap` → `--snow` bg, hairline removed |
+| `app/merchant/redeem/redeem.css` | `.redeem-search-card`, `.redeem-result-card`, `.redeem-inline-success`, `.redeem-toast`, `.redeem-search-input` → `--snow` bg, hairline removed, `--shadow-1` added on `.redeem-inline-success` |
+| `components/merchant/shared/kpi-card.css` | `.kpi-card` background `--surface-2` → `--snow` (shared component — propagates to /qr-codes, /billing, /payments, /analytics, /locations/[id], /campaigns/[id], dashboard PerformanceSnapshot) |
+
+### Files deleted / merged
+- None this run.
+
+### Button & interaction outcomes
+No interaction wiring this run — all changes are visual surface tokens. Buttons (`.qr-toggle`, `.notif-toggle`, `.pay-method-add`, `.pay-preset-btn`, `.redeem-cta`), inputs (`.pay-input`, `.redeem-search-input`), and decorative chrome (`.pay-fee-bar-track`) deliberately left alone — Design.md § 2.1 explicitly exempts them from the no-border rule.
+
+### Design.md updated?
+**No.** All changes conformed to existing v12 tokens (`--snow`, `--shadow-1`, `--r-md`, `--r-xl`). No new tokens introduced.
+
+### Subagents used
+- **5 parallel Frontend implementation subagents** (Claude Code `general-purpose`) — one per CSS file; each owned a disjoint file with explicit "do NOT touch" lists. Prompt-level isolation (worktree skipped — tiny diffs with unambiguous file ownership; per protocol "tiny tasks" carve-out).
+- **Verification subagent** (Claude Code `general-purpose`) — independent read-only pass; ran `npx tsc --noEmit`, swept all remaining cream tokens for false-positives, browser-preview-inspected each of the 5 routes, confirmed zero console errors.
+
+Per task spec: NO Codex subagents used.
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` clean.
+- Cream-token sweep: 8 remaining `var(--surface*)` matches, all on legitimate non-card selectors (button states, `.pay-input`, `.pay-fee-bar-track`).
+- Hairline-on-card sweep: 4 remaining `border: 1px solid var(--hairline)` matches, all on glass-tile bezel (`.qr-poster-code` — QR image frame, explicitly allowed by § 2.1), chip badge, button, or input.
+- Browser preview (server `87295a21` on `:3931`): all 5 routes render white card surfaces + `--shadow-1`, no console errors. Spot-inspected `.kpi-card` after the shared-component edit: `rgb(255,255,255)` + `--shadow-1` + zero border + `--r-xl` radius.
+- Independent verification subagent: PASS on every checklist item.
+
+No round 2 needed.
+
+### Commits
+- `86ae77d8` — refactor(merchant): cream→snow re-skin on qr-codes/billing/payments/notifications/redeem cards
+- `b7a656c9` — refactor(merchant): cream→snow on shared KPICard tile
+
+### Unresolved / deferred (carried over from previous run)
+1. **Settings v10 lift-shadow `.btn--*` system burn-down** — `components/settings/settings.css:494-530` still runs a parallel button system. ~20 call sites in `settings/page.tsx`. Defer to a focused refactor pass.
+2. **Bespoke buttons (11 one-off classes)** — `.cm-cta-pill`, `.loc-add-cta`, `.loc-view-toggle__button`, `.qr-toggle`, `.notif-toggle`, `.redeem-cta`, `.an-time-range`, `.msg-composer-send`, `.pay-link-btn`, `.pay-method-add`, `.pay-preset-btn` — violate § 9.7.1 (5 unified variants only). Audit-recommended.
+3. **Darken-on-hover violations** at `.ac-more`, `.loc-add-cta`, `.msg-composer-send`, `.pay-method-add` (§ 9.0).
+4. **`:active` magnitude deviations** (`scale(0.96)` / `scale(0.97)` instead of `0.98`) at 5 sites.
+5. **Mock data leaks**: dashboard inbox/locations always pulls mock; analytics trend deltas hardcoded; settings DEFAULT_TEAM ships fake names; locations detail `trendSeries` hardcoded. Defer until backend lands.
+6. **Settings inline-style sprawl** (15+ `style={{}}` blocks in `settings/page.tsx`) — bypasses the type scale.
+7. **Payments↔Billing merger candidate** — both pages overlap heavily.
+8. **PosterPreview orphans** — `components/merchant/qr/PosterPreview.tsx` and `app/merchant/qr-codes/PosterPreview.tsx` unused but contain real component code; likely WIP.
+
+### Where the next AI should pick up
+**Highest-impact next batches**:
+1. Settings page `.btn--*` → canonical `.btn-primary/.btn-ghost` migration (largest remaining visual outlier).
+2. Replace the 11 bespoke buttons with the 5 unified variants per § 9.
+3. Fix the 4 darken-on-hover sites and 5 `:active` scale deviations.
+4. Sweep `app/merchant/**/*.css` once more for any additional cream-on-card-surface violations not covered by this run (e.g., locations detail, applicants, analytics, campaigns detail, messages cards).
+
+**Reference docs**: `Design.md` (v12 — read § 2.1 STRICT rules first), this file, the most recent commits.
+
+---
+
 ## 2026-05-01 — P0 dead-button & route fixes
 
 ### Run timing
