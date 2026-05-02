@@ -2,6 +2,7 @@ import Link from "next/link";
 import { EmptyState, KPICard, PageHeader, StatusBadge } from "@/components/merchant/shared";
 import { api } from "@/lib/data/api-client";
 import LocationsMap from "../LocationsMap";
+import LocationStickyActions from "./LocationStickyActions";
 import "../locations.css";
 
 function formatRoi(scans: number, conversions: number): string {
@@ -49,8 +50,8 @@ export default async function LocationDetailPage({
         title={location.name}
         subtitle={`${location.address}, ${location.city}, ${location.state} ${location.zip}`}
         action={
-          <Link href={`/merchant/locations/${location.id}?tab=edit`} className="locations-add-link">
-            Edit location
+          <Link href={`/merchant/locations`} className="locations-add-link">
+            Back to locations
           </Link>
         }
       />
@@ -155,12 +156,10 @@ export default async function LocationDetailPage({
               <LocationsMap locations={[location]} selectedId={location.id} />
             </div>
             <p className="location-sticky-address">{location.address}, {location.city}, {location.state} {location.zip}</p>
-            <button type="button" className="btn-primary location-sticky-btn">
-              Order QR Posters
-            </button>
-            <button type="button" className="btn-ghost location-sticky-btn">
-              Pause location
-            </button>
+            <LocationStickyActions
+              locationId={location.id}
+              initialStatus={location.status === "closed" ? "closed" : "open"}
+            />
           </div>
         </aside>
       </div>

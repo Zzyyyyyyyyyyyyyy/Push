@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { Payment } from '@/lib/data/types';
 import {
@@ -36,32 +37,9 @@ interface TransactionItem {
 
 const TOP_UP_PRESETS = [500, 1000, 2500, 5000];
 
-const PAYMENT_METHODS: PaymentMethod[] = [
-  {
-    id: 'pm-001',
-    brand: 'visa',
-    brandLabel: 'Visa',
-    last4: '4242',
-    expiry: '04/28',
-    isDefault: true,
-  },
-  {
-    id: 'pm-002',
-    brand: 'mastercard',
-    brandLabel: 'Mastercard',
-    last4: '5454',
-    expiry: '11/27',
-    isDefault: false,
-  },
-  {
-    id: 'pm-003',
-    brand: 'amex',
-    brandLabel: 'Amex',
-    last4: '3005',
-    expiry: '09/29',
-    isDefault: false,
-  },
-];
+// Empty by default — methods are loaded from the merchant account.
+// Replace with api.merchant.billing.listPaymentMethods() when wired.
+const PAYMENT_METHODS: PaymentMethod[] = [];
 
 function formatMoney(value: number): string {
   return new Intl.NumberFormat('en-US', {
@@ -140,6 +118,9 @@ export default function PaymentsClient({ initialPayments }: { initialPayments: P
   const [selectedPreset, setSelectedPreset] = useState<number>(TOP_UP_PRESETS[1]);
   const [customAmount, setCustomAmount] = useState('');
   const [selectedMethodId, setSelectedMethodId] = useState(PAYMENT_METHODS[0]?.id ?? '');
+  const [chargeStatus, setChargeStatus] = useState<'idle' | 'processing' | 'success' | 'error'>(
+    'idle',
+  );
 
   const transactions = useMemo(() => mapPayments(initialPayments), [initialPayments]);
   const currentBalance = transactions.reduce((sum, transaction) => sum + transaction.amount, 0);
@@ -188,10 +169,26 @@ export default function PaymentsClient({ initialPayments }: { initialPayments: P
 
   function openTopUp() {
     setIsTopUpOpen(true);
+    setChargeStatus('idle');
   }
 
   function closeTopUp() {
     setIsTopUpOpen(false);
+  }
+
+  function processCharge() {
+    if (topUpAmount <= 0 || !selectedMethodId || chargeStatus === 'processing') return;
+    setChargeStatus('processing');
+    // Frontend-only mock: simulate the Stripe charge round-trip so the modal
+    // can advance through processing → success → close. Wire to api.merchant.billing.charge
+    // when the backend endpoint is available.
+    window.setTimeout(() => {
+      setChargeStatus('success');
+      window.setTimeout(() => {
+        setIsTopUpOpen(false);
+        setChargeStatus('idle');
+      }, 1200);
+    }, 700);
   }
 
   function setDefaultMethod(methodId: string) {
@@ -218,6 +215,13 @@ export default function PaymentsClient({ initialPayments }: { initialPayments: P
     });
   }
 
+  const chargeLabel =
+    chargeStatus === 'processing'
+      ? 'Processing…'
+      : chargeStatus === 'success'
+        ? 'Charged ✓'
+        : `Charge ${formatMoney(totalCharge)}`;
+
   const topUpFooter = (
     <div className="pay-modal-footer-actions">
       <button type="button" className="btn btn-ghost pay-btn" onClick={closeTopUp}>
@@ -226,9 +230,15 @@ export default function PaymentsClient({ initialPayments }: { initialPayments: P
       <button
         type="button"
         className="btn btn-primary pay-btn"
-        disabled={topUpAmount <= 0 || !selectedMethodId}
+        disabled={
+          topUpAmount <= 0 ||
+          !selectedMethodId ||
+          chargeStatus === 'processing' ||
+          chargeStatus === 'success'
+        }
+        onClick={processCharge}
       >
-        Charge {formatMoney(totalCharge)}
+        {chargeLabel}
       </button>
     </div>
   );
@@ -284,9 +294,9 @@ export default function PaymentsClient({ initialPayments }: { initialPayments: P
               </div>
             </article>
           ))}
-          <button type="button" className="pay-method-add" onClick={openTopUp}>
+          <Link href="/merchant/billing" className="pay-method-add">
             + Add payment method
-          </button>
+          </Link>
         </div>
       </section>
 
@@ -417,8 +427,18 @@ export default function PaymentsClient({ initialPayments }: { initialPayments: P
               </div>
             </div>
 
-            <button type="button" className="btn btn-primary pay-confirm-btn" disabled={topUpAmount <= 0 || !selectedMethodId}>
-              Confirm amount
+            <button
+              type="button"
+              className="btn btn-primary pay-confirm-btn"
+              disabled={
+                topUpAmount <= 0 ||
+                !selectedMethodId ||
+                chargeStatus === 'processing' ||
+                chargeStatus === 'success'
+              }
+              onClick={processCharge}
+            >
+              {chargeStatus === 'success' ? 'Charged ✓' : 'Confirm amount'}
             </button>
           </div>
         </Modal>

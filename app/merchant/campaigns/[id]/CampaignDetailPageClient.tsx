@@ -279,7 +279,7 @@ export default function CampaignDetailPageClient({
             <p className="cd-budget-number">{formatUsd(budgetRemaining)}</p>
             <ProgressBar value={budgetUsedPercent} max={100} color="primary" height={6} />
             <hr className="cd-divider" />
-            <CampaignActions initialStatus={normalizeActionStatus(campaign.status)} />
+            <CampaignActions campaignId={campaign.id} initialStatus={normalizeActionStatus(campaign.status)} />
             <p className="cd-meta">Budget used: {formatUsd(budgetUsed)}</p>
             <p className="cd-meta">Status: {campaign.status.toUpperCase()}</p>
             <p className="cd-meta">Deadline: {formatDate(campaign.end_date)}</p>
@@ -289,7 +289,7 @@ export default function CampaignDetailPageClient({
 
       <div className="cd-bottom-bar">
         <ProgressBar value={budgetUsedPercent} max={100} color="primary" height={4} />
-        <CampaignActions initialStatus={normalizeActionStatus(campaign.status)} />
+        <CampaignActions campaignId={campaign.id} initialStatus={normalizeActionStatus(campaign.status)} />
       </div>
     </div>
   );

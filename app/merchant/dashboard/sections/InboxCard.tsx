@@ -43,11 +43,14 @@ export function InboxCard({ conversations }: InboxCardProps): JSX.Element {
               ? "ib-avatar--active"
               : "ib-avatar--ghost";
 
+            const messagesHref = `/merchant/messages?creator=${encodeURIComponent(
+              conversation.creatorHandle.replace(/^@/, ""),
+            )}`;
             return (
-              <button
+              <Link
                 className={`ib-avatar ${variantClass}`}
-                type="button"
                 key={conversation.creatorHandle}
+                href={messagesHref}
                 aria-label={`Open conversation with ${conversation.creatorName}`}
                 title={`${conversation.creatorName} — ${conversation.creatorHandle}`}
               >
@@ -57,7 +60,7 @@ export function InboxCard({ conversations }: InboxCardProps): JSX.Element {
                 {conversation.active ? (
                   <span className="ib-avatar__dot" aria-hidden="true" />
                 ) : null}
-              </button>
+              </Link>
             );
           })}
         </div>

@@ -187,7 +187,7 @@ const sections: NavSection[] = [
       { label: 'QR Codes', href: '/merchant/qr-codes', icon: <IconQRCodes /> },
       { label: 'Redeem', href: '/merchant/redeem', icon: <IconRedeem /> },
       { label: 'Locations', href: '/merchant/locations', icon: <IconLocations /> },
-      { label: 'Messages', href: '/merchant/messages', icon: <IconMessages />, badge: 4 },
+      { label: 'Messages', href: '/merchant/messages', icon: <IconMessages /> },
     ],
   },
   {
@@ -200,7 +200,7 @@ const sections: NavSection[] = [
 ];
 
 const accountItems: NavItemConfig[] = [
-  { label: 'Notifications', href: '/merchant/notifications', icon: <IconNotifications />, badge: 1 },
+  { label: 'Notifications', href: '/merchant/notifications', icon: <IconNotifications /> },
   { label: 'Settings', href: '/merchant/settings', icon: <IconSettings /> },
 ];
 

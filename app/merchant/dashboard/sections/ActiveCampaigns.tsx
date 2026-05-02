@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { Campaign } from "../types";
 import "./active-campaigns.css";
@@ -56,7 +57,7 @@ export function ActiveCampaigns({ campaigns }: ActiveCampaignsProps) {
         <time className="ac-timestamp" suppressHydrationWarning>
           {timestamp}
         </time>
-        <a
+        <Link
           className="ac-more"
           href="/merchant/campaigns"
           aria-label="View all campaigns"
@@ -75,7 +76,7 @@ export function ActiveCampaigns({ campaigns }: ActiveCampaignsProps) {
               strokeWidth="1.8"
             />
           </svg>
-        </a>
+        </Link>
       </header>
 
       {activeCampaigns.length > 0 ? (
@@ -97,9 +98,9 @@ export function ActiveCampaigns({ campaigns }: ActiveCampaignsProps) {
           <p className="ac-empty-body">
             Launch a campaign to start receiving creator applications.
           </p>
-          <a className="ac-empty-action" href="/merchant/campaigns">
+          <Link className="ac-empty-action" href="/merchant/campaigns">
             View Campaigns
-          </a>
+          </Link>
         </div>
       )}
     </section>

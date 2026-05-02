@@ -1,5 +1,6 @@
 // Path B: this snapshot uses a private inline MiniTile instead of shared KPICard.
 // Keeping shared KPICard and kpi-card.css untouched isolates this dashboard-only treatment.
+import Link from 'next/link';
 import type { Application, Campaign } from '../types';
 import type { JSX } from 'react';
 import './performance-snapshot.css';
@@ -85,9 +86,13 @@ export function PerformanceSnapshot({
         <p className="ps-eyebrow" id="ps-heading">
           PERFORMANCE SNAPSHOT
         </p>
-        <button className="ps-more" type="button" aria-label="View more">
+        <Link
+          className="ps-more"
+          href="/merchant/analytics"
+          aria-label="Open full analytics"
+        >
           ↗
-        </button>
+        </Link>
       </header>
 
       <div className="ps-grid">

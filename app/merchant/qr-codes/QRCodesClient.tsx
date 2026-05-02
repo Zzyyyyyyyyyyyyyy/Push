@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { EmptyState, FilterTabs, KPICard, PageHeader } from '@/components/merchant/shared';
 import './qr-codes.css';
@@ -71,7 +72,11 @@ export default function QRCodesClient({ initialQRs }: { initialQRs: QRCodeRecord
         eyebrow="CREATIVE"
         title="QR Codes & Posters"
         subtitle="Print-ready QR codes that link each scan back to your Push campaigns."
-        action={<button className="btn-primary">Generate new QR</button>}
+        action={
+          <Link href="/merchant/applicants" className="btn-primary">
+            Generate new QR
+          </Link>
+        }
       />
 
       <div className="qr-kpi-grid">
@@ -83,8 +88,10 @@ export default function QRCodesClient({ initialQRs }: { initialQRs: QRCodeRecord
       {initialQRs.length === 0 ? (
         <div className="qr-empty-wrap">
           <EmptyState
-            title="NO QR CODES YET"
-            description="Accept an applicant in /merchant/applicants to auto-generate their QR code."
+            title="No QR codes yet"
+            description="Accept an applicant to auto-generate their QR code and a print-ready poster."
+            ctaLabel="Review applicants"
+            ctaHref="/merchant/applicants"
           />
         </div>
       ) : (

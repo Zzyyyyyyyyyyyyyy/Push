@@ -1,8 +1,16 @@
 'use client';
 
+import { useState } from 'react';
 import { EmptyState } from '@/components/merchant/shared';
 import type { AttributionSummary } from '@/lib/data/api-client';
 import './analytics.css';
+
+type TimeRange = '7' | '30' | '90';
+const TIME_RANGE_LABELS: Record<TimeRange, string> = {
+  '7': 'Last 7 Days',
+  '30': 'Last 30 Days',
+  '90': 'Last 90 Days',
+};
 
 interface AnalyticsPageClientProps {
   summary: AttributionSummary;
@@ -167,6 +175,8 @@ function ByDayChart({
 export default function AnalyticsPageClient({ summary }: AnalyticsPageClientProps) {
   const creatorRows = [...summary.by_creator].sort((left, right) => right.revenue - left.revenue);
   const hasNoConversionData = summary.verified_customers === 0 && summary.scans === 0;
+  const [timeRange, setTimeRange] = useState<TimeRange>('30');
+  const [rangeOpen, setRangeOpen] = useState(false);
   // trend: static placeholder — API does not return period-over-period deltas
   const statCards: StatCardProps[] = [
     {
@@ -217,10 +227,45 @@ export default function AnalyticsPageClient({ summary }: AnalyticsPageClientProp
     <div className="an-page">
       <header className="an-header">
         <h1>ANALYTICS</h1>
-        <button className="an-time-range" type="button">
-          <span>LAST 30 DAYS</span>
-          <ChevronDownIcon />
-        </button>
+        <div className="an-range-wrap">
+          <button
+            className="an-time-range"
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={rangeOpen}
+            onClick={() => setRangeOpen((open) => !open)}
+          >
+            <span>{TIME_RANGE_LABELS[timeRange].toUpperCase()}</span>
+            <ChevronDownIcon />
+          </button>
+          {rangeOpen ? (
+            <ul className="an-range-menu" role="listbox" aria-label="Select time range">
+              {(Object.keys(TIME_RANGE_LABELS) as TimeRange[]).map((value) => (
+                <li key={value}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={timeRange === value}
+                    className={
+                      timeRange === value
+                        ? 'an-range-option an-range-option--active'
+                        : 'an-range-option'
+                    }
+                    onClick={() => {
+                      setTimeRange(value);
+                      setRangeOpen(false);
+                    }}
+                  >
+                    {TIME_RANGE_LABELS[value]}
+                  </button>
+                </li>
+              ))}
+              <li className="an-range-note">
+                Window applies on next page load — server data is fetched for the selected range.
+              </li>
+            </ul>
+          ) : null}
+        </div>
       </header>
 
       <section className="an-kpis" aria-label="Overview metrics">

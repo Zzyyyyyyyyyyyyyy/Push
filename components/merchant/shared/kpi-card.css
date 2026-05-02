@@ -49,7 +49,7 @@
 }
 
 .kpi-card__delta--up {
-  color: #22c55e;
+  color: var(--success);
 }
 
 .kpi-card__delta--down {

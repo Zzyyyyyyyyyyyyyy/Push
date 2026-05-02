@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SettingsShell, NavItem } from "@/components/settings/SettingsShell";
 import { SettingsSection } from "@/components/settings/SettingsSection";
@@ -738,6 +739,50 @@ export default function MerchantSettingsPage() {
     [],
   );
 
+  const logoInputRef = useRef<HTMLInputElement>(null);
+
+  const handleLogoPick = useCallback(() => {
+    logoInputRef.current?.click();
+  }, []);
+
+  const handleLogoChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = typeof reader.result === "string" ? reader.result : null;
+        setSettings((prev) => ({ ...prev, logoUrl: dataUrl }));
+        setDirty(true);
+        setSaveStatus("idle");
+      };
+      reader.readAsDataURL(file);
+      event.target.value = "";
+    },
+    [],
+  );
+
+  const handleExportData = useCallback(() => {
+    if (typeof window === "undefined") return;
+    const exported = {
+      exportedAt: new Date().toISOString(),
+      settings,
+      team,
+      apiKeys: apiKeys.map(({ fullKey: _omit, ...rest }) => rest),
+    };
+    const blob = new Blob([JSON.stringify(exported, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `push-business-data-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }, [apiKeys, settings, team]);
+
   const save = useCallback(async () => {
     setSaveStatus("saving");
     const payload = buildSectionPayload(activeSection, settings, team, apiKeys);
@@ -872,9 +917,18 @@ export default function MerchantSettingsPage() {
                   <button
                     className="btn btn--ghost btn--sm"
                     style={{ marginTop: 8 }}
+                    type="button"
+                    onClick={handleLogoPick}
                   >
                     Upload logo
                   </button>
+                  <input
+                    ref={logoInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/svg+xml"
+                    style={{ display: "none" }}
+                    onChange={handleLogoChange}
+                  />
                 </div>
               </div>
             </SettingsSection>
@@ -1117,7 +1171,12 @@ export default function MerchantSettingsPage() {
                     $69/month · renews May 1, 2026
                   </span>
                 </div>
-                <button className="btn btn--ghost btn--sm">Change plan</button>
+                <Link
+                  className="btn btn--ghost btn--sm"
+                  href="/merchant/billing"
+                >
+                  Change plan
+                </Link>
               </div>
             </SettingsSection>
             <SettingsSection title="Invoices">
@@ -1132,9 +1191,12 @@ export default function MerchantSettingsPage() {
                 portal to view invoices, update payment methods, or download
                 receipts.
               </p>
-              <button className="btn btn--ghost btn--sm">
+              <Link
+                className="btn btn--ghost btn--sm"
+                href="/merchant/billing"
+              >
                 Open billing portal
-              </button>
+              </Link>
             </SettingsSection>
           </>
         );
@@ -1246,7 +1308,11 @@ export default function MerchantSettingsPage() {
                 onChange={(v) => patchPrivacy("adPreferences", v)}
               />
               <div style={{ paddingTop: 16 }}>
-                <button className="btn btn--ghost btn--sm">
+                <button
+                  className="btn btn--ghost btn--sm"
+                  type="button"
+                  onClick={handleExportData}
+                >
                   Export business data
                 </button>
               </div>
