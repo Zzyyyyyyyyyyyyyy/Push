@@ -1,5 +1,134 @@
 # Merchant Progress Log
 
+## 2026-05-02 (run 10, late morning) — Mobile redesign pass: Locations detail CSS rebuild + Messages single-pane router + Settings mobile polish + Campaigns mobile rail restore
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`, tenth run of the day)
+- Loop count: 1 (verification PASS on first pass — 15/16 PASS on 16-item independent checklist; the 1 FAIL was a pre-existing CSS orphan that this run discovered and fixed inline)
+
+### Project state at start
+- Branch: `main`, ~67 commits ahead of origin, 96 behind.
+- Last meaningful commit before this run: `5a6fecff` (run 9's progress note).
+- Pending pre-run changes (user WIP, untouched by this run): `.claude/plan.md`, `Design.md`, `next-env.d.ts`.
+- Stale `.claude/worktrees/` entries (5 locked, not from this task; left alone — pre-existing leaks from prior runs).
+- Untracked Firebase scaffolding (`.firebaserc`, `apphosting.yaml`, `firebase.json`) — left alone, out of scope.
+- Live preview server running (`merchant-app` on port 3931, started 2026-05-01).
+
+### Design specs read
+- Run 9's "Where the next AI should pick up" list — item 2 (Mobile redesign pass — Settings sidebar most painful collapse, Messages split, Locations, Campaigns detail right-rail).
+- `Design.md` § 2.1 (NO border on white-card surfaces; `--snow` = `#ffffff`).
+- `Design.md` § 4.3 (cell-span vocabulary — `8+4` desktop pattern at `min-width: 1024px`).
+- `Design.md` § 5.5 (sticky right rail; "stacked" on mobile).
+- `Design.md` § 7 (responsive cascade).
+- `Design.md` § 8.4 (tone register — UPPERCASE reserved for `.eyebrow` slot via CSS `text-transform`).
+- `Design.md` § 9 (5 unified buttons + § 9.0 hover signature + § 9.6.1 `.btn-sm` modifier — used to canonicalise the back-to-locations link).
+- `Design.md` § 14 (mobile composition — same hierarchy across breakpoints; 44×44 tap target floor; "no alternate layouts per breakpoint").
+- `app/merchant/campaigns/campaigns.css` lines 381–550 + 654–745 (canonical desktop sticky-rail + mobile-bottom-bar pattern; mirrored by Locations detail rebuild).
+- `components/merchant/shell/merchant-shell.css:237–259` (canonical mobile-shell pattern — rail stays at 56px left, no bottom-dock yet).
+- `components/merchant/shared/page-header.css:24` (`.ms-page-header-eyebrow { text-transform: uppercase }` — preserves visual register after source-side scrub).
+
+### Goal of this run
+Pick off the highest-leverage items from run 9's "mobile redesigns" deferred list. Two parallel audit subagents (Audit + Design Review) ranked Top 3:
+
+1. **Locations detail CSS rebuild** (P0 desktop AND mobile — page was rendering as fully unstyled HTML at every breakpoint because 25+ classes referenced in `app/merchant/locations/[id]/page.tsx` + `LocationStickyActions.tsx` had ZERO matching CSS rules anywhere in the codebase). This trumped "mobile-only" items because the page was broken everywhere.
+2. **Messages mobile single-pane router** (P0 mobile — at ≤640px both panes rendered simultaneously with no back affordance).
+3. **Settings mobile polish + Campaigns mobile rail restore** (P1 mobile each — `100vh` Safari chrome bug, 44px tap-target floor, lost budget/status content on phones).
+
+Plus opportunistic inline fixes the audits and verification surfaced:
+- Source-side ALL-CAPS literal `eyebrow="LOCATION · ${id}"` → Title case (Design.md § 8.4 — last lingering source-side ALL-CAPS literal in merchant tree, missed by run 9's settings scrub).
+- Source-side `.toUpperCase()` call on `app/merchant/campaigns/[id]/CampaignDetailPageClient.tsx:284` (`Status: {campaign.status.toUpperCase()}`) — Agent D flagged this as newly-visible-on-mobile after the rail restore. Scrubbed to `charAt(0).toUpperCase() + slice(1)` (Title case at source; visible cell is now sentence case, no shouting).
+- Pre-existing CSS orphan `.locations-add-link` referenced on `app/merchant/locations/[id]/page.tsx:53` (the "Back to locations" PageHeader action Link) with no rule defined anywhere — replaced with canonical `btn-ghost btn-sm` per Design.md § 9.
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `app/merchant/locations/locations.css` | +347 new lines: built the missing 36-selector `.location-*` family (`.location-detail-page/-layout/-main/-aside`, `.location-section/-section__title`, `.location-overview-grid/-overview-label/-overview-value`, `.location-trend-card/-trend-card__label/-trend-line`, `.location-kpi-grid`, `.location-campaign-list/-campaign-item/-campaign-item__title/-campaign-item__meta/-campaign-item__right`, `.location-log-table-wrap/-log-table`, `.location-sticky-card/-sticky-map/-sticky-address/-sticky-btn/-sticky-feedback`) plus 4 responsive blocks (`min-width: 1024px / max-width: 1023px / max-width: 768px / max-width: 640px`). Mirrors `.cd-layout`/`.cd-right`/`.cd-sticky-card` grammar from `campaigns.css`, but on Editorial Hard Modern v12 white-card surfaces (no borders per § 2.1). At ≤768px the aside does NOT hide (per § 14 line 2351 — content stays visible across breakpoints, only spacing/columns adjust); falls back to `position: static` and stacks below main. |
+| `app/merchant/locations/[id]/page.tsx` | Two surgical edits: line 49, ``eyebrow={`LOCATION · ${id}`}`` → ``eyebrow={`Location · ${id}`}``. Line 53, `<Link className="locations-add-link">` → `<Link className="btn-ghost btn-sm">` (canonical button class, replacing pre-existing orphan). |
+| `app/merchant/messages/MessagesClient.tsx` | +22/-3: line 263 — wrapped `.msg-layout` className in template literal that toggles `msg-layout--list-only` (no thread selected) vs `msg-layout--chat-only` (thread selected). Lines 325–342 — added `<button className="msg-chat-back" onClick={() => setActiveThreadId(null)} aria-label="Back to conversations">` with SVG chevron-left, inserted as first child of `<header className="msg-chat-head">`. |
+| `app/merchant/messages/messages.css` | +64 lines: `.msg-chat-back` base + `:hover` + `:active` + `:focus-visible` + `svg` rules (`display: none` by default). Inside `@media (max-width: 640px)`: collapse `.msg-layout` to single `1fr / 1fr`, hide `.msg-chat` when `.msg-layout--list-only`, hide `.msg-sidebar` when `.msg-layout--chat-only`, show `.msg-chat-back` (`display: inline-flex; min-height: 44px`) and add `.msg-chat-head { grid-template-columns: auto 40px 1fr }` so the back button gets its own column. |
+| `components/settings/settings.css` | +4 lines (≤12 budget): line 15 `.settings-shell { min-height: 100svh; }` (dual-declaration after existing `100vh` for fallback). Line 40 `.settings-mobile-toggle { min-height: 44px; }`. Line 75 `.settings-sidebar { height: 100svh; }`. Line 119 `.settings-nav-item { min-height: 44px; }`. Fixes iOS Safari URL-bar chrome bug + meets HIG 44×44 tap-target floor. |
+| `app/merchant/campaigns/campaigns.css` | +18/-1: line 726–730, replaced `.cd-right { display: none; }` with `display: flex; flex-direction: column; gap: var(--space-4);` inside `@media (max-width: 768px)` block — restores budget/status/deadline content on mobile (composition fidelity per § 14). Lines 738–754, inside `@media (max-width: 640px)`: added `.cd-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; scroll-snap-type: x mandatory; padding-bottom: var(--space-2); }` + `.cd-tabs::-webkit-scrollbar { display: none; }` + `.cd-tab { flex: 0 0 auto; scroll-snap-align: start; }`. Tabs now horizontal-scroll instead of wrapping to 2 lines on phones. |
+| `app/merchant/campaigns/[id]/CampaignDetailPageClient.tsx` | One line (284): `Status: {campaign.status.toUpperCase()}` → `Status: {campaign.status.charAt(0).toUpperCase() + campaign.status.slice(1)}`. Source-side scrub. |
+
+### Files deleted / merged
+- None this run.
+
+### Button & interaction outcomes
+| Site | Before | After |
+|------|--------|-------|
+| `/merchant/locations/[id]` (whole page) | Rendered as fully-unstyled HTML at every breakpoint — 25+ class references with zero matching CSS. Page was broken on desktop AND mobile. | Renders as canonical Editorial Hard Modern v12 detail page: `8+4` desktop layout with sticky right rail (map + address + actions), white card surfaces (`--snow` + `--shadow-1` + `--r-xl`), 4-up overview grid, 12-bar trend chart, 3-up KPI grid, campaign roster cards, scan-log table. Mobile: aside stacks below main (still visible — does NOT hide). |
+| `/merchant/locations/[id]` PageHeader eyebrow | source `"LOCATION · ${id}"` (last source-side ALL-CAPS literal in merchant tree) | source `"Location · ${id}"` (Title case); visible cell still uppercase via `.ms-page-header-eyebrow { text-transform: uppercase }`. |
+| `/merchant/locations/[id]` "Back to locations" Link | `className="locations-add-link"` (orphan — no CSS defined anywhere → unstyled link) | `className="btn-ghost btn-sm"` (canonical Design.md § 9 ghost button — proper border + hover + active states + 8px 16px padding) |
+| `/merchant/messages` at ≤640px | Both panes squeezed simultaneously (list capped at 200px tall above chat below) — no back button — selecting a thread did NOT collapse the list | Single-pane: list-only when no thread selected, chat-only when one selected. New `.msg-chat-back` button (36×44, ghost square with SVG chevron-left, focus ring, 9.0-compliant hover/active states) clears `activeThreadId` to return to list. |
+| `/merchant/messages` at >640px | Two-column split (sidebar + chat) | UNCHANGED — desktop layout identical to before. |
+| `/merchant/settings` mobile shell | `100vh` caused content to be hidden under iOS Safari URL bar; mobile toggle ~46px no `min-height`; nav items ~36–40px tall | `100svh` (small-viewport-height) respects browser chrome; toggle + nav items `min-height: 44px` (HIG floor). |
+| `/merchant/settings` desktop | unchanged | UNCHANGED — fallback `100vh` still applies in older browsers. |
+| `/merchant/campaigns/[id]` at ≤768px | Right rail (`.cd-right`) was `display: none` — users could NOT see budget remaining, status, deadline. Only the action button surfaced via sticky bottom-bar. | Right rail stacks as a normal column above tabs (composition preserved per § 14). Bottom-bar still surfaces primary action. |
+| `/merchant/campaigns/[id]` tabs at ≤640px | `flex-wrap: wrap` caused 4 tab pills to wrap to 2 lines at ≤360px viewport | Horizontal scroll with `scroll-snap-type: x mandatory`. Scrollbar hidden on WebKit. iOS-style tab strip. |
+| `/merchant/campaigns/[id]` `.cd-meta` Status line | `Status: {campaign.status.toUpperCase()}` (source-side shouting) | `Status: Active` / `Paused` / `Completed` (sentence case at source; `.cd-meta` has no `text-transform: uppercase` so visible cell is sentence case — no shouting). |
+
+### Design.md updated?
+**No.** All new CSS rules use only existing v12 tokens (`--snow`, `--surface`, `--surface-2`, `--surface-3`, `--ink`, `--ink-3`, `--ink-4`, `--ink-6`, `--hairline`, `--shadow-1`, `--shadow-2`, `--r-md`, `--r-xl`, `--r-sm`, `--space-2/3/4/6/8`, `--font-display`, `--font-mono`, `--spring`). Zero new tokens. Zero raw hex colors. The new `.location-*` family mirrors `.cd-*` token vocabulary; `.msg-chat-back` mirrors the canonical close-button pattern. `Design.md` still in user WIP state — left untouched.
+
+### Subagents used
+- **2 parallel audit subagents** (Claude Code `general-purpose`):
+  - **Audit A** (mobile pain-point audit) — read-only sweep of Settings shell, Messages split, Locations detail, Campaigns detail right-rail. Surfaced the catastrophic Locations detail unstyled-HTML bug (P0 not caught in any prior run — 25+ classes with no CSS) plus the Messages simultaneous-panes flaw plus the Campaigns content-loss-on-mobile flaw. Returned ranked Top 3 fixes.
+  - **Audit B** (Design Review) — read `Design.md` § 1/2/3/4/5/7/8/9/14 and produced the unified mobile-collapse pattern recommendation (chip-row secondary nav, single-pane split-panes with back, right-rail content splices inline never disappears, sticky bottom-bar for actions). Aligned with Audit A's findings.
+- **4 parallel implementation subagents** (Claude Code `general-purpose`):
+  - **Agent A** — Locations detail CSS rebuild + eyebrow scrub. Files: `locations.css` (+347), `[id]/page.tsx` (+1/-1). Built 36 selectors mirroring campaigns grammar; 7 documented judgement calls (e.g. `:not(:first-child)` margin for sticky-btn stacking, ellipsis on overview-value, `transition: background 180ms` on log-row hover).
+  - **Agent B** — Messages mobile single-pane router. Files: `MessagesClient.tsx` (+22/-3), `messages.css` (+64). Added back button + `.msg-layout--*` toggles. Discovered need for `auto 40px 1fr` chat-head grid template at ≤640px so back button gets its own column.
+  - **Agent C** — Settings mobile polish. Files: `settings.css` (+4). Surgical 4-line addition; kept dual-declaration `100vh; 100svh;` fallback for pre-2022 browsers.
+  - **Agent D** — Campaigns mobile rail restore + tab horizontal scroll. Files: `campaigns.css` (+18/-1). Flagged out-of-scope `.toUpperCase()` on `CampaignDetailPageClient.tsx:284` — main agent fixed inline.
+- **Independent verification subagent** (Claude Code `general-purpose`) — read-only 16-item checklist. 15/16 PASS; flagged pre-existing `.locations-add-link` orphan; main agent resolved inline by switching to `btn-ghost btn-sm`.
+
+Per task spec: **NO Codex subagents used.** All audit, design review, implementation, and verification work performed by Claude Code's own `general-purpose` subagents. 7 subagents total (2 audit + 4 impl + 1 verification). Worktrees skipped per the tiny-task carve-out (4 disjoint surfaces with unambiguous file ownership; prompt-level "do NOT touch" lists enforced).
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` exit 0.
+- Diff scope: `git diff --stat` shows exactly 7 run-attributable files (locations [id]/page.tsx + locations.css + messages MessagesClient.tsx + messages.css + settings.css + campaigns.css + campaigns [id]/CampaignDetailPageClient.tsx) plus the 3 user-WIP files unchanged.
+- Selector counts: 36 `.location-*` selectors at start-of-line (target ≥25); 8 `.msg-chat-back/--list-only/--chat-only` rule lines; 2 `100svh` + 2 new `min-height: 44px` in settings; 3 `.cd-right {` rules with the `≤768px` one no longer hidden; horizontal-scroll + scroll-snap rules in `.cd-tabs` `≤640px` block.
+- Browser preview verification on `merchant-app` (port 3931) at 375×812 and 1280×800:
+  - **Locations detail mobile (375×812)**: `.location-detail-layout` renders as `display: grid; gap: 48px`; `.location-sticky-card` is `rgb(255, 255, 255)` + `16px` radius (= `--snow` + `--r-xl`); 12 trend bars with measured heights; eyebrow source = "Location · loc-bed-stuy", computed `text-transform: uppercase`; back-link `btn-ghost btn-sm` rendering with proper border + 8px 16px padding; aside `display: flex; position: static` (correctly stacks, NOT hidden — content preserved).
+  - **Locations detail desktop (1280×800)**: `grid-template-columns: 668px 360px`; aside `position: sticky; top: 48px; width: 360px`. Screenshot confirms full Editorial Hard Modern v12 rendering.
+  - **Messages mobile (375×812)**: layout class flips `msg-layout--chat-only` ↔ `msg-layout--list-only` correctly on back-button click; sidebar/chat `display` toggle verified live; back button is 36×44 (min-height 44 for tap target).
+  - **Settings mobile (375×812)**: shell + sidebar `min-height/height: 812px` (= `100svh`); toggle min-height 44px; 7 nav items each at min-height 44px (actual height 46px due to padding).
+- Console errors: zero across 4 visited routes.
+- Independent verification subagent: 15/16 PASS; the 1 FAIL (`.locations-add-link` orphan) was a pre-existing issue surfaced by the audit and resolved inline via `btn-ghost btn-sm` swap. Re-validated after fix.
+
+No round 2 needed.
+
+### Commits
+- `<TBD>` — fix(merchant): build missing .location-* CSS family + scrub locations eyebrow + canonical btn-ghost btn-sm back-link
+- `<TBD>` — fix(merchant): messages mobile single-pane router with back button (≤640px)
+- `<TBD>` — fix(merchant): settings shell 100svh fallback + 44px tap-target floor
+- `<TBD>` — fix(merchant): restore campaigns right-rail content on mobile + tab horizontal scroll + scrub Status .toUpperCase()
+- `<TBD>` — docs(progress): record 2026-05-02 run 10 — mobile redesign pass
+
+### Unresolved / deferred (carried forward)
+1. **`/api/merchant/campaigns/[id]` returns 500 in the dev server** — pre-existing backend bug flagged in run 9; campaigns detail browser preview still rendered "Campaign not found" during this run's verification. CSS verification of the right-rail mobile fix was confirmed via the rule-presence checklist instead. Wire the API to unblock end-to-end browser verification of campaign detail.
+2. **Bespoke buttons** — `.pay-method-add` and `.msg-composer-send` still pending Design.md § 9 named-exception entries. Blocked by user's WIP `Design.md`.
+3. **Mock data leaks**: dashboard inbox/locations always pull mock; analytics trend deltas hardcoded; settings DEFAULT_TEAM ships fake names; locations detail `trendSeries` still hardcoded (12-element array on `app/merchant/locations/[id]/page.tsx:44`); dashboard MTD direction hard-coded `'down'`. Defer until backend lands.
+4. **Payments↔Billing merger candidate** — both pages overlap heavily on wallet/top-up/methods/history. Still a future high-leverage cleanup.
+5. **PosterPreview orphans** — `components/merchant/qr/PosterPreview.tsx` and `app/merchant/qr-codes/PosterPreview.tsx` unused but contain real component code; likely WIP. Confirm deletability with user.
+6. **Other mobile redesigns still pending**: Campaigns LIST page mobile (run 9 flagged this; not touched this run — only Campaigns DETAIL mobile budget-rail was addressed), Messages composer keyboard interaction (`position: sticky; bottom: 0` may be needed if iOS keyboard pushes composer off-screen — verify in real device), Settings sidebar conversion to chip-row pattern (Audit B's recommendation; this run only floored the existing drawer's tap targets — full chip-row migration is a larger redesign).
+7. **`BillingClient.tsx:164` Stripe TODO** — pre-existing, backend integration pending.
+8. **Source-side ALL-CAPS literal scrub** — confirmed clean after this run: zero `eyebrow="[A-Z][A-Z]+"` source literals anywhere in `app/merchant` or `components/merchant`. The two remaining `.toUpperCase()` calls in `CampaignDetailPageClient.tsx:143` (inside `<StatusBadge>{...}</StatusBadge>` — StatusBadge has its own visual register) and `CampaignsListClient.tsx:91` (`label: tab.toUpperCase()`) are deferred — both have semantically-distinct contexts that may warrant their current treatment.
+9. **Stale locked worktrees** in `.claude/worktrees/` — 5 entries, pre-existing leaks from prior runs. Locked, so this run did not clean them up; user-managed.
+
+### Where the next AI should pick up
+**Highest-impact next batches (in order)**:
+1. **Wire `/api/merchant/campaigns/[id]`** — backend fix; unblocks end-to-end mobile verification of campaign detail (this run's mobile rail restore is CSS-verified but UI-unverified due to the 500). Also wire dashboard inbox/locations + analytics trend deltas + MTD direction.
+2. **Settings sidebar chip-row migration** — Audit B's recommended pattern. Replace the existing off-canvas drawer (which this run only floored to 44px) with a horizontal scrolling chip row pinned under PageHeader, mirroring the now-shipped `.cd-tabs` mobile pattern. Drops the hamburger toggle entirely. Larger refactor (~30 lines CSS + 5 lines JSX).
+3. **Campaigns LIST page mobile audit** — only Campaigns DETAIL was touched this run; the list page may have its own collapse issues (cell density, filter chips, search bar wrap). Quick audit pass.
+4. **Bespoke button consolidation** — formalise `.pay-method-add` + `.msg-composer-send` in Design.md § 9 once user finishes their WIP `Design.md`.
+5. **Payments↔Billing merger** — risky but high-leverage cleanup once the wallet UX direction is decided.
+6. **PosterPreview orphans** — confirm with user whether `components/merchant/qr/PosterPreview.tsx` and `app/merchant/qr-codes/PosterPreview.tsx` can be deleted.
+
+**Reference docs the next AI must read first**: `Design.md` (v12 — § 14 mobile composition rule, § 9 button system, § 8.4 tone register, § 2.1 white-card no-border rule), this file's most recent entries (runs 8 / 9 / 10), `app/globals.css` (token source of truth), `app/merchant/campaigns/campaigns.css` (canonical sticky-rail + bottom-bar pattern), `app/merchant/locations/locations.css` (now-canonical alternate-section pattern after this run's rebuild), and the most recent commits.
+
+---
+
 ## 2026-05-02 (run 9, mid-morning) — Settings eyebrow ALL-CAPS scrub + Campaign detail per-creator attribution styling
 
 ### Run timing
