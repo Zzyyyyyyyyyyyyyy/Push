@@ -12,6 +12,7 @@
   grid-template-columns: 220px 1fr;
   grid-template-rows: auto 1fr;
   min-height: 100vh;
+  min-height: 100svh;
   background: var(--surface);
   font-family: var(--font-mono);
   position: relative;
@@ -36,6 +37,7 @@
   background: none;
   border: 1px solid var(--hairline);
   padding: 12px var(--space-2);
+  min-height: 44px;
   font-family: var(--font-mono);
   font-size: var(--text-small);
   font-weight: 600;
@@ -70,6 +72,7 @@
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100svh;
   overflow-y: auto;
 }
 
@@ -113,6 +116,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px var(--space-3);
+  min-height: 44px;
   background: none;
   border: none;
   border-left: 2px solid transparent;
