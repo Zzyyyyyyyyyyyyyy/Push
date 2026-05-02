@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { EmptyState, PageHeader, ProgressBar, StatusBadge } from '@/components/merchant/shared';
 import type { AttributionSummary } from '@/lib/data/api-client';
 import { CampaignStatus, type Campaign } from '@/lib/data/types';
@@ -18,6 +18,9 @@ interface CampaignDetailPageClientProps {
 
 const DETAIL_TABS = ['overview', 'creators', 'locations', 'timeline'] as const;
 type DetailTab = (typeof DETAIL_TABS)[number];
+
+const tabId = (tab: DetailTab) => `cd-tab-${tab}`;
+const panelId = (tab: DetailTab) => `cd-panel-${tab}`;
 
 function numberOrZero(value: number | null | undefined): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
@@ -55,6 +58,39 @@ export default function CampaignDetailPageClient({
   initialData,
 }: CampaignDetailPageClientProps) {
   const [activeTab, setActiveTab] = useState<DetailTab>('overview');
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const focusTabAt = (index: number) => {
+    const target = tabRefs.current[index];
+    if (target) {
+      setActiveTab(DETAIL_TABS[index]);
+      target.focus();
+    }
+  };
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const last = DETAIL_TABS.length - 1;
+    switch (event.key) {
+      case 'ArrowLeft':
+        event.preventDefault();
+        focusTabAt(index === 0 ? last : index - 1);
+        break;
+      case 'ArrowRight':
+        event.preventDefault();
+        focusTabAt(index === last ? 0 : index + 1);
+        break;
+      case 'Home':
+        event.preventDefault();
+        focusTabAt(0);
+        break;
+      case 'End':
+        event.preventDefault();
+        focusTabAt(last);
+        break;
+      default:
+        break;
+    }
+  };
 
   if (!initialData.campaign) {
     return (
@@ -119,21 +155,38 @@ export default function CampaignDetailPageClient({
           </section>
 
           <div className="cd-tabs" role="tablist" aria-label="Campaign detail sections">
-            {DETAIL_TABS.map((tab) => (
-              <button
-                aria-pressed={activeTab === tab}
-                className="btn-pill"
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                type="button"
-              >
-                {tab}
-              </button>
-            ))}
+            {DETAIL_TABS.map((tab, index) => {
+              const selected = activeTab === tab;
+              return (
+                <button
+                  aria-controls={panelId(tab)}
+                  aria-selected={selected}
+                  className="btn-pill"
+                  id={tabId(tab)}
+                  key={tab}
+                  onClick={() => setActiveTab(tab)}
+                  onKeyDown={(event) => handleTabKeyDown(event, index)}
+                  ref={(node) => {
+                    tabRefs.current[index] = node;
+                  }}
+                  role="tab"
+                  tabIndex={selected ? 0 : -1}
+                  type="button"
+                >
+                  {tab}
+                </button>
+              );
+            })}
           </div>
 
           {activeTab === 'overview' && (
-            <>
+            <div
+              aria-labelledby={tabId('overview')}
+              className="cd-tabpanel"
+              id={panelId('overview')}
+              role="tabpanel"
+              tabIndex={0}
+            >
               <section className="cd-section">
                 <h2 className="cd-section-title">Overview</h2>
                 <div className="cd-section-body">
@@ -183,93 +236,117 @@ export default function CampaignDetailPageClient({
                   </p>
                 </div>
               </section>
-            </>
+            </div>
           )}
 
           {activeTab === 'creators' && (
-            <section className="cd-section">
-              <h2 className="cd-section-title">Per-Creator Attribution</h2>
-              {topCreators.length === 0 ? (
-                <EmptyState
-                  title="No creator attribution yet"
-                  description="Accepted creators and attributed activity will appear here once scans and verified visits are recorded."
-                />
-              ) : (
-                <div className="cl-list">
-                  {topCreators.map((creator) => (
-                    <article className="cl-row" key={creator.creator_id}>
-                      <div className="cl-row-image cl-row-image--placeholder" aria-hidden="true" />
-                      <div className="cl-row-main">
-                        <div className="cl-row-heading">
-                          <h3 className="cl-row-title">{creator.creator_id}</h3>
-                          <p className="cl-row-eyebrow">Creator</p>
+            <div
+              aria-labelledby={tabId('creators')}
+              className="cd-tabpanel"
+              id={panelId('creators')}
+              role="tabpanel"
+              tabIndex={0}
+            >
+              <section className="cd-section">
+                <h2 className="cd-section-title">Per-Creator Attribution</h2>
+                {topCreators.length === 0 ? (
+                  <EmptyState
+                    title="No creator attribution yet"
+                    description="Accepted creators and attributed activity will appear here once scans and verified visits are recorded."
+                  />
+                ) : (
+                  <div className="cl-list">
+                    {topCreators.map((creator) => (
+                      <article className="cl-row" key={creator.creator_id}>
+                        <div className="cl-row-image cl-row-image--placeholder" aria-hidden="true" />
+                        <div className="cl-row-main">
+                          <div className="cl-row-heading">
+                            <h3 className="cl-row-title">{creator.creator_id}</h3>
+                            <p className="cl-row-eyebrow">Creator</p>
+                          </div>
+                          <div className="cl-row-meta">
+                            <p className="cl-row-statline">Scans: {numberOrZero(creator.scans)}</p>
+                            <p className="cl-row-statline">Verified: {numberOrZero(creator.verified)}</p>
+                            <ProgressBar
+                              value={Math.max(0, Math.min(numberOrZero(creator.roi) * 100, 100))}
+                              max={100}
+                              color="primary"
+                              height={4}
+                            />
+                          </div>
                         </div>
-                        <div className="cl-row-meta">
-                          <p className="cl-row-statline">Scans: {numberOrZero(creator.scans)}</p>
-                          <p className="cl-row-statline">Verified: {numberOrZero(creator.verified)}</p>
-                          <ProgressBar
-                            value={Math.max(0, Math.min(numberOrZero(creator.roi) * 100, 100))}
-                            max={100}
-                            color="primary"
-                            height={4}
-                          />
+                        <div className="cl-row-stats">
+                          <p className="cl-row-budget">{formatUsd(numberOrZero(creator.revenue) / 100)}</p>
+                          <p className="cl-row-statline">ROI {numberOrZero(creator.roi).toFixed(2)}x</p>
                         </div>
-                      </div>
-                      <div className="cl-row-stats">
-                        <p className="cl-row-budget">{formatUsd(numberOrZero(creator.revenue) / 100)}</p>
-                        <p className="cl-row-statline">ROI {numberOrZero(creator.roi).toFixed(2)}x</p>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              )}
-            </section>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
           )}
 
           {activeTab === 'locations' && (
-            <section className="cd-section">
-              <h2 className="cd-section-title">Locations</h2>
-              {topLocations.length === 0 ? (
-                <EmptyState
-                  title="No location attribution yet"
-                  description="Location-level scans and revenue will appear once campaign activity is recorded."
-                />
-              ) : (
-                <div className="cd-rule-grid">
-                  {topLocations.map((location) => (
-                    <p key={location.location_id}>
-                      <span>{location.location_id}</span>
-                      <strong>
-                        {numberOrZero(location.scans)} scans · {formatUsd(numberOrZero(location.revenue) / 100)}
-                      </strong>
-                    </p>
-                  ))}
-                </div>
-              )}
-            </section>
+            <div
+              aria-labelledby={tabId('locations')}
+              className="cd-tabpanel"
+              id={panelId('locations')}
+              role="tabpanel"
+              tabIndex={0}
+            >
+              <section className="cd-section">
+                <h2 className="cd-section-title">Locations</h2>
+                {topLocations.length === 0 ? (
+                  <EmptyState
+                    title="No location attribution yet"
+                    description="Location-level scans and revenue will appear once campaign activity is recorded."
+                  />
+                ) : (
+                  <div className="cd-rule-grid">
+                    {topLocations.map((location) => (
+                      <p key={location.location_id}>
+                        <span>{location.location_id}</span>
+                        <strong>
+                          {numberOrZero(location.scans)} scans · {formatUsd(numberOrZero(location.revenue) / 100)}
+                        </strong>
+                      </p>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
           )}
 
           {activeTab === 'timeline' && (
-            <section className="cd-section">
-              <h2 className="cd-section-title">Timeline</h2>
-              {timeline.length === 0 ? (
-                <EmptyState
-                  title="No timeline activity yet"
-                  description="Daily scan and verification activity will appear here once customers interact with the campaign."
-                />
-              ) : (
-                <ol className="cd-timeline">
-                  {timeline.map((entry) => (
-                    <li className="cd-timeline-item" key={entry.date}>
-                      <span className="cd-timeline-head">{formatDate(entry.date)}</span>
-                      <p>
-                        {numberOrZero(entry.scans)} scans · {numberOrZero(entry.verified)} verified customers
-                      </p>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </section>
+            <div
+              aria-labelledby={tabId('timeline')}
+              className="cd-tabpanel"
+              id={panelId('timeline')}
+              role="tabpanel"
+              tabIndex={0}
+            >
+              <section className="cd-section">
+                <h2 className="cd-section-title">Timeline</h2>
+                {timeline.length === 0 ? (
+                  <EmptyState
+                    title="No timeline activity yet"
+                    description="Daily scan and verification activity will appear here once customers interact with the campaign."
+                  />
+                ) : (
+                  <ol className="cd-timeline">
+                    {timeline.map((entry) => (
+                      <li className="cd-timeline-item" key={entry.date}>
+                        <span className="cd-timeline-head">{formatDate(entry.date)}</span>
+                        <p>
+                          {numberOrZero(entry.scans)} scans · {numberOrZero(entry.verified)} verified customers
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </section>
+            </div>
           )}
         </div>
 
