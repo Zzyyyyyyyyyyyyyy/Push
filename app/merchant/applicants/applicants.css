@@ -98,9 +98,17 @@
   grid-template-columns: repeat(4, 1fr);
 }
 
+/*
+ * Stat tiles — § 2.6 compliance: neutral white surface + small saturated
+ * accent bar (mirrors .ap-applicant-card / .an-stat-card pattern).
+ * State conveyed via 4px left-edge accent bar via ::before pseudo, NOT
+ * full-bleed saturated background. Token map preserved per state.
+ */
 .ap-stat-tile {
+  background: var(--snow);
   border-radius: var(--r-xl);
-  color: var(--snow);
+  box-shadow: var(--shadow-2);
+  color: var(--ink);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -109,6 +117,17 @@
   padding: var(--space-2) var(--space-3);
   position: relative;
   transition: transform 180ms var(--spring);
+  --ap-stat-accent: var(--ink);
+}
+
+.ap-stat-tile::before {
+  background: var(--ap-stat-accent);
+  bottom: 0;
+  content: '';
+  left: 0;
+  position: absolute;
+  top: 0;
+  width: 4px;
 }
 
 .ap-stat-tile:hover {
@@ -120,26 +139,26 @@
 }
 
 .ap-stat-tile--all {
-  background: var(--ink);
+  --ap-stat-accent: var(--ink);
 }
 
 .ap-stat-tile--pending {
-  background: var(--accent-blue);
+  --ap-stat-accent: var(--accent-blue);
 }
 
 .ap-stat-tile--accepted {
-  background: var(--success);
+  --ap-stat-accent: var(--success);
 }
 
 .ap-stat-tile--declined {
-  background: var(--brand-red);
+  --ap-stat-accent: var(--brand-red);
 }
 
 .ap-stat-icon {
   height: 24px;
   position: absolute;
   right: var(--space-3);
-  stroke: var(--snow);
+  stroke: var(--ink);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 2;
@@ -148,7 +167,7 @@
 }
 
 .ap-stat-value {
-  color: var(--snow);
+  color: var(--ink);
   font-family: var(--font-display);
   font-size: clamp(40px, 5vw, 56px);
   font-weight: 800;
@@ -157,7 +176,7 @@
 }
 
 .ap-stat-label {
-  color: var(--snow);
+  color: var(--ink-3);
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 700;
