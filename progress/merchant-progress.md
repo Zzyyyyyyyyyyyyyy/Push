@@ -1,5 +1,133 @@
 # Merchant Progress Log
 
+## 2026-05-02 (run 8, pre-dawn) — Notifications PageHeader cohesion + Analytics chart-bubble desaturation + Dashboard MTD headline promotion + Payments spacer-div refactor
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`, eighth run of the day)
+- Loop count: 1 (verification PASS on first pass — static + read-only diff inspection across a 14-item checklist)
+
+### Project state at start
+- Branch: `main`, ~64 commits ahead of origin, 96 behind.
+- Last meaningful commit: `70c17092` (run 7's progress note for modal focus trap + see-more unification + redeem PageHeader).
+- Pending pre-run changes (user WIP, untouched by this run): `.claude/plan.md`, `Design.md`, `next-env.d.ts`.
+- Stale `.claude/worktrees/` entries (locked, not from this task; left alone).
+- Untracked Firebase scaffolding (`.firebaserc`, `apphosting.yaml`, `firebase.json`) — left alone, out of scope.
+
+### Design specs read
+- Run 7's "Where the next AI should pick up" list — top of item 1 (lower-priority polish from item 5).
+- `Design.md` § 2.6 (≤1 saturated moment per viewport) — drove the analytics bubble removal.
+- `Design.md` § 4.3 (cell-span vocabulary, 12 / 6+6 / 4+4+4 / 3×4 / 8+4 only — explicitly forbids a 5-up split) — drove the choice of headline-promotion (Option B) over 5-column grid (Option A) for the MTD tile.
+- `Design.md` § 8.4 (tone register: UPPERCASE reserved for `.eyebrow` slot, applied via CSS `text-transform`) — drove the notifications cohesion polish.
+- `components/merchant/shared/PageHeader.tsx` props confirmed `{ eyebrow?, title, subtitle?, action? }`.
+- `components/merchant/shared/page-header.css` confirmed `.ms-page-header-eyebrow` is the only CSS-uppercased slot.
+- `app/merchant/notifications/notifications.css` — confirmed `.notif-error`, `.notif-group-title`, `.notif-meta` already had `text-transform: uppercase`, so source-side normalization is safe (visual register preserved by CSS).
+- `app/globals.css` — `--space-8`, `--space-10`, `--hairline`, font tokens.
+
+### Goal of this run
+Pick off the four cleanest unblocked items from run 7's deferred polish list (item 1 of "Where the next AI should pick up"):
+
+1. **Notifications PageHeader cohesion** — only the `title` slot was filled; every other merchant page renders eyebrow + title + subtitle. Add the missing slots AND scrub the 3 lingering `.toUpperCase()` source-side calls on the same page (formatTimestamp, two `setError`, plus the `{group}` literal render via a `GROUP_LABELS` map).
+2. **Analytics chart-bubble desaturation** — five colored decorative `<div>` bubbles (blue / green / champagne / orange / red) sat behind the performance overview legend, violating § 2.6's "≤1 saturated moment per viewport". Remove all 5 bubbles + 6 CSS rules (base + 5 modifiers), preserving the panel's positioning context for the absolute-positioned title.
+3. **Dashboard MTD Spend tile rhythm** — the MTD tile rendered as a 5th sibling outside `.ps-grid` (with a bespoke `.ps-tile--mtd { width: 100% }` override), creating an orphan-rhythm break. Promote it to a proper headline block above the grid (eyebrow + clamp display value + caption + hairline divider); remove the dead `variant?: 'mtd'` prop and `.ps-tile--mtd` rules.
+4. **Payments empty-div spacers → margin tokens** — two phantom `<div className="pay-section-gap-..." />` nodes existed only to inject vertical space. Replace with `.pay-section--gap-sm` (margin-top: var(--space-8)) and `.pay-section--gap-lg` (margin-top: var(--space-10)) modifiers on the sections below; DOM stays semantic.
+
+The Settings PageHeader item (run 7's "Settings page lacks a top-bar/PageHeader-equivalent visual anchor at the top") was held for next run — the SettingsShell architecture is more involved than a single PageHeader insert.
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `app/merchant/notifications/page.tsx` | `<PageHeader title="Notifications" />` → `<PageHeader eyebrow="Activity" title="Notifications" subtitle="Alerts, applications, and system events across your account." />`. Added `GROUP_LABELS: Record<NotificationGroup, string>` map (`Today / Yesterday / Earlier`); render `{GROUP_LABELS[group]}` instead of `{group}`. Dropped `.toUpperCase()` from `formatTimestamp` return + both `setError(result.error.toUpperCase())` calls. CSS untouched — `.notif-error / .notif-group-title / .notif-meta` already CSS-uppercase the visible cells. |
+| `app/merchant/analytics/AnalyticsPageClient.tsx` | Removed 5 `<div className="an-overview-bubble an-overview-bubble--…" />` siblings (blue / green / champagne / orange / red) from the `.an-overview-panel` section. Wrapper section + legend + chart preserved. |
+| `app/merchant/analytics/analytics.css` | Removed 6 rule blocks: `.an-overview-bubble` base + `.an-overview-bubble--blue / --green / --champagne / --orange / --red` modifiers (48 lines). `.an-overview-panel { position: relative }` preserved (anchors `.an-overview-title { position: absolute }`); `.an-overview-body / .an-overview-chart { z-index: 1 }` preserved (keeps the title above the chart). |
+| `app/merchant/dashboard/sections/PerformanceSnapshot.tsx` | Removed `variant?: 'mtd'` prop from `MiniTileProps` + the `variant === 'mtd' ? '… ps-tile--mtd' : 'ps-tile'` className branch. Removed the 5th `<MiniTile … variant="mtd" />` sibling. Added a `<div class="ps-headline">` block ABOVE `.ps-grid` rendering MTD as eyebrow + clamp display value + trend arrow + caption. Added `mtdDirection` cast to widen `'down'` literal for the type-narrow comparison. |
+| `app/merchant/dashboard/sections/performance-snapshot.css` | Added `.ps-headline` (24px padding-bottom + margin-bottom + 1px hairline divider) plus `.ps-headline-label` (mono 12px 700 uppercase 0.12em ink-3), `.ps-headline-value-row` (flex gap 8px), `.ps-headline-value` (display clamp(48px, 6vw, 72px) 700 -0.02em ink), `.ps-headline-caption` (mono 14px 500 ink-3). Removed `.ps-tile--mtd` and `.ps-tile--mtd .ps-value` rules; removed obsolete `margin-bottom: 16px` on `.ps-grid` (headline now provides separation). |
+| `app/merchant/payments/PaymentsClient.tsx` | Removed `<div className="pay-section-gap-sm" />` and `<div className="pay-section-gap-lg" />` (lines ~265, ~303). Extended Methods `<section>` className to `pay-section pay-section--gap-sm` and History `<section>` className to `pay-section pay-section--gap-lg`. |
+| `app/merchant/payments/payments.css` | Removed `.pay-section-gap-sm { height: var(--space-8); }` and `.pay-section-gap-lg { height: var(--space-10); }`. Added `.pay-section--gap-sm { margin-top: var(--space-8); }` and `.pay-section--gap-lg { margin-top: var(--space-10); }` placed after `.pay-section`. |
+
+### Files deleted / merged
+- None at the file level. CSS rule blocks deleted within `analytics.css` (6 blocks, 48 lines) and `performance-snapshot.css` (2 blocks, dead variant rules).
+
+### Button & interaction outcomes
+| Site | Before | After |
+|------|--------|-------|
+| Notifications PageHeader | `Notifications` H1 only | `Activity` eyebrow + `Notifications` H1 + sentence-case subtitle |
+| Notifications timestamp render | `MAR 4, 2:08 PM` (source `.toUpperCase()`) | `Mar 4, 2:08 PM` source → CSS `.notif-meta { text-transform: uppercase }` still uppercases the visible cell |
+| Notifications error render | `result.error.toUpperCase()` (source-side shouting) | `result.error` source → CSS `.notif-error` continues to uppercase the cell |
+| Notifications group-title render | `{group}` (renders the type-key `'TODAY'` / `'YESTERDAY'` / `'EARLIER'`) | `{GROUP_LABELS[group]}` (Title-case source) → CSS `.notif-group-title { text-transform: uppercase }` continues to uppercase the visible cell |
+| Analytics performance overview panel | 5 saturated colored bubbles behind legend | clean neutral panel, single saturated moment now isolated to KPI / legend dots |
+| Dashboard MTD Spend tile | 5th orphan sibling outside `.ps-grid`, bespoke `width:100%` override | headline emphasis block ABOVE `.ps-grid` with hairline divider; 4 mini-tiles render in clean 2-up underneath |
+| Payments KPI grid → Methods spacer | empty `<div className="pay-section-gap-sm" />` DOM node | margin-top: var(--space-8) on `.pay-section--gap-sm` modifier |
+| Payments Methods → History spacer | empty `<div className="pay-section-gap-lg" />` DOM node | margin-top: var(--space-10) on `.pay-section--gap-lg` modifier |
+
+### Design.md updated?
+**No.** All changes conformed to existing v12 tokens — `--font-mono`, `--font-display`, `--ink`, `--ink-3`, `--hairline`, `--space-8`, `--space-10`, `--r-full` (still referenced by surviving rules elsewhere). No new tokens. `Design.md` still in user WIP state — left untouched.
+
+### Subagents used
+- **4 parallel Frontend Implementation subagents** (Claude Code `general-purpose`):
+  - **Agent A** — Notifications PageHeader cohesion + ALL-CAPS source scrub. Files: `app/merchant/notifications/page.tsx` (+20/-12). CSS untouched (visual register preserved by existing CSS rules).
+  - **Agent B** — Analytics chart-bubble desaturation. Files: `app/merchant/analytics/AnalyticsPageClient.tsx` (-5), `app/merchant/analytics/analytics.css` (-49). Wrapper section preserved.
+  - **Agent C** — Dashboard MTD headline promotion. Files: `app/merchant/dashboard/sections/PerformanceSnapshot.tsx` (+18/-10), `app/merchant/dashboard/sections/performance-snapshot.css` (+35/-13). Picked Option B (headline above 2-up) over Option A (5-up grid) per Design.md § 4.3 cell-span vocabulary forbidding 5-column splits.
+  - **Agent D** — Payments empty-div spacer refactor. Files: `app/merchant/payments/PaymentsClient.tsx` (+2/-6), `app/merchant/payments/payments.css` (+3/-3). Picked Pattern B (modifier classes) over Pattern A (extending `.pay-section`) because the two gap sizes can't both live on the same base class.
+  - Each got a self-contained prompt with explicit "files you OWN" + "files you must NOT touch" lists. Worktree skipped per the tiny-task carve-out (small disjoint diffs, unambiguous file ownership, prompt-level isolation enforced).
+- **Verification subagent** (Claude Code `general-purpose`) — independent read-only pass against a 14-item checklist; ran `npx tsc --noEmit`, structural grep checks for each agent's deliverable, JSX read-throughs of the four touched component files.
+
+Per task spec: **NO Codex subagents used.** All implementation, audit, design review, and verification work performed by Claude Code's own `general-purpose` subagents.
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` exit 0.
+- Diff scope: only the 7 expected files (plus the 3 pre-existing user WIP files that are irrelevant to this run).
+- Notifications: PageHeader props correct (eyebrow="Activity", title="Notifications", non-empty subtitle). Zero `.toUpperCase()` calls in `page.tsx`. `GROUP_LABELS` map present and used. CSS unchanged.
+- Analytics: zero `an-overview-bubble` references in `app/` or `components/`. Wrapper section + legend + chart still render. `.an-overview-panel` rule still intact.
+- Dashboard: zero `variant.*mtd` and zero `ps-tile--mtd` references. `.ps-headline` block in JSX above `.ps-grid` rendering `currencyFormatter.format(mtdSpend)`. CSS rules `.ps-headline / .ps-headline-label / .ps-headline-value-row / .ps-headline-value / .ps-headline-caption` all present with hairline divider on `.ps-headline`.
+- Payments: zero `pay-section-gap` references in `app/` or `components/`. New `.pay-section--gap-sm` (margin-top: var(--space-8)) and `.pay-section--gap-lg` (margin-top: var(--space-10)) rules in `payments.css`.
+- Independent verification subagent: 14/14 PASS.
+
+No round 2 needed.
+
+### Commits
+- `0ebebed1` — fix(merchant): notifications PageHeader eyebrow/subtitle + drop residual ALL-CAPS source strings (1 file, +20/-12)
+- `8112e436` — fix(merchant): drop 5 saturated bubble decorations behind analytics performance overview (2 files, -54)
+- `c81cb638` — refactor(merchant): promote dashboard MTD Spend to headline above 2-up grid (2 files, +56/-20)
+- `eb2822f6` — refactor(merchant): payments empty-div spacers → .pay-section margin-token modifiers (2 files, +5/-9)
+- (this progress note's commit hash filled in by the next entry)
+
+### Unresolved / deferred (carried forward)
+1. **Bespoke buttons** — `.pay-method-add` and `.msg-composer-send` still pending Design.md § 9 named-exception entries. Blocked by user's WIP `Design.md`.
+2. **Mock data leaks**: dashboard inbox/locations always pull mock; analytics trend deltas hardcoded (incl. the new `mtdDirection: 'down'` literal flagged in this run); settings DEFAULT_TEAM ships fake names; locations detail `trendSeries` hardcoded. Defer until backend lands.
+3. **Settings page top-bar / PageHeader-equivalent anchor** — still pending. The SettingsShell sidebar has its own header; the deferred item is whether the parent `<main>` needs a global anchor too. Investigate and decide next run.
+4. **Settings sidebar `SETTINGS` literal** — `components/settings/SettingsShell.tsx:52` renders `<span className="settings-sidebar__label">SETTINGS</span>` as a source-side ALL-CAPS literal. Per the tone register cohesion, this should be `Settings` source-side with the visible uppercase coming from a `text-transform: uppercase` on `.settings-sidebar__label`. Tiny one-line fix; queued for next run.
+5. **Payments↔Billing merger candidate** — both pages overlap heavily on wallet/top-up/methods/history. Still a future high-leverage cleanup.
+6. **PosterPreview orphans** — `components/merchant/qr/PosterPreview.tsx` and `app/merchant/qr-codes/PosterPreview.tsx` unused but contain real component code; likely WIP. Confirm deletability with user.
+7. **Mobile redesigns**: Locations, Campaigns detail right-rail, Settings sidebar, Messages split (currently desktop-squeezed-down).
+8. **MTD trend direction** — `mtdDirection` is hard-coded `'down'` in `PerformanceSnapshot.tsx`; the file already has a "Replace with real delta when API provides it" comment from prior runs. Wire to real API when backend lands.
+9. **Confirmed clean** (no need to re-check):
+   - Zero broken `<Link href>` to `/merchant/*` routes.
+   - Zero `<button>` without `onClick`.
+   - Zero `href="#"` patterns.
+   - Modals use `role="dialog"` + `aria-modal` + `aria-label` + Esc + Tab trap + focus restoration.
+   - Zero `style={{}}` blocks in `settings/page.tsx`.
+   - Zero raw hex in merchant tree except 2 documented Leaflet runtime sites.
+   - Single unified see-more affordance (`↗`) across all 5 dashboard tiles.
+   - Single canonical `<PageHeader>` pattern (with eyebrow + subtitle) across all merchant pages incl. notifications (this run).
+   - Single tone register (Title/sentence case at source; CSS-applied uppercase only where appropriate).
+   - Zero `pay-section-gap` empty-div spacers in payments (this run).
+   - Zero `an-overview-bubble` decorations in analytics (this run).
+   - Zero `ps-tile--mtd` bespoke variants in dashboard (this run).
+
+### Where the next AI should pick up
+**Highest-impact next batches (in order)**:
+1. **Settings sidebar `SETTINGS` literal source-side normalization** — 1-line fix in `components/settings/SettingsShell.tsx:52` + ensure `.settings-sidebar__label` has `text-transform: uppercase` in the CSS for visual preservation. Trivial.
+2. **Settings page top anchor investigation** — read `app/merchant/settings/page.tsx` end-to-end + `SettingsShell` layout to decide whether the merchant `<main>` needs a parent-level PageHeader (run 7 deferred this).
+3. **Bespoke button consolidation completion** — formalise `.pay-method-add` + `.msg-composer-send` in Design.md § 9 once user finishes their WIP `Design.md`.
+4. **Mobile redesign pass** — start with Settings sidebar (the most painful collapse), then Messages split / Locations / Campaigns detail.
+5. **Wire dashboard inbox/locations + analytics trend deltas + MTD direction to real API** once backend endpoints are live.
+6. **Payments↔Billing merger** — risky but high-leverage cleanup once the wallet UX direction is decided.
+
+**Reference docs the next AI must read first**: `Design.md` (v12 — § 2.6 saturated-moment rule, § 4.3 cell-span vocabulary, § 8.4 tone register, § 9 button system, § 9.0 hover signature), this file's most recent entries (runs 6 / 7 / 8), `app/globals.css` (token source of truth), the most recent commits (`eb2822f6`, `c81cb638`, `8112e436`, `0ebebed1`).
+
+---
+
 ## 2026-05-02 (run 7, very late overnight) — Modal focus trap + dashboard see-more unification + InboxCard empty state + Redeem PageHeader migration
 
 ### Run timing
