@@ -262,9 +262,7 @@ export default function PaymentsClient({ initialPayments }: { initialPayments: P
         <KPICard label="Pending Authorizations" value={formatMoney(pendingAuthorizations)} delay={160} />
       </div>
 
-      <div className="pay-section-gap-sm" />
-
-      <section className="pay-section">
+      <section className="pay-section pay-section--gap-sm">
         <p className="pay-eyebrow">METHODS</p>
         <h2 className="pay-title">Payment methods</h2>
         <div className="pay-method-grid">
@@ -300,9 +298,7 @@ export default function PaymentsClient({ initialPayments }: { initialPayments: P
         </div>
       </section>
 
-      <div className="pay-section-gap-lg" />
-
-      <section className="pay-section">
+      <section className="pay-section pay-section--gap-lg">
         <p className="pay-eyebrow">HISTORY</p>
         <h2 className="pay-title">Recent transactions</h2>
         <div className="pay-history-controls">

@@ -12,14 +12,14 @@
   margin-top: var(--space-4);
 }
 
-.pay-section-gap-sm { height: var(--space-8); }
-.pay-section-gap-lg { height: var(--space-10); }
-
 .pay-section {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
+
+.pay-section--gap-sm { margin-top: var(--space-8); }
+.pay-section--gap-lg { margin-top: var(--space-10); }
 
 .pay-eyebrow {
   color: var(--ink-3);
