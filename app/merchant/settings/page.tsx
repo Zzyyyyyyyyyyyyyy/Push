@@ -469,7 +469,6 @@ function ConfirmModal({
             className="btn-primary"
             disabled={!ready}
             onClick={onConfirm}
-            style={{ opacity: ready ? 1 : 0.4 }}
           >
             {confirmLabel}
           </button>
@@ -522,7 +521,6 @@ function InviteModal({
             className="btn-primary"
             disabled={!email.includes("@")}
             onClick={() => onInvite(email, role)}
-            style={{ opacity: email.includes("@") ? 1 : 0.4 }}
           >
             Send invite
           </button>
@@ -595,9 +593,6 @@ function NewKeyModal({
             className="btn-primary"
             disabled={!name.trim() || selectedScopes.length === 0}
             onClick={() => onCreate(name.trim(), selectedScopes)}
-            style={{
-              opacity: name.trim() && selectedScopes.length > 0 ? 1 : 0.4,
-            }}
           >
             Generate key
           </button>
@@ -915,8 +910,7 @@ export default function MerchantSettingsPage() {
                     PNG or SVG, min 200×200px
                   </span>
                   <button
-                    className="btn-ghost btn-sm"
-                    style={{ marginTop: 8 }}
+                    className="btn-ghost btn-sm settings-stack-sm"
                     type="button"
                     onClick={handleLogoPick}
                   >
@@ -926,7 +920,7 @@ export default function MerchantSettingsPage() {
                     ref={logoInputRef}
                     type="file"
                     accept="image/png,image/jpeg,image/svg+xml"
-                    style={{ display: "none" }}
+                    hidden
                     onChange={handleLogoChange}
                   />
                 </div>
@@ -988,7 +982,7 @@ export default function MerchantSettingsPage() {
               title="Members"
               description={`${team.length} member${team.length !== 1 ? "s" : ""}`}
             >
-              <div style={{ overflowX: "auto" }}>
+              <div className="team-table-wrap">
                 <table className="team-table">
                   <thead>
                     <tr>
@@ -1022,12 +1016,7 @@ export default function MerchantSettingsPage() {
                             {member.role}
                           </StatusBadge>
                         </td>
-                        <td
-                          style={{
-                            color: "var(--ink-3)",
-                            fontSize: "var(--text-caption)",
-                          }}
-                        >
+                        <td className="team-table__last-active">
                           {formatDate(member.lastActive)}
                         </td>
                         <td>
@@ -1050,7 +1039,7 @@ export default function MerchantSettingsPage() {
                   </tbody>
                 </table>
               </div>
-              <div style={{ marginTop: 16 }}>
+              <div className="settings-action-row">
                 <button
                   className="btn-primary btn-sm"
                   onClick={() => setModal("invite")}
@@ -1141,33 +1130,10 @@ export default function MerchantSettingsPage() {
               subtitle={SECTION_COPY.billing.description}
             />
             <SettingsSection title="Current Plan">
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  padding: "16px 0",
-                  borderBottom: "1px solid var(--hairline)",
-                }}
-              >
+              <div className="plan-row">
                 <div>
-                  <span
-                    style={{
-                      fontFamily: "var(--font-display)",
-                      fontSize: 20,
-                      fontWeight: 700,
-                      color: "var(--ink)",
-                    }}
-                  >
-                    Growth
-                  </span>
-                  <span
-                    style={{
-                      display: "block",
-                      fontSize: "var(--text-small)",
-                      color: "var(--ink-3)",
-                    }}
-                  >
+                  <span className="plan-row__name">Growth</span>
+                  <span className="plan-row__meta">
                     $69/month · renews May 1, 2026
                   </span>
                 </div>
@@ -1180,13 +1146,7 @@ export default function MerchantSettingsPage() {
               </div>
             </SettingsSection>
             <SettingsSection title="Invoices">
-              <p
-                style={{
-                  fontSize: "var(--text-small)",
-                  color: "var(--graphite)",
-                  padding: "16px 0",
-                }}
-              >
+              <p className="invoices-copy">
                 Billing history is managed through Stripe. Visit the billing
                 portal to view invoices, update payment methods, or download
                 receipts.
@@ -1226,8 +1186,7 @@ export default function MerchantSettingsPage() {
                   Copy key
                 </button>
                 <button
-                  className="btn-ghost btn-sm"
-                  style={{ marginTop: 4 }}
+                  className="btn-ghost btn-sm settings-stack-xs"
                   onClick={() => setNewKeyRevealed(null)}
                 >
                   Dismiss
@@ -1254,9 +1213,7 @@ export default function MerchantSettingsPage() {
                       </button>
                     </div>
                   </div>
-                  <div
-                    style={{ display: "flex", alignItems: "center", gap: 8 }}
-                  >
+                  <div className="api-key-row__value-row">
                     <code className="api-key-row__value">{key.prefix}</code>
                   </div>
                   <div className="api-key-row__meta">
@@ -1272,7 +1229,7 @@ export default function MerchantSettingsPage() {
                   </div>
                 </div>
               ))}
-              <div style={{ marginTop: 16 }}>
+              <div className="settings-action-row">
                 <button
                   className="btn-primary btn-sm"
                   onClick={() => setModal("new-key")}
@@ -1307,7 +1264,7 @@ export default function MerchantSettingsPage() {
                 checked={settings.privacy.adPreferences}
                 onChange={(v) => patchPrivacy("adPreferences", v)}
               />
-              <div style={{ paddingTop: 16 }}>
+              <div className="settings-pad-top">
                 <button
                   className="btn-ghost btn-sm"
                   type="button"

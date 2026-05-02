@@ -891,6 +891,75 @@
 }
 
 /* --------------------------------------------------------------------------
+   Inline-style refactor (2026-05-02) — typed-class extraction
+   Replaces 16 inline style={{}} blocks in app/merchant/settings/page.tsx
+   with token-driven classes. See progress/merchant-progress.md.
+   -------------------------------------------------------------------------- */
+
+/* Vertical-stacking utilities scoped to settings */
+.settings-stack-xs {
+  margin-top: 4px; /* TODO: tokenise if recurring (no --space-half exists) */
+}
+
+.settings-stack-sm {
+  margin-top: var(--space-1); /* 8px */
+}
+
+.settings-action-row {
+  margin-top: var(--space-2); /* 16px */
+}
+
+.settings-pad-top {
+  padding-top: var(--space-2); /* 16px */
+}
+
+/* Team table */
+.team-table-wrap {
+  overflow-x: auto;
+}
+
+.team-table__last-active {
+  color: var(--ink-3);
+  font-size: var(--text-caption);
+}
+
+/* Billing — Current Plan row */
+.plan-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.plan-row__name {
+  font-family: var(--font-display);
+  font-size: 20px; /* TODO: tokenise if recurring (no --text-* token at 20px) */
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.plan-row__meta {
+  display: block;
+  font-size: var(--text-small);
+  color: var(--ink-3);
+}
+
+/* Billing — Invoices */
+.invoices-copy {
+  font-size: var(--text-small);
+  color: var(--graphite);
+  padding: var(--space-2) 0;
+}
+
+/* API key row — value-row sibling of __header (extends existing block) */
+.api-key-row__value-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* --------------------------------------------------------------------------
    Responsive
    -------------------------------------------------------------------------- */
 
@@ -937,6 +1006,12 @@
 
   .danger-action {
     flex-direction: column;
+  }
+
+  .plan-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
   }
 }
 
