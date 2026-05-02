@@ -81,38 +81,38 @@ const STEP_META: Record<
   { indicator: string; rail: string; description: string }
 > = {
   1: {
-    indicator: "BASICS",
-    rail: "BASICS",
+    indicator: "Basics",
+    rail: "Basics",
     description:
       "Name the campaign, choose a category, and define the creator brief.",
   },
   2: {
-    indicator: "BUDGET",
-    rail: "BUDGET",
+    indicator: "Budget",
+    rail: "Budget",
     description:
       "Set the budget, creator tier, and how campaign value is allocated.",
   },
   3: {
-    indicator: "DELIVERABLES",
-    rail: "DELIVERABLES",
+    indicator: "Deliverables",
+    rail: "Deliverables",
     description:
       "Define the content format, target platform, and delivery deadline.",
   },
   4: {
-    indicator: "APPLICABLE LOCATIONS",
-    rail: "APPLICABLE LOCATIONS",
+    indicator: "Applicable locations",
+    rail: "Applicable locations",
     description:
       "Choose exactly where customers can redeem the offer in-store.",
   },
   5: {
-    indicator: "HERO OFFER",
-    rail: "HERO OFFER",
+    indicator: "Hero offer",
+    rail: "Hero offer",
     description:
       "Configure the offer customers receive when they show this campaign.",
   },
   6: {
-    indicator: "REVIEW",
-    rail: "REVIEW",
+    indicator: "Review",
+    rail: "Review",
     description: "Verify all campaign details before publishing.",
   },
 };
@@ -761,7 +761,7 @@ export default function CampaignNewPage() {
               className={`cn-step-section${step === 1 ? " cn-step-section--visible" : ""}`}
               aria-label="Step 1: Basics"
             >
-              <h2 className="cn-section-heading">BASICS</h2>
+              <h2 className="cn-section-heading">Basics</h2>
 
               <div className="cn-field">
                 <label htmlFor="cw-name">Campaign Name</label>
@@ -838,7 +838,7 @@ export default function CampaignNewPage() {
               className={`cn-step-section${step === 2 ? " cn-step-section--visible" : ""}`}
               aria-label="Step 2: Budget and Split"
             >
-              <h2 className="cn-section-heading">BUDGET</h2>
+              <h2 className="cn-section-heading">Budget</h2>
 
               <div className="cn-field">
                 <label htmlFor="cw-budget">Campaign Budget</label>
@@ -951,7 +951,7 @@ export default function CampaignNewPage() {
               className={`cn-step-section${step === 3 ? " cn-step-section--visible" : ""}`}
               aria-label="Step 3: Deliverables"
             >
-              <h2 className="cn-section-heading">DELIVERABLES</h2>
+              <h2 className="cn-section-heading">Deliverables</h2>
 
               <div className="cn-field">
                 <label>Content Type</label>
@@ -1049,7 +1049,7 @@ export default function CampaignNewPage() {
               aria-label="Step 4: Applicable Locations"
             >
               <h2 className="cn-section-heading">
-                APPLICABLE LOCATIONS
+                Applicable locations
               </h2>
               <p className="cn-section-copy">
                 Select which locations accept this offer. At least one required.
@@ -1061,14 +1061,14 @@ export default function CampaignNewPage() {
                   className="btn-pill"
                   onClick={setAllLocations}
                 >
-                  SELECT ALL
+                  Select all
                 </button>
                 <button
                   type="button"
                   className="btn-pill"
                   onClick={clearLocations}
                 >
-                  CLEAR
+                  Clear
                 </button>
               </div>
 
@@ -1149,7 +1149,7 @@ export default function CampaignNewPage() {
               className={`cn-step-section${step === 5 ? " cn-step-section--visible" : ""}`}
               aria-label="Step 5: Hero Offer"
             >
-              <h2 className="cn-section-heading">HERO OFFER</h2>
+              <h2 className="cn-section-heading">Hero offer</h2>
               <p className="cn-section-copy">
                 What discount will customers get when they show this campaign?
               </p>
@@ -1396,7 +1396,7 @@ export default function CampaignNewPage() {
                     </span>
                   ) : (
                     <span className="cn-field-hint">
-                      HOW LONG THE OFFER IS VALID (CUSTOMER MUST REDEEM IN-STORE WITHIN THIS WINDOW)
+                      How long the offer is valid (customer must redeem in-store within this window).
                     </span>
                   )}
                 </div>
@@ -1484,7 +1484,7 @@ export default function CampaignNewPage() {
                 </div>
                 <p className="cn-bonus-drop-copy">
                   Pick customer positions that win a bigger prize. The N-th redeemer
-                  will see a BONUS DROP flash at the register. Leave blank to skip.
+                  will see a bonus drop flash at the register. Leave blank to skip.
                 </p>
 
                 <div className="cn-field">
@@ -1606,7 +1606,7 @@ export default function CampaignNewPage() {
               className={`cn-step-section${step === 6 ? " cn-step-section--visible" : ""}`}
               aria-label="Step 6: Review and Launch"
             >
-              <h2 className="cn-section-heading">REVIEW</h2>
+              <h2 className="cn-section-heading">Review</h2>
 
               <div className="cn-summary">
                 <p className="cn-summary-heading">Campaign Summary</p>

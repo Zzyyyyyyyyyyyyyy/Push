@@ -84,7 +84,7 @@ export function PerformanceSnapshot({
     <section className="ps-card" role="region" aria-labelledby="ps-heading">
       <header className="ps-header">
         <p className="ps-eyebrow" id="ps-heading">
-          PERFORMANCE SNAPSHOT
+          Performance snapshot
         </p>
         <Link
           className="ps-more"
@@ -96,7 +96,7 @@ export function PerformanceSnapshot({
       </header>
 
       <div className="ps-headline">
-        <p className="ps-headline-label">MTD SPEND</p>
+        <p className="ps-headline-label">MTD spend</p>
         <div className="ps-headline-value-row">
           <span className="ps-headline-value">{currencyFormatter.format(mtdSpend)}</span>
           <span
@@ -111,25 +111,25 @@ export function PerformanceSnapshot({
 
       <div className="ps-grid">
         <MiniTile
-          label="ACTIVE CAMPAIGNS"
+          label="Active campaigns"
           value={compactNumberFormatter.format(activeCampaigns)}
           caption="Live campaigns"
           direction={trendDirections.activeCampaigns}
         />
         <MiniTile
-          label="PENDING APPLICATIONS"
+          label="Pending applications"
           value={compactNumberFormatter.format(pendingApplications)}
           caption="Awaiting review"
           direction={trendDirections.pendingApplications}
         />
         <MiniTile
-          label="CREATOR FOLLOWERS"
+          label="Creator followers"
           value={compactNumberFormatter.format(creatorFollowers)}
           caption="Accepted creators proxy"
           direction={trendDirections.creatorFollowers}
         />
         <MiniTile
-          label="TOTAL REACH"
+          label="Total reach"
           value={compactNumberFormatter.format(totalReach)}
           caption="Estimated audience"
           direction={trendDirections.totalReach}

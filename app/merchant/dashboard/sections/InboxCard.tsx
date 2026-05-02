@@ -25,7 +25,7 @@ export function InboxCard({ conversations }: InboxCardProps): JSX.Element {
     <section className="ib-card" aria-labelledby="ib-title">
       <div className="ib-header">
         <p className="ib-eyebrow" id="ib-title">
-          INBOX
+          Inbox
         </p>
         <Link
           className="ib-more-link"

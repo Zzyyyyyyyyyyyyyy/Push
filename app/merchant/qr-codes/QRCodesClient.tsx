@@ -69,7 +69,7 @@ export default function QRCodesClient({ initialQRs }: { initialQRs: QRCodeRecord
   return (
     <section className="qr-page">
       <PageHeader
-        eyebrow="CREATIVE"
+        eyebrow="Creative"
         title="QR Codes & Posters"
         subtitle="Print-ready QR codes that link each scan back to your Push campaigns."
         action={

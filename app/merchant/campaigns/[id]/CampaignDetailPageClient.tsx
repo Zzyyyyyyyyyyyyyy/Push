@@ -60,7 +60,7 @@ export default function CampaignDetailPageClient({
     return (
       <div className="cd-page">
         <PageHeader
-          eyebrow="CAMPAIGN"
+          eyebrow="Campaign"
           title="Campaign detail"
           subtitle="Review campaign status, budget pacing, and creator attribution."
         />
@@ -275,7 +275,7 @@ export default function CampaignDetailPageClient({
 
         <aside className="cd-right">
           <div className="cd-sticky-card">
-            <p className="cd-eyebrow">BUDGET STATUS</p>
+            <p className="cd-eyebrow">Budget status</p>
             <p className="cd-budget-number">{formatUsd(budgetRemaining)}</p>
             <ProgressBar value={budgetUsedPercent} max={100} color="primary" height={6} />
             <hr className="cd-divider" />

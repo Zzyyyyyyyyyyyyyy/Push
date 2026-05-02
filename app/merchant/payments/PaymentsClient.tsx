@@ -246,7 +246,7 @@ export default function PaymentsClient({ initialPayments }: { initialPayments: P
   return (
     <section className="pay-page">
       <PageHeader
-        eyebrow="PAYMENTS"
+        eyebrow="Payments"
         title="Payments & Wallet"
         subtitle="Fund your campaigns, manage payment methods, review transaction history."
         action={
@@ -263,7 +263,7 @@ export default function PaymentsClient({ initialPayments }: { initialPayments: P
       </div>
 
       <section className="pay-section pay-section--gap-sm">
-        <p className="pay-eyebrow">METHODS</p>
+        <p className="pay-eyebrow">Methods</p>
         <h2 className="pay-title">Payment methods</h2>
         <div className="pay-method-grid">
           {methods.map((method) => (
@@ -299,7 +299,7 @@ export default function PaymentsClient({ initialPayments }: { initialPayments: P
       </section>
 
       <section className="pay-section pay-section--gap-lg">
-        <p className="pay-eyebrow">HISTORY</p>
+        <p className="pay-eyebrow">History</p>
         <h2 className="pay-title">Recent transactions</h2>
         <div className="pay-history-controls">
           <FilterTabs

@@ -173,7 +173,7 @@ function IconSettings() {
 
 const sections: NavSection[] = [
   {
-    label: 'CORE',
+    label: 'Core',
     items: [
       { label: 'Dashboard', href: '/merchant/dashboard', icon: <IconDashboard /> },
       { label: 'Campaigns', href: '/merchant/campaigns', icon: <IconCampaigns /> },
@@ -182,7 +182,7 @@ const sections: NavSection[] = [
     ],
   },
   {
-    label: 'OPERATIONS',
+    label: 'Operations',
     items: [
       { label: 'QR Codes', href: '/merchant/qr-codes', icon: <IconQRCodes /> },
       { label: 'Redeem', href: '/merchant/redeem', icon: <IconRedeem /> },
@@ -191,7 +191,7 @@ const sections: NavSection[] = [
     ],
   },
   {
-    label: 'BUSINESS',
+    label: 'Business',
     items: [
       { label: 'Payments', href: '/merchant/payments', icon: <IconPayments /> },
       { label: 'Billing', href: '/merchant/billing', icon: <IconBilling /> },

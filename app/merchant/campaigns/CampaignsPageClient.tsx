@@ -85,7 +85,7 @@ export default function CampaignsPageClient({ initialCampaigns }: CampaignsPageC
   return (
     <div className="cm-page">
       <PageHeader
-        eyebrow="CAMPAIGNS"
+        eyebrow="Campaigns"
         title="Your Campaigns"
         subtitle="Manage active promotions, review pending launches, and close finished campaigns."
         action={

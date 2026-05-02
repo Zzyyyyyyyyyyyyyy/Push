@@ -57,7 +57,7 @@ export default function NewLocationPage() {
   return (
     <section className="loc-page">
       <PageHeader
-        eyebrow="LOCATIONS · NEW"
+        eyebrow="Locations · New"
         title="Add a location"
         subtitle="Register a new venue so creators can route scans here. Drafts are saved locally until backend wiring lands."
         action={

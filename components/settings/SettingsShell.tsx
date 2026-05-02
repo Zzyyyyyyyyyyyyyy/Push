@@ -49,7 +49,7 @@ export function SettingsShell({
         className={`settings-sidebar${mobileOpen ? " settings-sidebar--open" : ""}`}
       >
         <div className="settings-sidebar__header">
-          <span className="settings-sidebar__label">SETTINGS</span>
+          <span className="settings-sidebar__label">Settings</span>
           <span className="settings-sidebar__title">{title}</span>
         </div>
         <nav className="settings-sidebar__nav">

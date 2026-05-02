@@ -296,8 +296,8 @@ export default function BillingClient({ initialInvoices, initialPaymentMethods }
                   <p className="bill-method-meta">Ending in {method.last4}</p>
                 </div>
                 <div className="bill-method-side">
-                  <p className="bill-method-meta">{method.provider.toUpperCase()}</p>
-                  {method.is_default ? <StatusBadge status="active">DEFAULT</StatusBadge> : null}
+                  <p className="bill-method-meta">{method.provider}</p>
+                  {method.is_default ? <StatusBadge status="active">Default</StatusBadge> : null}
                 </div>
               </article>
             ))}

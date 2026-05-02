@@ -19,7 +19,7 @@ export function LocationCard({ locations }: LocationCardProps): JSX.Element {
     <section className="lc-card" aria-labelledby="location-card-title">
       <div className="lc-head">
         <p className="lc-eyebrow" id="location-card-title">
-          LOCATION
+          Location
         </p>
         <Link className="lc-more" href="/merchant/locations" aria-label="View all locations">
           <span aria-hidden="true">↗</span>
