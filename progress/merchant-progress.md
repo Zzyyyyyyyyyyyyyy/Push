@@ -72,8 +72,8 @@ Per task spec: **NO Codex subagents used.** All implementation done inline by th
 No round 2 needed.
 
 ### Commits
-- `<TBD>` — fix(merchant): QR poster cards get real Preview/Copy/Download actions; phantom .btn cleanup
-- `<TBD>` — docs(progress): record 2026-05-02 run 16
+- `129b4522` — fix(merchant): QR poster cards get real Preview/Copy/Download actions; phantom .btn cleanup
+- `1ce75a33` — docs(progress): record 2026-05-02 run 16 — QR card actions + PosterPreview consolidation + phantom .btn cleanup
 
 ### Unresolved / deferred (carried forward + new this run)
 1. **`Design.md § 9` named exception for `.qr-card__action--primary`** — once user lands `Design.md` WIP, formalize the ink-fill tertiary variant alongside `.pay-method-add` and `.msg-composer-send`. Optionally generalize across both pages as a `.btn-ink-tertiary` shared class. Blocked by user WIP. **NEW deferred this run.**
