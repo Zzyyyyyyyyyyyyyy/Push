@@ -94,6 +94,14 @@
   letter-spacing: -0.005em;
 }
 
+.bill-table tbody tr {
+  transition: background 180ms ease;
+}
+
+.bill-table tbody tr:hover {
+  background: var(--hairline-2);
+}
+
 .bill-emphasis {
   font-weight: 700;
 }

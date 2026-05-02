@@ -193,7 +193,7 @@
 }
 
 .pay-history-row:hover {
-  background: rgba(10, 10, 10, 0.03);
+  background: var(--hairline-2);
 }
 
 .pay-amount-head { justify-self: end; }
