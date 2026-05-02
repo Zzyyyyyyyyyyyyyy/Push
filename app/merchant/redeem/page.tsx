@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { EmptyState } from "@/components/merchant/shared";
+import { EmptyState, PageHeader } from "@/components/merchant/shared";
 import "./redeem.css";
 
 type RedeemResult = {
@@ -64,34 +64,34 @@ function formatClaimedAt(value: string) {
 function formatOffer(offer: RedeemResult["hero_offer"]) {
   switch (offer.type) {
     case "percent_off":
-      return `${offer.value_numeric ?? 0}% OFF`;
+      return `${offer.value_numeric ?? 0}% off`;
     case "fixed_amount":
-      return `$${offer.value_numeric ?? 0} OFF`;
+      return `$${offer.value_numeric ?? 0} off`;
     case "free_item":
-      return offer.value_text ?? "FREE ITEM";
+      return offer.value_text ?? "Free item";
     case "bogo":
       return offer.value_text ?? "BOGO";
     default:
-      return "OFFER";
+      return "Offer";
   }
 }
 
 function normalizeErrorMessage(error?: string) {
   switch (error) {
     case "claim_not_found":
-      return "CLAIM NOT FOUND";
+      return "Claim not found";
     case "wrong_merchant":
-      return "WRONG STORE";
+      return "Wrong store";
     case "offer_expired":
-      return "OFFER EXPIRED";
+      return "Offer expired";
     case "offer_sold_out":
-      return "SOLD OUT";
+      return "Sold out";
     case "claim_already_redeemed":
-      return "ALREADY REDEEMED";
+      return "Already redeemed";
     default:
       return error?.startsWith("claim_already_")
-        ? "STATUS CHANGED. CAN'T REDEEM."
-        : "REDEEM FAILED. TRY AGAIN.";
+        ? "Status changed. Can't redeem."
+        : "Redeem failed. Try again.";
   }
 }
 
@@ -111,14 +111,14 @@ export default function MerchantRedeemPage() {
 
   const resultCountLabel = useMemo(() => {
     if (!hasQuery) {
-      return "WAITING FOR INPUT";
+      return "Waiting for input";
     }
 
     if (isSearching) {
-      return "SEARCHING";
+      return "Searching";
     }
 
-    return `${results.length} RESULT${results.length === 1 ? "" : "S"}`;
+    return `${results.length} result${results.length === 1 ? "" : "s"}`;
   }, [hasQuery, isSearching, results.length]);
 
   function pushToast(tone: Toast["tone"], message: string) {
@@ -191,7 +191,7 @@ export default function MerchantRedeemPage() {
         const message =
           "error" in payload
             ? normalizeErrorMessage(payload.error)
-            : "REDEEM FAILED. TRY AGAIN.";
+            : "Redeem failed. Try again.";
         setRecentSuccess(null);
         pushToast("error", message);
         return;
@@ -200,8 +200,8 @@ export default function MerchantRedeemPage() {
       const body = payload;
       const isBonus = body.is_bonus_position === true;
       const successMessage = isBonus
-        ? (body.bonus_reward_text ?? "BONUS DROP").toUpperCase()
-        : "REDEEMED +15 CREDIT";
+        ? (body.bonus_reward_text ?? "Bonus drop")
+        : "Redeemed +15 credit";
 
       setResults((current) => current.filter((item) => item.claim_id !== claimId));
       setRecentSuccess({
@@ -215,7 +215,7 @@ export default function MerchantRedeemPage() {
       pushToast("success", successMessage);
     } catch {
       setRecentSuccess(null);
-      pushToast("error", "NETWORK ERROR. TRY AGAIN.");
+      pushToast("error", "Network error. Try again.");
     } finally {
       setActiveClaimId(null);
     }
@@ -223,24 +223,21 @@ export default function MerchantRedeemPage() {
 
   const bonusPositionLabel =
     typeof recentSuccess?.position_number === "number"
-      ? `POSITION #${recentSuccess.position_number}`
-      : "POSITION #--";
+      ? `Position #${recentSuccess.position_number}`
+      : "Position #--";
 
   return (
     <div className="redeem-page">
-      <header className="redeem-page-header">
-        <p className="redeem-page-eyebrow">OPERATIONS</p>
-        <h1 className="redeem-page-title">Redeem</h1>
-        <p className="redeem-page-subtitle">
-          Search by last four digits or a claim code, then redeem on behalf of the
-          customer.
-        </p>
-      </header>
+      <PageHeader
+        eyebrow="Operations"
+        title="Redeem"
+        subtitle="Search by last four digits or a claim code, then redeem on behalf of the customer."
+      />
 
       <section className="redeem-search-shell">
         <div className="redeem-search-card">
           <label className="redeem-search-label" htmlFor="redeem-query">
-            PHONE LAST 4 OR CLAIM CODE
+            Phone last 4 or claim code
           </label>
           <input
             id="redeem-query"
@@ -248,7 +245,7 @@ export default function MerchantRedeemPage() {
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="INPUT PHONE LAST 4 OR CODE"
+            placeholder="Phone last 4 or claim code"
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
@@ -271,10 +268,10 @@ export default function MerchantRedeemPage() {
             {recentSuccess.is_bonus_position ? (
               <>
                 <span className="redeem-inline-success-label">
-                  🎁 BONUS DROP — {bonusPositionLabel}
+                  🎁 Bonus drop — {bonusPositionLabel}
                 </span>
                 <span className="redeem-inline-success-bonus">
-                  {recentSuccess.bonus_reward_text ?? "BONUS PRIZE"}
+                  {recentSuccess.bonus_reward_text ?? "Bonus prize"}
                 </span>
                 {recentSuccess.bonus_reward_description ? (
                   <p className="redeem-inline-success-description">
@@ -282,12 +279,12 @@ export default function MerchantRedeemPage() {
                   </p>
                 ) : null}
                 <span className="redeem-inline-success-hint">
-                  HAND THIS TO THE CUSTOMER
+                  Hand this to the customer
                 </span>
               </>
             ) : (
               <>
-                <span className="redeem-inline-success-label">LATEST</span>
+                <span className="redeem-inline-success-label">Latest</span>
                 <span>{recentSuccess.message}</span>
               </>
             )}
@@ -296,7 +293,10 @@ export default function MerchantRedeemPage() {
       </section>
 
       {!hasQuery ? (
-        <EmptyState title="INPUT PHONE LAST 4 OR CODE TO START" />
+        <EmptyState
+          title="Phone last 4 or claim code to start"
+          description="Type a customer's phone last four or a claim code to find their unredeemed claims."
+        />
       ) : results.length === 0 && !isSearching && !searchError ? (
         <EmptyState
           title="No claims ready"
@@ -305,7 +305,7 @@ export default function MerchantRedeemPage() {
       ) : (
         <section className="redeem-results-section" aria-live="polite">
           <div className="redeem-results-header">
-            <p className="redeem-results-label">REDEEMABLE CLAIMS</p>
+            <p className="redeem-results-label">Redeemable claims</p>
           </div>
 
           <div className="redeem-results-list">
@@ -328,11 +328,11 @@ export default function MerchantRedeemPage() {
 
                   <dl className="redeem-result-meta">
                     <div>
-                      <dt>CODE</dt>
+                      <dt>Code</dt>
                       <dd>{result.claim_code}</dd>
                     </div>
                     <div>
-                      <dt>PHONE</dt>
+                      <dt>Phone</dt>
                       <dd>{result.phone_last_four ?? "----"}</dd>
                     </div>
                   </dl>
@@ -345,7 +345,7 @@ export default function MerchantRedeemPage() {
                     onClick={() => handleRedeem(result.claim_id)}
                     disabled={activeClaimId === result.claim_id}
                   >
-                    {activeClaimId === result.claim_id ? "PROCESSING" : "REDEEM"}
+                    {activeClaimId === result.claim_id ? "Processing" : "Redeem"}
                   </button>
                 </div>
               </article>
