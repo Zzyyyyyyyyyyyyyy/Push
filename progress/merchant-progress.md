@@ -1,5 +1,106 @@
 # Merchant Progress Log
 
+## 2026-05-02 (run 16, late night) — QR poster cards get real actions (Preview / Copy link / Download), wire orphan PosterPreview, scrub phantom `.btn` prefix on PaymentsClient
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`, sixteenth run of the day).
+- Loop count: 1 (independent verification PASS on first pass — 15/15 checkpoints).
+
+### Project state at start
+- Branch: `main`, ~102 commits ahead of origin, 96 behind.
+- Last meaningful commit before this run: `29dd17ae` (run 15 progress note).
+- Pending pre-run changes (user WIP, untouched by this run): `.claude/plan.md`, `Design.md` (1090-line WIP — do not disturb), `next-env.d.ts`.
+- Stale `.claude/worktrees/` entries (5 locked, pre-existing — left alone).
+- Untracked Firebase scaffolding (`.firebaserc`, `apphosting.yaml`, `firebase.json`) — left alone, out of scope.
+- Live preview server `merchant-app` running on port 3931 (serverId `87295a21`).
+
+### Design specs read
+- `Design.md` — left unread/untouched per protocol (still in user WIP).
+- `app/globals.css:373-499` — canonical `.btn-primary`/`.btn-ghost`/`.btn-ink` definitions and the marketing-CTA `.btn` base at line 591 (different shape: uppercase mono, no `cursor:pointer`, no `transition`). Confirmed `.btn` prefix on product buttons is dead text.
+- Run 15 deferred items 5 ("PosterPreview orphans") and audit-flagged "QR cards have no actionable controls."
+
+### Goal of this run
+Close two of the longest-running deferred items. The QR Codes page promised "Print-ready export with attribution tags" in card copy yet had **zero functional buttons on any card** — a literal violation of the task spec's no-fake-button rule that none of the previous 15 runs caught (because the dead "buttons" were styled as static `<article>` elements). Fix that, plus retire the duplicate stub PosterPreview, plus the small phantom-`.btn` cleanup.
+
+A fresh audit subagent ranked these as the top three frontend-only items still actionable without touching `Design.md` (user WIP) or the backend.
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `app/merchant/qr-codes/QRCodesClient.tsx` | **Full rewrite of card body + page footer.** Replaced static placeholder SVG inside `.qr-poster-code` with a real PNG QR image from `api.qrserver.com` encoding the actual `${origin}${scan_url}` (origin captured client-side via `useEffect` to avoid hydration mismatch — falls back to placeholder SVG until origin resolves). Removed the "Print-ready export with attribution tags." marketing copy line (was a static `<p>` with no action). Added a `.qr-card__actions` row with three buttons: **Preview** (opens canonical `<Modal>` with the rich `PosterPreview` from `components/merchant/qr/`), **Copy link** (writes full scan URL to clipboard), **Download** (fetches PNG at 600×600, blob-downloads as `qr-{campaign_id}-{qr_id}.png`; falls back to opening in new tab on CORS failure). Added `aria-live="polite"` `.qr-feedback` strip below the grid for action confirmations ("Link copied to clipboard" / "PNG downloaded" / "Preparing download…"). |
+| `app/merchant/qr-codes/qr-codes.css` | Removed dead `.qr-poster-note` rule (note copy was deleted from JSX). Added rules: `.qr-poster-img` (120×120 pixelated PNG), `.qr-card__actions` (3-col grid, `margin-top: auto` to push footer down), `.qr-card__action` (ghost — transparent bg, hairline border, mono uppercase 11px), `.qr-card__action:hover` (`var(--hairline-2)` bg + canonical (1px,1px) translate per Design.md § 9.0), `.qr-card__action:active` (canonical scale(0.98) per § 16), `.qr-card__action:focus-visible` (`var(--brand-red-focus)` ring per § 9), `.qr-card__action--primary` (ink-fill variant — bg `--ink`, hover `--char`), `.qr-feedback` (mono small, right-aligned, `:empty { visibility: hidden }`), `.qr-preview-stage` (modal body container — surface bg, max-width 360px, centered), `.qr-preview-footer` (modal footer flex row). All values via v12 tokens — zero raw hex/rgba additions. |
+| `app/merchant/payments/PaymentsClient.tsx` | Removed leading `btn ` token from 4 className strings: lines 227, 232, 253, 434. The `.btn` class in `app/globals.css:591` is the marketing-CTA base (`.btn-cta-merchant`/`.btn-cta-creator` family — uppercase mono, no transition, no cursor) — applying it before `.btn-primary`/`.btn-ghost` was dead text on the cascade (canonical product variants already define everything they need) but contradicted the Settings v10 burn-down ledger. Visual: identical (verified via computed styles). |
+
+### Files deleted
+- `app/merchant/qr-codes/PosterPreview.tsx` — confirmed orphan stub (28-line duplicate of inline JSX that the QRCodesClient already renders directly). Zero importers anywhere in `app/` or `components/`. The richer `components/merchant/qr/PosterPreview.tsx` (377 lines, 4 layouts) was the genuine WIP — that one is now wired via the new Preview modal, so deleting the stub doesn't lose any functionality.
+
+### Files merged or consolidated
+- None this run. PosterPreview consolidation: stub deleted, rich component re-homed as the modal preview canvas → from "two unused files" to "one used file." Deferred item closed.
+
+### Button & interaction outcomes (every QR card P0)
+| Site | Before | After |
+|------|--------|-------|
+| QR Codes card body | Static fake inline SVG (8 hardcoded rects pretending to be a QR) | Real PNG QR encoding the actual scan URL (`https://api.qrserver.com/v1/create-qr-code/?data=...`), scannable with any phone. |
+| QR Codes card footer | "Print-ready export with attribution tags." copy line — promised something with no button to deliver it | 3-button action row: Preview / Copy link / Download. All wired. |
+| QR Codes Preview action | Did not exist | Opens canonical `<Modal>` with the rich `PosterPreview` rendering the actual A4/Table-Tent/Window-Sticker/Cash-Register layout for the card's poster_type. Modal footer also has Copy link + Download PNG. |
+| QR Codes Copy link action | Did not exist | Writes `${window.location.origin}${item.scan_url}` to clipboard, shows "Link copied to clipboard" in aria-live region. |
+| QR Codes Download action | Did not exist | Fetches 600×600 PNG, creates blob, triggers download as `qr-{campaign_id}-{qr_id}.png`. CORS-fallback opens the URL in a new tab. |
+| Payments header / Top-Up modal buttons (×4) | `className="btn btn-primary"` / `className="btn btn-ghost pay-btn"` etc. — leading `.btn` was dead text from the marketing-CTA family | `className="btn-primary"` / `className="btn-ghost pay-btn"` — canonical product-UI variants only. |
+
+### Design.md updated?
+**No.** All edits use existing v12 tokens. The new `.qr-card__action*` rules use the canonical `(1px,1px)` translate / `scale(0.98)` active / `var(--brand-red-focus)` focus ring per Design.md § 9 / § 9.0 / § 16. The new `.qr-card__action--primary` is the ink-fill ghost-extension variant — semantically a "tertiary primary" (ink instead of brand-red) for in-card emphasis. If user lands their `Design.md` WIP, this could be formalized as a named exception in § 9 alongside `.pay-method-add` and `.msg-composer-send`. **Doc-side sync deferred.**
+
+### Subagents used
+- **Audit subagent** (Claude Code `general-purpose`, read-only) — produced a ranked top-8 list of remaining merchant-tree issues that are frontend-only and not blocked by user WIP. Top finding: QR poster cards have zero actionable controls despite copy promising "Print-ready export." This run actioned items #1, #2, #3 from that report.
+- **Independent verification subagent** (Claude Code `general-purpose`, read-only) — 15-checkpoint pass: typecheck, deletion confirmation, no-new-orphans, phantom-`btn` sweep across `app/merchant/**` + `components/merchant/**`, page render, real QR image URL shape, copy interaction (clipboard captured), download interaction (anchor element captured with correct filename), preview modal open/close, token discipline (snow card / ink primary / hidden empty feedback), no raw hex in new CSS, console-error sweep, payments page no regression, run-15 `--scrim` invariant, diff scope. Returned **15/15 PASS** on first pass.
+
+Per task spec: **NO Codex subagents used.** All implementation done inline by the main agent — partition was trivial (3 disjoint files in disjoint subtrees, no shared types).
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` exit 0.
+- Browser preview (server `87295a21` on `:3931`):
+  - `/merchant/qr-codes` renders 6 poster cards, each with a real scannable QR PNG sized 120×120, action footer of Preview / Copy link / Download (3 ghost buttons + 1 ink-fill primary).
+  - Click Preview → `<Modal>` opens with title `"Free Latte for a 30-Second Reel — A4 Poster"` and body containing `.poster-preview-wrapper` with the rich PosterPreview rendered. Modal footer: Copy link + Download PNG. ESC / overlay click / close button all dismiss.
+  - Click Copy link (with patched `navigator.clipboard.writeText`) → captured `http://localhost:3931/scan/qr-blank-street-001`; aria-live shows `"Link copied to clipboard"`.
+  - Click Download (with patched `document.createElement('a').click`) → captured anchor `download="qr-demo-campaign-001-qr-blank-street-001.png"` with `href="blob:..."`; aria-live shows `"PNG downloaded"`.
+  - `/merchant/payments` Top-Up modal opens with Cancel rendering as `.btn-ghost` (transparent bg, ink border) and Charge as `.btn-primary` (brand-red bg `rgb(193, 18, 31)` when enabled). Zero standalone `.btn` classes anywhere.
+- Console: zero errors across both routes plus modal interactions.
+- Run-15 invariant: `--scrim` still resolves to `rgba(10, 10, 10, 0.45)` and `.ms-modal-backdrop` still uses `var(--scrim)` (the new Modal preview uses the canonical scrim).
+- Independent verification subagent: 15/15 PASS.
+
+No round 2 needed.
+
+### Commits
+- `<TBD>` — fix(merchant): QR poster cards get real Preview/Copy/Download actions; phantom .btn cleanup
+- `<TBD>` — docs(progress): record 2026-05-02 run 16
+
+### Unresolved / deferred (carried forward + new this run)
+1. **`Design.md § 9` named exception for `.qr-card__action--primary`** — once user lands `Design.md` WIP, formalize the ink-fill tertiary variant alongside `.pay-method-add` and `.msg-composer-send`. Optionally generalize across both pages as a `.btn-ink-tertiary` shared class. Blocked by user WIP. **NEW deferred this run.**
+2. **`Design.md § 2` sync** — once user lands `Design.md` WIP, add `--scrim` row to overlay-token block. (carried from run 15)
+3. **Backend 500s on `/api/merchant/settings`, `/api/merchant/campaigns` (LIST + DETAIL), `/api/merchant/attribution/summary`** — out of FE scope.
+4. **Mock data leaks** — dashboard inbox/locations always pull mock; analytics trend deltas hardcoded; settings DEFAULT_TEAM ships fake names; locations detail `trendSeries` hardcoded; dashboard MTD direction hard-coded `'down'`. Defer until backend lands.
+5. **Payments↔Billing merger candidate** — both pages overlap heavily. High-leverage cleanup once wallet UX direction is decided.
+6. **Analytics range-window propagation** — listbox sets local state but server data isn't refetched. Either wire query-param + server fetch or remove the affordance.
+7. **Campaign detail tabs a11y** — flagged P2 by audit (`<button aria-pressed>` instead of proper `role="tab"` + `aria-controls` + roving-tabindex). Skipped this run to keep diff focused. **NEW deferred this run.**
+8. **Stale locked worktrees** in `.claude/worktrees/` — 5 entries, pre-existing leaks; user-managed.
+9. **Bespoke buttons** — `.pay-method-add` and `.msg-composer-send` still pending Design.md § 9 entry. Blocked by user WIP.
+10. **External QR generator dependency** — `api.qrserver.com` is a third-party service. Reliable but: (a) requires network access, (b) URL is HTTPS but data is public, (c) no rate limit guarantees. Acceptable for current product stage; for production hardening consider client-side QR generation (`qrcode` npm package, ~6KB) or server-side generation via `/api/qr-codes/generate?data=...&size=...`. **NEW noted this run, not blocking.**
+
+### Where the next AI should pick up
+With this run, every visible card on `/merchant/qr-codes` now has functional actions, and the most longstanding orphan (`PosterPreview.tsx` × 2) is fully resolved.
+
+**Highest-impact next batches (in order)**:
+1. **Campaign detail tabs a11y** — small mechanical fix: add `role="tab"` + `aria-selected` + `aria-controls`/`aria-labelledby` + roving tabindex + arrow-key handler. Single file (`app/merchant/campaigns/[id]/CampaignDetailPageClient.tsx:121-273`). Frontend-only.
+2. **Bespoke button consolidation** — formalise `.pay-method-add` + `.msg-composer-send` + new `.qr-card__action--primary` in Design.md § 9 once user finishes WIP `Design.md`.
+3. **Payments↔Billing merger** — risky but high-leverage cleanup once the wallet UX direction is decided.
+4. **Analytics range-window propagation** — wire through query-param + server fetch, or remove the affordance.
+5. **Wire `/api/merchant/settings`, `/api/merchant/campaigns`, `/api/merchant/attribution/summary`** — backend; unblocks end-to-end verification.
+
+**Reference docs the next AI must read first**: `Design.md` (v12 — § 1.1 Closed Allowed-Color List, § 2 token list, § 9 button system), this file's most recent entries (runs 11–16), `app/globals.css` (token source of truth), and the most recent commits.
+
+---
+
 ## 2026-05-02 (run 15, late evening) — Introduce `--scrim` token; migrate 4 modal/dialog backdrops to it
 
 ### Run timing
