@@ -1,5 +1,146 @@
 # Merchant Progress Log
 
+## 2026-05-02 (run 7, very late overnight) — Modal focus trap + dashboard see-more unification + InboxCard empty state + Redeem PageHeader migration
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`, seventh run of the day)
+- Loop count: 1 (verification PASS on first pass — static + read-only diff inspection across a 12-item checklist)
+
+### Project state at start
+- Branch: `main`, ~60 commits ahead of origin, 96 behind.
+- Last meaningful commit: `bed6453d` (run 6's progress note for tone register / a11y / touch target).
+- Pending pre-run changes (user WIP, untouched by this run): `.claude/plan.md`, `Design.md`, `next-env.d.ts`.
+- Stale `.claude/worktrees/` entries (locked, not from this task; left alone).
+- Untracked Firebase scaffolding (`.firebaserc`, `apphosting.yaml`, `firebase.json`) — left alone, out of scope.
+
+### Design specs read
+- Run 6's "Where the next AI should pick up" list — top 4 unblocked items targeted this run.
+- `Design.md` § 8.4 (tone register), § 9.0 (bottom-right hover translate), § 9 (canonical buttons), via prior runs.
+- `components/merchant/shared/PageHeader.tsx` — confirmed canonical props `{ eyebrow?, title, subtitle?, action? }`.
+- `components/merchant/shared/EmptyState.tsx` — confirmed it's page-sized, NOT suitable for the small InboxCard tile (we built an inline-tile equivalent that mirrors the title + description + CTA shape).
+- `components/merchant/shared/Modal.tsx` — confirmed Esc-only trap pre-existing; missing Tab cycling and focus restoration.
+- All 5 `app/merchant/dashboard/sections/*.tsx` + their CSS — to verify the existing 5 different "more" affordance icons.
+- `app/merchant/redeem/page.tsx` + `redeem.css` — to map ALL-CAPS source strings against CSS uppercase rules (most are CSS-uppercased; source normalization preserves rendering except for a few intentional locations like the offer text).
+
+### Goal of this run
+Pick off the 4 highest-impact unblocked items from run 6's deferred list:
+
+1. **Modal focus trap (WCAG 2.4.11)** — three modals had Esc but not Tab cycling; keyboard users could Tab focus *behind* the backdrop. Fix all three.
+2. **Dashboard "see more" affordance unification** — five tiles used five different icons (`...`, `⋯`, SVG arrow, "More" word, `↗`). Pick `↗` as canonical and apply consistently with `<span aria-hidden="true">` + destination-describing `aria-label`.
+3. **InboxCard empty state** — promote one-line `<p>No conversations yet.</p>` to the title + description + CTA pattern (sized inline for the small tile).
+4. **Redeem PageHeader migration + ALL-CAPS normalization** — last merchant page running a bespoke header pattern; drop the dozens of source-string ALL-CAPS while preserving CSS-applied uppercase visual register (continues run 6's tone-register cohesion arc).
+
+The 2 remaining bespoke buttons (`.pay-method-add`, `.msg-composer-send`) and the mobile redesign pass remain blocked / deferred.
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `components/merchant/shared/Modal.tsx` | Added `useRef`, `dialogRef`, `previouslyFocusedRef`. On open: capture `document.activeElement`, focus the close button (or first focusable). Keydown handler now also handles Tab/Shift+Tab cycling scoped to `dialogRef.current`. Cleanup restores previously-focused element. Esc behavior preserved. |
+| `app/merchant/applicants/ApplicantDetailDialog.tsx` | Added `previouslyFocusedRef`, module-scoped `FOCUSABLE_SELECTOR` + `getFocusable()` helper, Tab cycling in the existing keydown handler, focus restoration in cleanup. Existing `closeBtnRef` initial focus + scroll lock untouched. |
+| `app/merchant/locations/LocationDetailDialog.tsx` | Added `dialogRef` + `previouslyFocusedRef` + the focusable helper, attached `ref={dialogRef}` to `.ldd-dialog`, Tab cycling in keydown, focus restoration in cleanup. |
+| `app/merchant/dashboard/sections/RecentApplications.tsx` | `.ra-more` text `...` → `↗` (wrapped in `<span aria-hidden="true">`). Existing `aria-label="View all applicants"` preserved. |
+| `app/merchant/dashboard/sections/InboxCard.tsx` | `.ib-more-link` text `⋯` → `↗` wrapped in span. Empty branch `<p>No conversations yet.</p>` → `<div className="ib-empty">` with `.ib-empty-title` + `.ib-empty-description` + `<Link className="ib-empty-cta" href="/merchant/messages">Open messages</Link>`. |
+| `app/merchant/dashboard/sections/ActiveCampaigns.tsx` | `.ac-more` SVG arrow → `<span aria-hidden="true">↗</span>`. |
+| `app/merchant/dashboard/sections/LocationCard.tsx` | `.lc-more` text `More` → `<span aria-hidden="true">↗</span>`. |
+| `app/merchant/dashboard/sections/PerformanceSnapshot.tsx` | Already used `↗` — wrapped the bare character in `<span aria-hidden="true">…</span>` for consistency. |
+| `app/merchant/dashboard/sections/inbox-card.css` | `.ib-empty` reshaped to grid container (gap 8px). New rules: `.ib-empty-title` (mono 14px 700 ink-3), `.ib-empty-description` (display 14px 1.4 ink-3), `.ib-empty-cta` (mono 12px 700 uppercase 0.08em ink, hover `translate(1px,1px)`, focus-visible 2px outline). |
+| `app/merchant/dashboard/sections/active-campaigns.css` | Removed orphan `.ac-more-icon` rule. Added `font-family: var(--font-mono); font-size: 14px; font-weight: 700; line-height: 1` to `.ac-more` so `↗` renders at the same visual weight as the others. |
+| `app/merchant/dashboard/sections/location-card.css` | `.lc-more` reshaped from "More" pill (min-width, padding, uppercase letter-spacing) to a 32×32 circular affordance (`width:32px; height:32px; border-radius: var(--r-full); font-size:14px`) for parity with `.ib-more-link` / `.ra-more`. Hover translate preserved. |
+| `app/merchant/redeem/page.tsx` | `<header className="redeem-page-header">…</header>` → `<PageHeader eyebrow="Operations" title="Redeem" subtitle="…" />`. Imported PageHeader from shared. Normalized all source-string ALL-CAPS to Title/sentence case across `resultCountLabel`, `formatOffer`, `normalizeErrorMessage`, `successMessage`, `bonusPositionLabel`, JSX literals (handle, label, eyebrow, button, dt cells, hint, prize), the no-input EmptyState (added `description=`). Removed the `.toUpperCase()` call on `bonus_reward_text`. |
+| `app/merchant/redeem/redeem.css` | Deleted 4 now-unused blocks: `.redeem-page-header`, `.redeem-page-eyebrow`, `.redeem-page-title`, `.redeem-page-subtitle` (35 lines). All `text-transform: uppercase` rules on surviving selectors preserved untouched, so the visual register is unchanged. |
+
+### Files deleted / merged
+- None this run (4 CSS rule blocks deleted within `redeem.css`, but the file remains).
+
+### Button & interaction outcomes
+| Site | Before | After |
+|------|--------|-------|
+| Modal focus trap (Modal + 2 dialogs) | Esc closed; Tab could escape backdrop | Tab/Shift+Tab cycle within dialog; close (Esc/backdrop/button) restores focus to the originating element |
+| Dashboard RecentApplications more | `...` text | `↗` (consistent) |
+| Dashboard InboxCard more | `⋯` (horizontal ellipsis) | `↗` (consistent) |
+| Dashboard ActiveCampaigns more | inline SVG arrow | `↗` (consistent) |
+| Dashboard LocationCard more | `More` word | `↗` (consistent) |
+| Dashboard PerformanceSnapshot more | `↗` (bare) | `↗` wrapped in span (consistent markup pattern) |
+| Dashboard InboxCard empty state | one-line "No conversations yet." | title + description + "Open messages" CTA |
+| Redeem page header | bespoke `<header className="redeem-page-header">` | shared `<PageHeader eyebrow="Operations" title="Redeem" subtitle="…" />` |
+| Redeem ALL-CAPS source strings | dozens of literals (`"WAITING FOR INPUT"`, `"PROCESSING"`, `"REDEEM"`, `"BONUS PRIZE"`, etc.) | Title/sentence case at source; visual register preserved by surviving CSS `text-transform: uppercase` rules |
+| Redeem offer text (rendered) | `"30% OFF"`, `"FREE ITEM"` (shouty — no CSS uppercase on `.redeem-result-offer`) | `"30% off"`, `"Free item"` (intended cohesion improvement, matching run 6) |
+| Redeem `successMessage` | `(body.bonus_reward_text ?? "BONUS DROP").toUpperCase()` | `body.bonus_reward_text ?? "Bonus drop"` (no double-uppercase) |
+| Redeem no-input EmptyState | bare title only | title + description ("Type a customer's phone last four or a claim code…") |
+
+### Design.md updated?
+**No.** All changes conformed to existing v12 tokens — `--snow`, `--ink`, `--ink-3`, `--char`, `--surface-3`, `--font-mono`, `--font-display`, `--r-sm`, `--r-md`, `--r-full`, `--spring`, hover bottom-right `translate(1px, 1px)` per § 9.0. No new tokens. `Design.md` still in user WIP state — left untouched.
+
+### Subagents used
+- **3 parallel Frontend Implementation subagents** (Claude Code `general-purpose`):
+  - **Agent A** — owned modal focus trap across `Modal.tsx`, `ApplicantDetailDialog.tsx`, `LocationDetailDialog.tsx`.
+  - **Agent B** — owned dashboard see-more unification + InboxCard empty state across all 5 dashboard `.tsx` files + `inbox-card.css` / `active-campaigns.css` / `location-card.css`.
+  - **Agent C** — owned redeem PageHeader migration + ALL-CAPS normalization across `redeem/page.tsx` + `redeem.css`.
+  - Each got a self-contained prompt with explicit "files you OWN" + "files you must NOT touch" lists. Worktree skipped per the tiny-task carve-out (small disjoint diffs, unambiguous file ownership, prompt-level isolation).
+- **Verification subagent** (Claude Code `general-purpose`) — independent read-only pass against a 12-item checklist; ran `npx tsc --noEmit`, structural checks on each modal's useEffect (capture/cycling/restoration), markup check on each of the 5 dashboard tiles, CSS rule presence/absence checks on the 3 dashboard CSS files, raw-hex sweep, redeem PageHeader presence, redeem ALL-CAPS sweep, redeem CSS deletion confirmation, redeem `.toUpperCase()` removal check, diff scope assertion.
+
+Per task spec: **NO Codex subagents used.** All implementation, audit, design review, and verification work performed by Claude Code's own `general-purpose` subagents.
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` exit 0.
+- Modal focus trap: all three files import `useRef`, capture `document.activeElement` on open, handle Tab/Shift+Tab, restore focus in cleanup, preserve Esc/scroll-lock/initial-focus behavior.
+- Dashboard see-more: all 5 tiles use `<span aria-hidden="true">↗</span>` + existing `aria-label`s. No SVG/`⋯`/`...`/`More` text remaining.
+- Dashboard CSS: `.ib-empty` block has the 4 new rules incl. hover translate + focus-visible outline; `.ac-more-icon` removed; `.lc-more` reshaped to 32×32 circle. No raw hex.
+- InboxCard empty: 3-part block with `.ib-empty-cta` Link to `/merchant/messages`.
+- Redeem PageHeader: import + JSX present; old bespoke header gone.
+- Redeem ALL-CAPS sweep: 0 user-facing literals remaining (only `POST`, `JSON.stringify`, `encodeURIComponent` — technical identifiers — and the BOGO acronym).
+- Redeem CSS: 4 deleted blocks confirmed gone; all surviving uppercase rules intact.
+- `.toUpperCase()` removed from `successMessage` builder.
+- Diff scope: only the expected 13 files modified by this run + 3 pre-existing user WIP files untouched.
+- Independent verification subagent: 11/11 actionable items PASS, item 12 (browser preview) skipped per checklist allowance for runtime-style edits.
+
+No round 2 needed.
+
+### Commits
+- `ca740570` — fix(merchant): add Tab focus trap + previous-focus restoration to modals (WCAG 2.4.11) (3 files, +122/-3)
+- `8cdbdad7` — fix(merchant): unify dashboard see-more affordance to ↗ + promote InboxCard empty state (8 files, +59/-31)
+- `e396eb39` — fix(merchant): migrate redeem page to shared <PageHeader> + drop ALL-CAPS source strings (2 files, +40/-74)
+- (this progress note's commit hash filled in by the next entry)
+
+### Unresolved / deferred (carried forward)
+1. **Bespoke buttons** — only **2 remaining**, both genuinely bespoke and approved exceptions:
+   - `.pay-method-add` — drop-zone tile affordance (dashed border, 198px min-height).
+   - `.msg-composer-send` — circular send button (44×44 to satisfy WCAG, geometry genuinely unique).
+   Formalising in Design.md § 9 as named exceptions remains **blocked** by user's WIP `Design.md`.
+2. **Mock data leaks**: dashboard inbox/locations always pulls mock; analytics trend deltas hardcoded; settings DEFAULT_TEAM ships fake names; locations detail `trendSeries` hardcoded. Defer until backend lands.
+3. **Payments↔Billing merger candidate** — both pages overlap heavily on wallet/top-up/methods/history. With tone register + PageHeader cohesion now aligned across all merchant pages, the page-header voice is consistent; the structural merger remains a future high-leverage cleanup.
+4. **PosterPreview orphans** — `components/merchant/qr/PosterPreview.tsx` and `app/merchant/qr-codes/PosterPreview.tsx` unused but contain real component code; likely WIP. Confirm deletability with user.
+5. **Lower-priority polish** (deferred from run 6's design review):
+   - Dashboard MTD Spend tile sits outside its 4-up grid as a 5th sibling — break in rhythm.
+   - Settings page lacks a top-bar/PageHeader-equivalent visual anchor at the top.
+   - Analytics 5 colored "bubble" decorations behind the chart legend violate § 2.6 (≤1 saturated moment per viewport).
+   - Notifications PageHeader has only `title` slot used (no eyebrow/subtitle).
+   - Empty `<div>` spacers (`pay-section-gap-sm` / `pay-section-gap-lg`) should be margin tokens, not DOM nodes.
+6. **Mobile redesigns needed**: Locations, Campaigns detail right-rail, Settings sidebar, Messages split (currently desktop-squeezed-down).
+7. **Confirmed clean** (no need to re-check):
+   - Zero broken `<Link href>` to `/merchant/*` routes.
+   - Zero `<button>` without `onClick`.
+   - Zero `href="#"` patterns.
+   - Modals use `role="dialog"` + `aria-modal` + `aria-label` + Esc + Tab trap + focus restoration (this run closed the trap gap).
+   - Zero `style={{}}` blocks in `settings/page.tsx`.
+   - Zero raw hex in merchant tree except 2 documented Leaflet runtime sites (`LocationsMap.tsx:27`, `LocationMapInner.tsx:32`).
+   - One unified see-more affordance (`↗`) across all 5 dashboard tiles (this run).
+   - Single canonical `<PageHeader>` pattern across all merchant pages (this run closed the redeem gap).
+   - Single tone register (Title/sentence case at source; CSS-applied uppercase only where appropriate).
+
+### Where the next AI should pick up
+**Highest-impact next batches (in order)**:
+1. **Lower-priority polish from item 5** — small mechanical edits (Notifications PageHeader eyebrow/subtitle slots, Settings PageHeader visual anchor, MTD Spend tile rhythm fix, analytics chart-bubble desaturation, replace empty-div spacers with margin tokens). Each is a tiny well-scoped diff.
+2. **Mobile redesign pass** for Settings sidebar (the most painful one — sidebar+forms layout doesn't gracefully collapse), then Locations / Campaigns detail / Messages.
+3. **Decide on the 2 remaining bespoke buttons** — formalise `.pay-method-add` + `.msg-composer-send` in Design.md § 9 as named exceptions (run after a clean Design.md commit).
+4. **Wire dashboard inbox/locations + analytics trend deltas to real API** once backend endpoints are live.
+5. **Payments↔Billing merger** — risky but high-leverage cleanup once the wallet UX direction is decided.
+
+**Reference docs the next AI must read first**: `Design.md` (v12 — § 8.4 tone register, § 9 button system, § 9.0 hover signature), this file's most recent entries (runs 6 + 7), `app/globals.css` (token source of truth), the most recent commits (`e396eb39`, `8cdbdad7`, `ca740570`).
+
+---
+
 ## 2026-05-02 (run 6, late overnight) — Tone register cohesion + accessibility/touch-target fixes + last hex swap
 
 ### Run timing
