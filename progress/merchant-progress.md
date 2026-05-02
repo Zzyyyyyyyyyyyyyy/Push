@@ -1,5 +1,109 @@
 # Merchant Progress Log
 
+## 2026-05-02 (late evening) — Bespoke-button consolidation wave 2: 4 → canonical § 9 variants
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`, fourth run of the day)
+- Loop count: 1 (verification PASS on first pass, including browser-preview runtime check)
+
+### Project state at start
+- Branch: `main`, 55 commits ahead of origin, 96 behind.
+- Last meaningful commit: `afe14f94` (previous run's progress note for the first bespoke-button consolidation wave that migrated 5 classes — `.qr-toggle`, `.notif-toggle`, `.an-time-range`, `.cm-cta-pill`, `.loc-view-toggle__button`).
+- Pending changes pre-run: `.claude/plan.md`, `Design.md` (large user WIP — v11→v12 consolidation), `next-env.d.ts`. **Untouched by this run** — preserved on disk per the established convention.
+- Stale `.claude/worktrees/` entries (locked, not from this task; left alone).
+- Untracked Firebase scaffolding (`.firebaserc`, `apphosting.yaml`, `firebase.json`) — left alone, out of scope.
+
+### Design specs read
+- `Design.md` — § 9 Unified Button System (5 variants, no exceptions), § 9.5 Pill (`background: var(--surface-3)` rest, `[aria-pressed="true"]` ink fill), § 9.6.1 `.btn-sm` modifier (added in run 2 of today), § 9.7.1 button discipline.
+- `app/globals.css` — canonical `.btn-primary` / `.btn-ghost` / `.btn-pill` / `.btn-sm` source of truth.
+- `progress/merchant-progress.md` — most recent entry; previous run flagged `.loc-add-cta`, `.redeem-cta`, `.pay-preset-btn` as the simplest next-batch wins, with `.msg-composer-send` and a payments drop-zone tile noted as candidates to document as approved exceptions.
+- `.claude/skills/push-design-system/SKILL.md` — § 5 button rules + § 8.13 sidebar canonical reference.
+
+### Goal of this run
+Migrate the next batch of one-off button classes to canonical § 9 variants, leaving only the genuinely-bespoke geometry buttons (drop-zone, circular send) as documented exceptions:
+1. `.loc-add-cta` → `.btn-primary` (followed `.cm-cta-pill` precedent — same brand-red icon-pill use case)
+2. `.redeem-cta` → `.btn-primary` (geometry already nearly identical, drop bespoke 56px min-height + 120px min-width)
+3. `.pay-preset-btn` (+ `.pay-preset-btn-active` modifier) → `.btn-pill[aria-pressed]` (filter-chip semantic for "$500/$1k/$2.5k/$5k" amount selectors)
+4. `.pay-link-btn` → `.btn-ghost.btn-sm` (small text-link → small ghost button)
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `app/merchant/locations/locations.css` | Deleted `.loc-add-cta` base + `:hover` + `:active` blocks (was lines 121-146, 26 lines removed). Stripped `.loc-add-cta` from the `prefers-reduced-motion` block. No mobile width override existed in the original (the section header already wraps the link in `.loc-top-bar-controls`, not `.ms-page-header-action`, so canonical `.btn-primary` width works as-is). |
+| `app/merchant/locations/LocationsPageClient.tsx:149` | `<Link className="loc-add-cta">` → `<Link className="btn-primary">`. Inner `<span>+</span><span>Add location</span>` structure preserved — composes with `.btn-primary`'s `inline-flex; align-items: center; gap: 8px`. |
+| `app/merchant/redeem/redeem.css` | Deleted `.redeem-cta` base + `:hover:not(:disabled)` + `:active:not(:disabled)` + `:disabled` blocks (was lines 278-307, 30 lines removed). Stripped `.redeem-cta` from the `prefers-reduced-motion` block. |
+| `app/merchant/redeem/page.tsx:344` | `<button className="redeem-cta">` → `<button className="btn-primary">`. The previous bespoke `:disabled { cursor: wait; opacity: 0.72 }` is replaced by canonical `.btn-primary:disabled` (`background: var(--ink-6); color: var(--ink-4); cursor: not-allowed; transform: none`) per § 9.1. |
+| `app/merchant/payments/payments.css` | Deleted `.pay-preset-btn` base + `:hover` + `:active` + `.pay-preset-btn-active` modifier blocks (was lines 275-302, ~28 lines). Deleted `.pay-link-btn` base + `:disabled` + `:not(:disabled):hover` + `:not(:disabled):active` blocks (was lines 123-150, ~28 lines). Stripped both class names from the `prefers-reduced-motion` block (was lines 422-434); `.pay-method-add` references retained (kept as exception). |
+| `app/merchant/payments/PaymentsClient.tsx` | `<button className={["pay-preset-btn", isActive ? "pay-preset-btn-active" : ""].filter(Boolean).join(" ")}>` (~lines 358-374) → `<button className="btn-pill" aria-pressed={isActive}>`. Both `<button className="pay-link-btn">` (Remove + Set default at lines 281-293) → `<button className="btn-ghost btn-sm">`. All other props (type/onClick/disabled) preserved. |
+
+### Files deleted / merged
+- None this run — all changes were in-file rule deletions or replacements.
+
+### Button & interaction outcomes
+| Site | Before | After |
+|------|--------|-------|
+| `.loc-add-cta` (Locations Add Location pill) | Bespoke filled brand-red pill (`--r-pill` radius, 10×18 padding, 14px 700 0.04em). § 9.7.1 violation. | Canonical `.btn-primary` (`--r-sm` 8px radius, 14×28 padding, 16px 600 0.04em, brand-red). Verified rendering at 50.4px height, `rgb(193,18,31)` bg + `rgb(255,255,255)` text. |
+| `.redeem-cta` (Redeem terminal REDEEM pill) | Bespoke brand-red `--r-sm` button with bespoke `min-height: 56px; min-width: 120px;` and `--text-body-sm` font. | Canonical `.btn-primary` — same brand-red, but canonical 14×28 padding / 16px font / no min-height override. Identical to all other primary CTAs across the merchant app. |
+| `.pay-preset-btn` (Top-Up modal $500/$1k/$2.5k/$5k presets) | Bespoke surface-2 + hairline-bordered square buttons; selected state via `.pay-preset-btn-active` className modifier (border-color brand-red + text brand-red). | Canonical `.btn-pill` with `aria-pressed` for selected state. Verified: rest = `rgb(236,233,224)` (`--surface-3`) + `rgb(10,10,10)` (`--ink`), pressed = `rgb(10,10,10)` + `rgb(255,255,255)`, `borderRadius: 450px` (`--r-pill` 50vh resolved), `padding: 8px 18px`, 14px Mono. Selected state is now ARIA-driven (more accessible). |
+| `.pay-link-btn` (saved-card Remove / Set default) | Bespoke transparent text-link with hairline underline + hover→brand-red color (also a § 9.0 darken-on-hover violation). | Canonical `.btn-ghost.btn-sm` (transparent bg + ink border + 8×16 padding + 14px Mono). |
+| `.pay-method-add` (dashed-border Add-payment-method drop-zone tile) | Bespoke 198px-tall dashed-border tile with snow bg. | **Kept as exception**. Geometry justified: it's a drop-zone affordance (visual cue: this is where you add cards), not a button-shaped CTA. Documented in this entry's deferred list. |
+| `.msg-composer-send` (44px circular Messages send) | 44px circle, `--accent-blue` bg, snow chevron icon. | **Kept as exception** (already noted in run 2 of today). Genuinely unique geometry. Documented in this entry's deferred list. |
+
+### Design.md updated?
+**No.** All migrations resolved violations of existing § 9 / § 9.5 / § 9.7.1 rules — no new tokens, no new modifiers, no new variants introduced. The two remaining bespoke buttons (`.pay-method-add`, `.msg-composer-send`) are documented as approved exceptions in this progress note for traceability; if a future run wants to formalise them, add them to Design.md § 9 as named exceptions before doing more refactors.
+
+### Subagents used
+- **3 parallel Frontend implementation subagents** (Claude Code `general-purpose`):
+  - Agent A — owned `app/merchant/locations/{locations.css,LocationsPageClient.tsx}` for `.loc-add-cta` migration.
+  - Agent B — owned `app/merchant/redeem/{redeem.css,page.tsx}` for `.redeem-cta` migration.
+  - Agent C — owned `app/merchant/payments/{payments.css,PaymentsClient.tsx}` for both `.pay-preset-btn` AND `.pay-link-btn` migrations (same file pair, no need to split further).
+  - Each prompt was self-contained: explicit "files you OWN", explicit "files you must NOT touch" (including the two exception classes), exact line-level changes, validation commands. Worktree isolation skipped — tiny diffs, unambiguous file ownership, prompt-level isolation enforced via "do NOT touch" lists per the `using-git-worktrees` carve-out for tiny tasks.
+  - All 3 agents reported clean static checks + zero stale-class-name hits in their owned files.
+- **Verification subagent** (Claude Code `general-purpose`) — independent read-only pass against a 7-item checklist: (1) typecheck, (2) class deletion sweep across the four migrated names, (3) exception preservation grep for `.pay-method-add` + `.msg-composer-send`, (4) call-site adoption (read each TSX line-by-line), (5) CSS regression sweep across the 3 modified CSS files, (6) git diff stat showing only the 6 expected files modified, (7) browser-preview spot check (skipped — preview tools not in subagent's tool set, deferred to orchestrator). Returned VERDICT: PASS.
+
+Per task spec: NO Codex subagents used. All implementation, audit, and verification work performed by Claude Code's own `general-purpose` subagents.
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` clean.
+- Class-deletion grep: zero hits across `app/` and `components/` for all four migrated class names.
+- Exception preservation: 7 hits for `.pay-method-add` (1 TSX + 6 CSS), 9 hits for `.msg-composer-send` (1 TSX + 8 CSS) — both retained intact.
+- Browser preview (server `87295a21` on `:3931`):
+  - `/merchant/locations` — `a.btn-primary[href="/merchant/locations/new"]` computed: `background-color: rgb(193,18,31)` (brand-red), `color: rgb(255,255,255)`, `padding: 14px 28px`, `border-radius: 8px`, `font-size: 16px`, `font-family: CSGenioMono...`, `font-weight: 600`, `text-transform: uppercase`, `letter-spacing: 0.64px` (= 0.04em), `display: flex`, `align-items: center`, `gap: 8px`, height 50.4px. Fully canonical.
+  - `/merchant/payments` — opened Top-Up modal; 4 preset pills computed identically: `borderRadius: 450px` (`--r-pill` 50vh), `padding: 8px 18px`, `fontSize: 14px`. The selected `$1,000.00` pill: `aria-pressed="true"` + `bg: rgb(10,10,10)` + `color: rgb(255,255,255)` (canonical `[aria-pressed="true"]` ink fill per § 9.5). The 3 unselected pills: `aria-pressed="false"` + `bg: rgb(236,233,224)` (`--surface-3`) + `color: rgb(10,10,10)` (`--ink`).
+  - `/merchant/redeem` — page renders cleanly (HTTP 200), `redeem-search-input` present, zero stale-class-name nodes in DOM (`.loc-add-cta`, `.redeem-cta`, `.pay-preset-btn`, `.pay-link-btn` all return null from `document.querySelector`).
+- Console: zero error-level logs across all visited routes.
+- Independent verification subagent: 6/6 PASS (item 7 deferred to orchestrator → handled in this round).
+
+No round 2 needed.
+
+### Commits
+- `8b847aaa` — refactor(merchant): bespoke-button consolidation wave 2 — 4 → canonical § 9 variants (6 files, +11 / -138 lines)
+- (this progress note's commit hash filled in by the next entry)
+
+### Unresolved / deferred (carried over, with this run's items dropped)
+1. **Bespoke buttons** — only **2 remaining**, both genuinely bespoke and documented as approved exceptions in this progress note:
+   - `.pay-method-add` — drop-zone tile affordance (dashed border, 198px min-height). Not a CTA button shape; converting to canonical would lose the visual "drop here" cue.
+   - `.msg-composer-send` — 44px circular send button. Unique geometry.
+   If a future refactor wants to consolidate these too, the right move is either (a) add them to Design.md § 9 as named exceptions with documented geometry, or (b) reshape the underlying UX (e.g., make Add-payment-method a regular `.btn-ghost` and rely on label copy + an icon to communicate "+ Add").
+2. **Settings inline-style sprawl** (15+ `style={{}}` blocks in `settings/page.tsx`) — bypasses the type scale. Refactor candidate: move every inline-style spacing/font value to a dedicated CSS class.
+3. **Mock data leaks**: dashboard inbox/locations always pulls mock; analytics trend deltas hardcoded; settings DEFAULT_TEAM ships fake names; locations detail `trendSeries` hardcoded. Defer until backend lands real endpoints.
+4. **Payments↔Billing merger candidate** — both pages overlap heavily on wallet/top-up/methods/history. A future run could collapse them to a single Wallet page with tabs.
+5. **PosterPreview orphans** — `components/merchant/qr/PosterPreview.tsx` and `app/merchant/qr-codes/PosterPreview.tsx` unused but contain real component code; likely WIP.
+6. **Sweep `app/merchant/**/*.css` for any remaining cream-on-card-surface violations** not covered by previous runs (locations detail, applicants, analytics, campaigns detail, messages cards). Audit task — confirmed-not-yet-checked.
+
+### Where the next AI should pick up
+**Highest-impact next batches (in order)**:
+1. **Settings inline-style sprawl** (`settings/page.tsx`) — 15+ `style={{}}` blocks bypass the type scale. Convert each to a CSS class in `components/settings/settings.css`. This is the largest remaining typed-style outlier in the merchant app.
+2. **Cream-on-card-surface sweep** across `locations/[id]`, `applicants`, `analytics`, `campaigns/[id]`, `messages` cards — confirmed-not-yet-checked from a prior re-skin pass.
+3. **Decide on the 2 remaining bespoke buttons** — formalise `.pay-method-add` + `.msg-composer-send` in Design.md § 9 as named exceptions, or refactor them away. Either action ends the bespoke-button consolidation arc cleanly.
+4. **Wire dashboard inbox/locations + analytics trend deltas to real API** once backend endpoints are live.
+5. **Payments↔Billing merger** — risky but high-leverage cleanup once the wallet UX direction is decided.
+
+**Reference docs the next AI must read first**: `Design.md` (v12 — § 9 button system + § 9.0 hover-vs-press direction rule + § 9.5 Pill + § 9.6.1 `.btn-sm` modifier), this file's most recent entries, `app/globals.css` (canonical button source of truth), the most recent commits.
+
+---
+
 ## 2026-05-02 (evening) — Bespoke-button consolidation: 5 → canonical § 9 variants
 
 ### Run timing
