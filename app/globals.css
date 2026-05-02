@@ -102,6 +102,7 @@
   --hairline: rgba(10, 10, 10, 0.08);
   --hairline-2: rgba(10, 10, 10, 0.14);
   --hairline-dotted: repeating-linear-gradient(to right, rgba(10, 10, 10, 0.20) 0 4px, transparent 4px 8px);
+  --scrim: rgba(10, 10, 10, 0.45);
 
   --brand-red: #c1121f;
   --brand-red-deep: #9b0e19;

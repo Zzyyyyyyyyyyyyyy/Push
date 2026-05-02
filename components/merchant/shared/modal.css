@@ -2,7 +2,7 @@
   align-items: center;
   animation: ms-modal-fade-in 320ms ease both;
   backdrop-filter: blur(8px);
-  background: rgba(10, 10, 10, 0.45);
+  background: var(--scrim);
   display: grid;
   inset: 0;
   justify-items: center;
