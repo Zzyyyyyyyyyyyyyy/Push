@@ -259,7 +259,9 @@ export default function MessagesClient({
           />
         </div>
       ) : (
-        <div className="msg-layout">
+        <div
+          className={`msg-layout ${activeThreadId ? 'msg-layout--chat-only' : 'msg-layout--list-only'}`}
+        >
           {/* Conversation list (left) */}
           <aside className="msg-sidebar" aria-label="Conversation list">
             {filteredThreads.length === 0 ? (
@@ -321,6 +323,24 @@ export default function MessagesClient({
             {activeThread ? (
               <>
                 <header className="msg-chat-head">
+                  <button
+                    type="button"
+                    className="msg-chat-back"
+                    onClick={() => setActiveThreadId(null)}
+                    aria-label="Back to conversations"
+                  >
+                    <svg
+                      viewBox="0 0 16 16"
+                      width="16"
+                      height="16"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path d="M10 4 6 8l4 4" />
+                    </svg>
+                  </button>
                   <div className="msg-chat-head-avatar" aria-hidden="true">
                     {otherParticipant?.avatar ? (
                       <img src={otherParticipant.avatar} alt="" loading="lazy" />
