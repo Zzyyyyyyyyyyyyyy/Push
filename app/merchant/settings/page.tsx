@@ -888,7 +888,7 @@ export default function MerchantSettingsPage() {
         return (
           <>
             <PageHeader
-              eyebrow="SETTINGS"
+              eyebrow="Settings"
               title={SECTION_COPY.business.title}
               subtitle={SECTION_COPY.business.description}
             />
@@ -974,7 +974,7 @@ export default function MerchantSettingsPage() {
         return (
           <>
             <PageHeader
-              eyebrow="SETTINGS"
+              eyebrow="Settings"
               title={SECTION_COPY.team.title}
               subtitle={SECTION_COPY.team.description}
             />
@@ -1055,7 +1055,7 @@ export default function MerchantSettingsPage() {
         return (
           <>
             <PageHeader
-              eyebrow="SETTINGS"
+              eyebrow="Settings"
               title={SECTION_COPY.notifications.title}
               subtitle={SECTION_COPY.notifications.description}
             />
@@ -1125,7 +1125,7 @@ export default function MerchantSettingsPage() {
         return (
           <>
             <PageHeader
-              eyebrow="SETTINGS"
+              eyebrow="Settings"
               title={SECTION_COPY.billing.title}
               subtitle={SECTION_COPY.billing.description}
             />
@@ -1165,7 +1165,7 @@ export default function MerchantSettingsPage() {
         return (
           <>
             <PageHeader
-              eyebrow="SETTINGS"
+              eyebrow="Settings"
               title={SECTION_COPY["api-keys"].title}
               subtitle={SECTION_COPY["api-keys"].description}
             />
@@ -1245,7 +1245,7 @@ export default function MerchantSettingsPage() {
         return (
           <>
             <PageHeader
-              eyebrow="SETTINGS"
+              eyebrow="Settings"
               title={SECTION_COPY.privacy.title}
               subtitle={SECTION_COPY.privacy.description}
             />
@@ -1281,7 +1281,7 @@ export default function MerchantSettingsPage() {
         return (
           <>
             <PageHeader
-              eyebrow="SETTINGS"
+              eyebrow="Settings"
               title={SECTION_COPY.danger.title}
               subtitle={SECTION_COPY.danger.description}
               action={<StatusBadge status="closed">closed</StatusBadge>}
