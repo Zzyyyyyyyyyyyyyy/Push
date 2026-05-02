@@ -69,3 +69,27 @@ export type Analytics = {
   estimated_revenue: number;
   roi_multiple: number;
 };
+
+/* ── Dashboard-only preview shapes (Wave 1, consumed by Wave 2 sections) ── */
+
+export type InboxPreview = {
+  id: string;
+  creatorName: string;
+  creatorHandle: string;
+  initials: string;
+  active: boolean;
+  unreadCount: number;
+  lastMessagePreview: string;
+  lastMessageAt: string;
+};
+
+export type MerchantLocationPreview = {
+  id: string;
+  name: string;
+  neighborhood: string;
+  lat: number;
+  lng: number;
+  status: 'open' | 'closed';
+  scans_7d: number;
+  primary_campaign_status: 'active' | 'paused' | 'closed' | null;
+};

@@ -1,162 +1,822 @@
-/* Applicants — Push v12 Product UI register */
+/* Applicants — Push v12 Product UI register
+ * Stack:
+ *   1. PageHeader
+ *   2. 4 colored stat tiles
+ *   3. Status filter pills
+ *   4. Toast (optional)
+ *   5. TODAY'S PRIORITY QUEUE — large priority cards (top 4 pending by tier × match)
+ *   6. Toolbar — search + sort
+ *   7. ALL APPLICANTS section — overflow grid (filtered + sorted)
+ *
+ * Priority cards and grid cards share the same `.ap-applicant-card` /
+ * `.ap-priority-card` shell, differing only in size. Status conveyed via
+ * left 4px accent bar + top-right pill. Premium tiers (partner/closer)
+ * additionally earn a champagne ★ stamp.
+ */
+
 .ap-page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-6);
-}
-
-.ap-export-btn {
-  min-width: 150px;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  max-width: var(--container-max);
+  margin: 0 auto;
 }
 
 .ap-section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-2);
 }
 
+/*
+ * Top bar — compact replacement for <PageHeader>.
+ *   Left  : eyebrow + small title + total count
+ *   Right : search input + sort dropdown
+ *   No subtitle, no thick bottom border. The sidebar nav already
+ *   tells the merchant which page they're on.
+ */
+.ap-top-bar {
+  align-items: center;
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: space-between;
+  padding-bottom: var(--space-2);
+}
+
+.ap-top-bar-title {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ap-top-bar-eyebrow {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.ap-top-bar-h1 {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+  margin: 0;
+}
+
+.ap-top-bar-count {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.ap-top-bar-controls {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ── Stat tiles (top row) ────────────────────────────────────────────── */
+.ap-stat-grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.ap-stat-tile {
+  border-radius: var(--r-xl);
+  color: var(--snow);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: var(--space-11); /* 128px — tightened from 160px per user request */
+  overflow: hidden;
+  padding: var(--space-2) var(--space-3);
+  position: relative;
+  transition: transform 180ms var(--spring);
+}
+
+.ap-stat-tile:hover {
+  transform: translate(1px, 1px);
+}
+
+.ap-stat-tile:active {
+  transform: translate(2px, 2px) scale(0.98);
+}
+
+.ap-stat-tile--all {
+  background: var(--ink);
+}
+
+.ap-stat-tile--pending {
+  background: var(--accent-blue);
+}
+
+.ap-stat-tile--accepted {
+  background: var(--success);
+}
+
+.ap-stat-tile--declined {
+  background: var(--brand-red);
+}
+
+.ap-stat-icon {
+  height: 24px;
+  position: absolute;
+  right: var(--space-3);
+  stroke: var(--snow);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  top: var(--space-3);
+  width: 24px;
+}
+
+.ap-stat-value {
+  color: var(--snow);
+  font-family: var(--font-display);
+  font-size: clamp(40px, 5vw, 56px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 0.9;
+}
+
+.ap-stat-label {
+  color: var(--snow);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.3;
+  margin-top: var(--space-1);
+  text-transform: uppercase;
+}
+
+/* ── Filter row ──────────────────────────────────────────────────────── */
 .ap-filter-row {
   display: flex;
-  gap: var(--space-2);
   flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .ap-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .ap-toast {
   align-self: flex-start;
-  border: 1px solid var(--hairline);
-  background: var(--surface-2);
-  color: var(--ink);
+  background: var(--ink);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-2);
+  color: var(--snow);
   font-family: var(--font-mono);
-  font-size: var(--text-eyebrow);
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  padding: 10px 14px;
+  padding: var(--space-1) var(--space-2);
   text-transform: uppercase;
-  border-radius: var(--r-sm);
-  box-shadow: var(--shadow-1);
 }
 
-.ap-card-grid {
-  display: grid;
+/* ── Section heading (eyebrow + meta + optional right-side controls) ── */
+.ap-section-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: space-between;
+  margin-top: var(--space-2);
+}
+
+.ap-section-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ap-section-eyebrow {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  margin: 0;
+}
+
+.ap-section-meta {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+/* When filter pills live inside an .ap-section-head, let them flow tight */
+.ap-section-head .ap-filter-row {
+  flex: 0 1 auto;
+  margin: 0;
+}
+
+/* ── Priority queue (top of fold) ─────────────────────────────────────── */
+.ap-priority-section {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-2);
 }
 
-.ap-card {
-  background: var(--surface-2);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-md);
-  box-shadow: var(--shadow-1);
+/*
+ * Priority queue is a horizontally-scrolling rail.
+ * - Each card has a fixed flex-basis (no shrink) so layout stays stable.
+ * - scroll-snap-align:start gives a clean snap to each card.
+ * - Custom thin scrollbar (Webkit) so the affordance is visible but light.
+ */
+.ap-priority-grid {
   display: flex;
-  flex-direction: column;
+  flex-wrap: nowrap;
   gap: var(--space-3);
-  padding: var(--space-3);
-  transition: transform 180ms var(--spring), box-shadow 180ms ease;
-  cursor: pointer;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding-bottom: var(--space-1);
+  scroll-padding: var(--space-3);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hairline-2) transparent;
 }
 
-.ap-card:hover {
+.ap-priority-grid::-webkit-scrollbar {
+  height: 8px;
+}
+
+.ap-priority-grid::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ap-priority-grid::-webkit-scrollbar-thumb {
+  background: var(--hairline-2);
+  border-radius: var(--r-pill);
+}
+
+.ap-priority-grid::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-4);
+}
+
+/* ── Search + sort (live inside .ap-top-bar) ─────────────────────────── */
+.ap-search {
+  align-items: center;
+  background: var(--surface-3);
+  border-radius: var(--r-md);
+  display: flex;
+  flex: 0 1 280px;
+  gap: var(--space-1);
+  min-width: 200px;
+  padding: 0 var(--space-2);
+}
+
+.ap-search-icon {
+  align-items: center;
+  color: var(--ink-3);
+  display: inline-flex;
+  flex: 0 0 16px;
+  height: 16px;
+  width: 16px;
+}
+
+.ap-search-icon svg {
+  height: 16px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+  width: 16px;
+}
+
+.ap-search-input {
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+  flex: 1 1 auto;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 500;
+  height: 32px;
+  letter-spacing: 0;
+  min-width: 0;
+  outline: none;
+  padding: 0;
+}
+
+.ap-search-input::placeholder {
+  color: var(--ink-4);
+}
+
+.ap-sort {
+  align-items: center;
+  display: flex;
+  gap: var(--space-1);
+}
+
+.ap-sort-eyebrow {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ap-sort-select {
+  background: var(--surface-3);
+  border: 0;
+  border-radius: var(--r-md);
+  color: var(--ink);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  height: 32px;
+  letter-spacing: 0;
+  outline: none;
+  padding: 0 var(--space-2);
+}
+
+.ap-sort-select:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* ── Applicant card (shared shell — priority + grid variants) ─────────── */
+.ap-applicant-grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/*
+ * Card shared visual: white surface + shadow-2 + r-md.
+ *   - Status conveyed via 4px left accent bar (::before pseudo).
+ *   - Premium tier earns a champagne ★ stamp (StarStamp component).
+ *   - All measurements snap to 8px grid (gap 16, padding 24/32, etc.).
+ */
+.ap-applicant-card,
+.ap-priority-card {
+  background: var(--snow);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-2);
+  display: grid;
+  grid-template-rows: auto auto auto auto auto auto;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-3) calc(var(--space-3) + var(--space-1));
+  position: relative;
+  overflow: hidden;
+  transition: transform 180ms var(--spring);
+  --ap-accent-color: var(--accent-blue);
+}
+
+.ap-priority-card {
+  /* Priority cards live in a horizontal scroll rail (.ap-priority-grid),
+   * so they need a fixed width and must not shrink to fit the rail. */
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-3) var(--space-3) calc(var(--space-3) + var(--space-1));
+  min-height: var(--space-15);
+  flex: 0 0 360px;
+  scroll-snap-align: start;
+}
+
+.ap-applicant-card::before,
+.ap-priority-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background: var(--ap-accent-color);
+}
+
+.ap-applicant-card:hover,
+.ap-priority-card:hover {
   transform: translate(1px, 1px);
 }
 
-.ap-card:active {
+.ap-applicant-card:active,
+.ap-priority-card:active {
   transform: translate(2px, 2px) scale(0.98);
 }
 
-.ap-card-main {
+.ap-applicant-card--pending {
+  --ap-accent-color: var(--accent-blue);
+}
+
+.ap-applicant-card--accepted {
+  --ap-accent-color: var(--success);
+}
+
+.ap-applicant-card--declined {
+  --ap-accent-color: var(--brand-red);
+}
+
+.ap-applicant-card--shortlisted {
+  --ap-accent-color: var(--warning);
+}
+
+/* ── Card head ───────────────────────────────────────────────────────── */
+/*
+ * Corner stack (today badge + status pill) is absolute-positioned to the
+ * card's top-right (see .ap-card-corner below). The avatar+identity row
+ * doesn't reserve space for it — instead, the avatar+name row sits at the
+ * top with the meta line underneath, and corner pills overlay only the
+ * blank space above the meta line. This gives full width to long names.
+ */
+.ap-card-head {
   align-items: flex-start;
   display: grid;
   gap: var(--space-2);
-  grid-template-columns: 40px 1fr auto;
+  grid-template-columns: 56px 1fr;
+}
+
+.ap-priority-card .ap-card-head {
+  grid-template-columns: 64px 1fr;
 }
 
 .ap-avatar {
   align-items: center;
-  background: var(--brand-red);
+  background: var(--surface-3);
   border-radius: var(--r-full);
-  color: var(--snow);
+  color: var(--ink-3);
   display: inline-flex;
+  flex: 0 0 56px;
   font-family: var(--font-mono);
-  font-size: var(--text-eyebrow);
+  font-size: 14px;
   font-weight: 700;
-  height: 40px;
+  height: 56px;
   justify-content: center;
   letter-spacing: 0.04em;
-  width: 40px;
+  overflow: hidden;
+  width: 56px;
+}
+
+.ap-priority-card .ap-avatar {
+  flex: 0 0 64px;
+  font-size: 16px;
+  height: 64px;
+  width: 64px;
+}
+
+.ap-avatar img {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
 }
 
 .ap-identity {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 4px;
   min-width: 0;
 }
 
 .ap-name {
+  align-items: center;
   color: var(--ink);
+  display: flex;
   font-family: var(--font-display);
-  font-size: var(--text-h5);
+  font-size: 18px;
   font-weight: 700;
-  letter-spacing: -0.005em;
-  line-height: 1.3;
+  gap: var(--space-1);
+  letter-spacing: -0.01em;
+  line-height: 1.2;
   margin: 0;
 }
 
-.ap-meta {
+.ap-priority-card .ap-name {
+  font-size: 20px;
+}
+
+.ap-name-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ap-handle {
   color: var(--ink-3);
   font-family: var(--font-mono);
-  font-size: var(--text-small);
-  letter-spacing: 0.02em;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.3;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ap-meta-line {
+  color: var(--ink-4);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   line-height: 1.4;
   margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.ap-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.ap-roi {
+/* ── Card corner: TODAY badge + status pill, absolutely positioned ───── */
+.ap-card-corner {
   align-items: flex-end;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding-left: var(--space-2);
+  gap: var(--space-1);
+  position: absolute;
+  right: var(--space-3);
+  top: var(--space-3);
+  z-index: 1;
 }
 
-.ap-roi-value {
+.ap-priority-card .ap-card-corner {
+  top: var(--space-4);
+}
+
+.ap-today-badge {
+  background: var(--warning);
+  border-radius: var(--r-sm);
   color: var(--ink);
-  font-family: var(--font-display);
-  font-size: var(--text-h3);
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  line-height: 1;
-}
-
-.ap-roi-label {
-  color: var(--ink-3);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.12em;
+  padding: 2px 8px;
   text-transform: uppercase;
 }
 
-.ap-actions {
+/* ── Premium tier ★ stamp (champagne) ────────────────────────────────── */
+.ap-tier-stamp {
+  align-items: center;
+  color: var(--champagne);
+  display: inline-flex;
+  flex: 0 0 16px;
+  height: 16px;
+  width: 16px;
+}
+
+.ap-tier-stamp svg {
+  height: 16px;
+  width: 16px;
+}
+
+/*
+ * Status pill — top-right of card head. Static (no hover shift).
+ *   accepted → --success
+ *   pending  → --accent-blue (per reference image)
+ *   declined → --brand-red
+ *   shortlisted → --warning + --ink (orange + dark for AA contrast)
+ */
+.ap-status-pill {
+  align-items: center;
+  border-radius: var(--r-sm);
+  display: inline-flex;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  gap: 6px;
+  letter-spacing: 0.12em;
+  padding: 4px 10px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ap-status-pill::before {
+  background: currentColor;
+  border-radius: var(--r-full);
+  content: '';
+  display: block;
+  height: 6px;
+  width: 6px;
+}
+
+.ap-status-pill--accepted {
+  background: var(--success);
+  color: var(--snow);
+}
+
+.ap-status-pill--pending {
+  background: var(--accent-blue);
+  color: var(--snow);
+}
+
+.ap-status-pill--declined {
+  background: var(--brand-red);
+  color: var(--snow);
+}
+
+.ap-status-pill--shortlisted {
+  background: var(--warning);
+  color: var(--ink);
+}
+
+/* ── Match Score block (eyebrow + value + progress bar) ─────────────── */
+.ap-match-block {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ap-match-head {
+  align-items: baseline;
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+}
+
+.ap-match-eyebrow {
+  color: var(--ink-3);
+  cursor: help;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.ap-match-value {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+.ap-priority-card .ap-match-value {
+  font-size: 24px;
+}
+
+.ap-match-bar {
+  background: var(--surface-3);
+  border-radius: var(--r-pill);
+  height: 6px;
+  overflow: hidden;
+  width: 100%;
+}
+
+.ap-match-bar-fill {
+  background: var(--ap-accent-color);
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+  transition: width 240ms var(--spring);
+}
+
+/* ── Sample work thumbnails (3-up row) ──────────────────────────────── */
+.ap-thumb-row {
+  display: grid;
+  gap: var(--space-1);
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.ap-thumb {
+  background: var(--surface-3);
+  border-radius: var(--r-sm);
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 1 / 1;
+  width: 100%;
+}
+
+.ap-thumb img {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+/* ── Cover letter (priority cards only) ─────────────────────────────── */
+.ap-cover-letter {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.45;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* ── Footer stats + actions ─────────────────────────────────────────── */
+.ap-card-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.ap-stat-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ap-stat-eyebrow {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.ap-stat-num {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+.ap-stat-num--small {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ap-card-foot {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-2);
 }
 
+.ap-meta {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  justify-content: space-between;
+}
+
+.ap-applied-at {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+.ap-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
 .ap-action-btn {
-  min-width: 116px;
+  font-size: 12px;
+  justify-content: center;
+  min-height: 32px;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
 }
 
 .ap-action-btn:disabled {
@@ -165,47 +825,56 @@
   transform: none !important;
 }
 
-.ap-action-link {
-  align-items: center;
-  display: inline-flex;
-  justify-content: center;
-  text-decoration: none;
+/* ── Responsive ─────────────────────────────────────────────────────── */
+@media (max-width: 767px) {
+  /* Tighten card width on mobile so 2 fit in the visible rail per snap. */
+  .ap-priority-card {
+    flex-basis: 280px;
+  }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1199px) {
+  .ap-applicant-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
   .ap-page {
-    padding: var(--space-4) var(--space-3);
+    padding: var(--space-2);
   }
 
-  .ap-card {
-    padding: var(--space-3);
+  .ap-stat-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
+}
 
-  .ap-card-main {
-    grid-template-columns: 40px 1fr;
+@media (max-width: 599px) {
+  .ap-applicant-grid {
+    grid-template-columns: 1fr;
   }
+}
 
-  .ap-roi {
-    align-items: flex-start;
-    grid-column: 1 / -1;
-    padding-left: 0;
-  }
-
-  .ap-roi-value {
-    font-size: 24px;
-  }
-
-  .ap-export-btn {
-    min-width: 0;
+@media (max-width: 479px) {
+  .ap-stat-grid {
+    grid-template-columns: 1fr;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ap-card {
+  .ap-applicant-card,
+  .ap-priority-card,
+  .ap-stat-tile,
+  .ap-match-bar-fill {
     transition: none !important;
   }
-  .ap-card:hover,
-  .ap-card:active {
+
+  .ap-applicant-card:hover,
+  .ap-applicant-card:active,
+  .ap-priority-card:hover,
+  .ap-priority-card:active,
+  .ap-stat-tile:hover,
+  .ap-stat-tile:active {
     transform: none !important;
   }
 }

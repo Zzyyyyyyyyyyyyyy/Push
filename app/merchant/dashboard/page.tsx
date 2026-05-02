@@ -1,8 +1,15 @@
 import { api, getAttributionSummary } from '@/lib/data/api-client';
 import { CampaignStatus, type Campaign as MerchantCampaign } from '@/lib/data/types';
 import type { MockApplication } from '@/lib/data/mock-applications';
+import { getMockInboxConversations } from '@/lib/data/mock-inbox';
+import { MOCK_LOCATIONS } from '@/lib/merchant/mock-locations';
 import DashboardClient, { type DashboardState } from './DashboardClient';
-import type { Application, Campaign } from './types';
+import type {
+  Application,
+  Campaign,
+  InboxPreview,
+  MerchantLocationPreview,
+} from './types';
 
 function mapApplicationStatus(status: MockApplication['status']): Application['status'] {
   if (status === 'accepted') return 'accepted';
@@ -49,11 +56,39 @@ function mapCampaigns(campaigns: MerchantCampaign[]): Campaign[] {
   }));
 }
 
+function loadInbox(): InboxPreview[] {
+  return getMockInboxConversations().map((conversation) => ({
+    id: conversation.id,
+    creatorName: conversation.creatorName,
+    creatorHandle: conversation.creatorHandle,
+    initials: conversation.initials,
+    active: conversation.active,
+    unreadCount: conversation.unreadCount,
+    lastMessagePreview: conversation.lastMessagePreview,
+    lastMessageAt: conversation.lastMessageAt,
+  }));
+}
+
+function loadLocations(): MerchantLocationPreview[] {
+  return MOCK_LOCATIONS.map((location) => ({
+    id: location.id,
+    name: location.name,
+    neighborhood: location.neighborhood,
+    lat: location.lat,
+    lng: location.lng,
+    status: location.status,
+    scans_7d: location.scans_7d,
+    primary_campaign_status: location.primary_campaign_status,
+  }));
+}
+
 const INITIAL_STATE: DashboardState = {
   campaigns: [],
   applications: [],
   mtdSpend: 0,
   totalReach: 0,
+  inbox: [],
+  locations: [],
 };
 
 async function getDashboardData(): Promise<DashboardState> {
@@ -77,9 +112,11 @@ async function getDashboardData(): Promise<DashboardState> {
       applications: mapApplications(applicantsResult.data),
       mtdSpend: Number.isFinite(summary.revenue_attributed) ? summary.revenue_attributed : 0,
       totalReach: Number.isFinite(summary.scans) ? summary.scans : 0,
+      inbox: loadInbox(),
+      locations: loadLocations(),
     };
   } catch {
-    return INITIAL_STATE;
+    return { ...INITIAL_STATE, inbox: loadInbox(), locations: loadLocations() };
   }
 }
 

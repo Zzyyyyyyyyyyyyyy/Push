@@ -115,16 +115,25 @@
   --champagne-light: #e8dcc3;
   --champagne-tint: rgba(191, 161, 112, 0.14);
 
+  /* Status semantics (DESIGN.md § 2.5) */
+  --success: #34c759;
+  --success-dark: #1f7a39;
+  --success-tint: rgba(52, 199, 89, 0.10);
+  --warning: #ff9500;
+  --warning-tint: rgba(255, 149, 0, 0.10);
+  --error: #c1121f; /* alias of --brand-red for form/validation contexts */
+
   --editorial-blue: #1e5fad;
   --editorial-blue-deep: #144a8a;
   --editorial-blue-tint: rgba(30, 95, 173, 0.10);
   --editorial-pink: #e8447d;
   --editorial-pink-deep: #c8336a;
-  --ga-orange: #ff5e2b;
-  --ga-orange-deep: #d94215;
-  --ga-orange-tint: rgba(255, 94, 43, 0.12);
-  --ga-green: #4ade80;
-  --ga-sky: #93c5fd;
+  /* GA Tri-Color nav (DESIGN.md § 2.4 — Figma node 1:42 source-of-truth hex) */
+  --ga-orange: #ff5700;
+  --ga-orange-deep: #cc4500;
+  --ga-orange-tint: rgba(255, 87, 0, 0.12);
+  --ga-green: #32ce57;
+  --ga-sky: #a3caff;
 
   --panel-butter: #fff2d5;
   --panel-peach: #fdbc97;

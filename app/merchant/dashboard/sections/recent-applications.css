@@ -1,0 +1,240 @@
+.ra-section {
+  width: 100%;
+}
+
+.ra-card {
+  background: var(--snow);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-2);
+  padding: 24px;
+  width: 100%;
+}
+
+.ra-header {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.ra-eyebrow {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.3;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.ra-more {
+  align-items: center;
+  background: var(--snow);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-full);
+  color: var(--ink);
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  height: 32px;
+  justify-content: center;
+  line-height: 1;
+  text-decoration: none;
+  transition: transform 180ms var(--spring);
+  width: 32px;
+}
+
+.ra-more:hover {
+  transform: translate(1px, 1px);
+}
+
+.ra-more:active {
+  transform: translate(2px, 2px) scale(0.98);
+}
+
+.ra-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.ra-row {
+  align-items: center;
+  border-bottom: 1px solid var(--hairline);
+  color: inherit;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 40px minmax(0, 1fr) auto auto;
+  padding: 16px 0;
+  text-decoration: none;
+  transition: transform 180ms var(--spring);
+}
+
+.ra-row:last-child {
+  border-bottom: 0;
+}
+
+.ra-row:hover {
+  transform: translate(1px, 1px);
+}
+
+.ra-row:active {
+  transform: translate(2px, 2px) scale(0.98);
+}
+
+.ra-avatar {
+  align-items: center;
+  border-radius: var(--r-full);
+  display: inline-flex;
+  height: 40px;
+  justify-content: center;
+  overflow: hidden;
+  width: 40px;
+}
+
+.ra-avatar-image {
+  border-radius: var(--r-full);
+  display: block;
+  height: 40px;
+  object-fit: cover;
+  width: 40px;
+}
+
+.ra-avatar-fallback {
+  align-items: center;
+  background: var(--surface-3);
+  border-radius: var(--r-full);
+  color: var(--ink-3);
+  display: inline-flex;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  height: 40px;
+  justify-content: center;
+  line-height: 1;
+  width: 40px;
+}
+
+.ra-avatar-fallback[hidden] {
+  display: none;
+}
+
+.ra-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ra-name {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ra-meta {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ra-tier {
+  align-items: center;
+  display: inline-flex;
+  min-width: 0;
+}
+
+.ra-tier .ms-tier-badge {
+  border-radius: var(--r-pill);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+}
+
+.ra-status {
+  align-items: center;
+  border-radius: var(--r-sm);
+  color: var(--snow);
+  display: inline-flex;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  gap: 4px;
+  justify-content: center;
+  letter-spacing: 0.12em;
+  line-height: 1.3;
+  padding: 4px 10px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ra-status::before {
+  background: currentColor;
+  border-radius: var(--r-full);
+  content: '';
+  height: 8px;
+  width: 8px;
+}
+
+.ra-status--accepted {
+  background: var(--success);
+}
+
+.ra-status--pending {
+  background: var(--accent-blue);
+}
+
+.ra-status--rejected {
+  background: var(--brand-red);
+}
+
+.ra-empty {
+  padding-top: 16px;
+}
+
+@media (max-width: 767px) {
+  .ra-card {
+    padding: 20px;
+  }
+
+  .ra-row {
+    align-items: start;
+    gap: 8px 16px;
+    grid-template-areas:
+      "avatar copy status"
+      "avatar tier status";
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+  }
+
+  .ra-avatar {
+    grid-area: avatar;
+  }
+
+  .ra-copy {
+    grid-area: copy;
+  }
+
+  .ra-tier {
+    grid-area: tier;
+  }
+
+  .ra-status {
+    grid-area: status;
+  }
+
+  .ra-name {
+    font-size: 16px;
+  }
+}

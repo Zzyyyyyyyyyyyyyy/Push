@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { EmptyState, FilterTabs, ProgressBar, StatusBadge } from '@/components/merchant/shared';
+import { EmptyState, FilterTabs } from '@/components/merchant/shared';
 import { CampaignStatus, type Campaign } from '@/lib/data/types';
 
 interface CampaignsListClientProps {
@@ -11,47 +11,58 @@ interface CampaignsListClientProps {
 
 const TAB_ORDER = ['all', 'active', 'paused', 'draft', 'closed'] as const;
 type TabValue = (typeof TAB_ORDER)[number];
+type CardStatus = 'active' | 'paused' | 'draft' | 'closed';
+
+const STATUS_LABEL: Record<CardStatus, string> = {
+  active: 'Active',
+  paused: 'Paused',
+  draft: 'Draft',
+  closed: 'Closed',
+};
 
 function numberOrZero(value: number | null | undefined): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
-function formatUsd(value: number | null | undefined): string {
-  return `$${numberOrZero(value).toLocaleString('en-US')}`;
+function formatUsd(cents: number): string {
+  return `$${Math.round(cents / 100).toLocaleString('en-US')}`;
 }
 
-function formatDeadline(value: string | null | undefined): string {
-  if (!value) {
-    return 'No deadline';
-  }
-
-  return new Date(value).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
-
-function getBadgeStatus(status: Campaign['status']): 'active' | 'paused' | 'draft' | 'closed' {
+function getCardStatus(status: Campaign['status']): CardStatus {
   if (status === CampaignStatus.Completed || status === CampaignStatus.Cancelled) {
     return 'closed';
   }
-
   return status;
 }
 
-function getCategory(campaign: Campaign): string {
-  const tags = campaign.tags ?? [];
-  const value = tags.find((tag) => tag.trim());
-  return value ?? '—';
+function matchesTab(campaign: Campaign, tab: TabValue): boolean {
+  if (tab === 'all') return true;
+  return getCardStatus(campaign.status) === tab;
 }
 
-function matchesTab(campaign: Campaign, tab: TabValue): boolean {
-  if (tab === 'all') {
-    return true;
+function daysLeft(endDate: string): { value: string; eyebrow: string } {
+  const end = new Date(endDate).getTime();
+  if (Number.isNaN(end)) {
+    return { value: '—', eyebrow: 'DEADLINE' };
   }
+  const now = Date.now();
+  const diff = end - now;
+  if (diff <= 0) {
+    return { value: 'Ended', eyebrow: 'DEADLINE' };
+  }
+  const days = Math.ceil(diff / (24 * 60 * 60 * 1000));
+  return { value: `${days}d`, eyebrow: 'DAYS LEFT' };
+}
 
-  return getBadgeStatus(campaign.status) === tab;
+function categoryFromTags(tags: string[] | undefined): string | null {
+  if (!tags || tags.length === 0) return null;
+  const tag = tags[0];
+  if (!tag) return null;
+  return tag.charAt(0).toUpperCase() + tag.slice(1);
+}
+
+function imageInitial(title: string): string {
+  return title.trim().charAt(0).toUpperCase() || 'C';
 }
 
 export function CampaignsListClient({ campaigns }: CampaignsListClientProps) {
@@ -73,9 +84,13 @@ export function CampaignsListClient({ campaigns }: CampaignsListClientProps) {
   );
 
   return (
-    <section className="cl-list-section">
+    <section className="cm-list-section">
       <FilterTabs
-        tabs={TAB_ORDER.map((tab) => ({ value: tab, label: tab, count: tabCounts[tab] }))}
+        tabs={TAB_ORDER.map((tab) => ({
+          value: tab,
+          label: tab.toUpperCase(),
+          count: tabCounts[tab],
+        }))}
         value={activeTab}
         onChange={(value) => setActiveTab(value as TabValue)}
       />
@@ -88,40 +103,54 @@ export function CampaignsListClient({ campaigns }: CampaignsListClientProps) {
           ctaHref="/merchant/campaigns/new"
         />
       ) : (
-        <div className="cl-list">
+        <div className="cm-card-grid">
           {filtered.map((campaign) => {
-            const budgetTotal = numberOrZero(campaign.budget_total);
-            const budgetRemaining = Math.max(numberOrZero(campaign.budget_remaining), 0);
-            const budgetUsed = Math.max(budgetTotal - budgetRemaining, 0);
-            const budgetUsedPercent = budgetTotal > 0 ? (budgetUsed / budgetTotal) * 100 : 0;
-            const acceptedCreators = numberOrZero(campaign.accepted_creators);
-            const badgeStatus = getBadgeStatus(campaign.status);
+            const cardStatus = getCardStatus(campaign.status);
+            const reward = numberOrZero(campaign.reward_per_visit);
+            const accepted = numberOrZero(campaign.accepted_creators);
+            const max = numberOrZero(campaign.max_creators);
+            const deadline = daysLeft(campaign.end_date);
+            const category = categoryFromTags(campaign.tags);
+            const cardClass = ['cm-card', `cm-card--${cardStatus}`].join(' ');
 
             return (
-              <Link className="cl-row" href={`/merchant/campaigns/${campaign.id}`} key={campaign.id}>
-                {campaign.image_url ? (
-                  <img alt={campaign.title} className="cl-row-image" src={campaign.image_url} />
-                ) : (
-                  <div className="cl-row-image cl-row-image--placeholder" aria-hidden="true" />
-                )}
-
-                <div className="cl-row-main">
-                  <div className="cl-row-heading">
-                    <h3 className="cl-row-title">{campaign.title}</h3>
-                    <p className="cl-row-eyebrow">{getCategory(campaign)}</p>
+              <Link className={cardClass} href={`/merchant/campaigns/${campaign.id}`} key={campaign.id}>
+                <header className="cm-card-head">
+                  <div className="cm-card-thumb" aria-hidden="true">
+                    {campaign.image_url ? (
+                      <img src={campaign.image_url} alt="" loading="lazy" decoding="async" />
+                    ) : (
+                      <span>{imageInitial(campaign.title)}</span>
+                    )}
                   </div>
 
-                  <div className="cl-row-meta">
-                    <StatusBadge status={badgeStatus}>{campaign.status.toUpperCase()}</StatusBadge>
-                    <p className="cl-row-statline">Deadline: {formatDeadline(campaign.end_date)}</p>
-                    <ProgressBar value={budgetUsedPercent} max={100} color="primary" height={4} />
+                  <div className="cm-card-identity">
+                    <h2 className="cm-card-title">{campaign.title}</h2>
+                    {category ? <p className="cm-card-eyebrow">{category}</p> : null}
                   </div>
-                </div>
 
-                <div className="cl-row-stats">
-                  <p className="cl-row-budget">{formatUsd(budgetRemaining)}</p>
-                  <p className="cl-row-statline">Accepted creators {acceptedCreators}</p>
-                  <span className="cl-row-cta">View →</span>
+                  <span className={`cm-card-pill cm-card-pill--${cardStatus}`}>
+                    {STATUS_LABEL[cardStatus]}
+                  </span>
+                </header>
+
+                <p className="cm-card-desc">{campaign.description || campaign.location || '—'}</p>
+
+                <div className="cm-card-stats">
+                  <div className="cm-card-stat">
+                    <span className="cm-card-stat-eyebrow">Reward</span>
+                    <span className="cm-card-stat-num">{reward > 0 ? formatUsd(reward) : '—'}</span>
+                  </div>
+                  <div className="cm-card-stat">
+                    <span className="cm-card-stat-eyebrow">Spots</span>
+                    <span className="cm-card-stat-num">
+                      {accepted}/{max}
+                    </span>
+                  </div>
+                  <div className="cm-card-stat">
+                    <span className="cm-card-stat-eyebrow">{deadline.eyebrow}</span>
+                    <span className="cm-card-stat-num">{deadline.value}</span>
+                  </div>
                 </div>
               </Link>
             );

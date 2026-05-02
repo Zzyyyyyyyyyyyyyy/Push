@@ -1,57 +1,107 @@
-import Link from 'next/link';
-import { EmptyState, StatusBadge } from '@/components/merchant/shared';
-import type { Campaign } from '../types';
+"use client";
 
-interface ActiveCampaignsProps {
+import { useEffect, useMemo, useState } from "react";
+import type { Campaign } from "../types";
+import "./active-campaigns.css";
+
+type ActiveCampaignsProps = {
   campaigns: Campaign[];
+};
+
+function formatTimestamp(date: Date) {
+  const day = date.toLocaleDateString("en-GB", { day: "2-digit" });
+  const month = date.toLocaleDateString("en-GB", { month: "short" });
+  const time = date.toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+
+  return `${day} ${month} · ${time}`;
 }
 
-function formatDeadline(deadline: string | null): string {
-  if (!deadline) return 'No deadline';
-  return new Date(deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+function getDotClass(category?: string | null) {
+  if (category === "story") return "ac-campaign-dot ac-campaign-dot--story";
+  if (category === "reel") return "ac-campaign-dot ac-campaign-dot--reel";
+  return "ac-campaign-dot ac-campaign-dot--default";
 }
 
 export function ActiveCampaigns({ campaigns }: ActiveCampaignsProps) {
-  const visibleCampaigns = [...campaigns]
-    .sort((left, right) => new Date(right.created_at).getTime() - new Date(left.created_at).getTime())
-    .slice(0, 5);
+  const [timestamp, setTimestamp] = useState("");
+
+  const activeCampaigns = useMemo(
+    () =>
+      campaigns
+        .filter((campaign) => campaign.status === "active")
+        .sort(
+          (a, b) =>
+            new Date(b.created_at).getTime() -
+            new Date(a.created_at).getTime(),
+        )
+        .slice(0, 3),
+    [campaigns],
+  );
+
+  useEffect(() => {
+    setTimestamp(formatTimestamp(new Date()));
+  }, []);
 
   return (
-    <section className="db-major-section" aria-labelledby="dashboard-campaigns-title">
-      <div className="db-section-head">
-        <h2 id="dashboard-campaigns-title" className="db-section-title">
+    <section className="ac-card" aria-labelledby="active-campaigns-title">
+      <header className="ac-header">
+        <h2 id="active-campaigns-title" className="ac-eyebrow">
           Active Campaigns
         </h2>
-        <Link href="/merchant/campaigns" className="db-section-link">
-          View all campaigns
-        </Link>
-      </div>
+        {/* Keep the server fallback empty and fill the localized timestamp after mount to avoid hydration drift. */}
+        <time className="ac-timestamp" suppressHydrationWarning>
+          {timestamp}
+        </time>
+        <a
+          className="ac-more"
+          href="/merchant/campaigns"
+          aria-label="View all campaigns"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            className="ac-more-icon"
+            fill="none"
+          >
+            <path
+              d="M3 8h10M9 4l4 4-4 4"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="1.8"
+            />
+          </svg>
+        </a>
+      </header>
 
-      <div className="db-list-surface">
-        {visibleCampaigns.length === 0 ? (
-          <EmptyState
-            title="NO CAMPAIGNS YET"
-            description="Launch a campaign to start receiving creator applications."
-            ctaLabel="VIEW CAMPAIGNS"
-            ctaHref="/merchant/campaigns"
-          />
-        ) : (
-          visibleCampaigns.map((campaign) => (
-            <article key={campaign.id} className="db-list-row db-campaign-row">
-              <div className="db-row-main">
-                <h3 className="db-row-title">{campaign.title}</h3>
-                <p className="db-row-meta">
-                  {campaign.category?.trim() || '—'} · Deadline: {formatDeadline(campaign.deadline)}
-                </p>
-              </div>
-              <div className="db-row-side">
-                <StatusBadge status={campaign.status}>{campaign.status.toUpperCase()}</StatusBadge>
-                <span className="db-row-metric">{campaign.spots_remaining}/{campaign.spots_total} spots</span>
-              </div>
+      {activeCampaigns.length > 0 ? (
+        <div className="ac-list" role="list">
+          {activeCampaigns.map((campaign) => (
+            <article className="ac-row" key={campaign.id} role="listitem">
+              <span
+                className={getDotClass(campaign.category)}
+                aria-hidden="true"
+              />
+              <h3 className="ac-title">{campaign.title}</h3>
+              <span className="ac-chip">Active</span>
             </article>
-          ))
-        )}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <div className="ac-empty">
+          <p className="ac-empty-eyebrow">No Campaigns Yet</p>
+          <p className="ac-empty-body">
+            Launch a campaign to start receiving creator applications.
+          </p>
+          <a className="ac-empty-action" href="/merchant/campaigns">
+            View Campaigns
+          </a>
+        </div>
+      )}
     </section>
   );
 }

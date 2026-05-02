@@ -1,174 +1,365 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { useMemo, useState } from "react";
-import { EmptyState, FilterTabs, KPICard, PageHeader, StatusBadge } from "@/components/merchant/shared";
-import LocationsMap from "./LocationsMap";
-import "./locations.css";
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
+import { EmptyState, FilterTabs } from '@/components/merchant/shared';
+import LocationsMap from './LocationsMap';
+import {
+  LocationDetailDialog,
+  type LocationDetail,
+} from './LocationDetailDialog';
+import './locations.css';
 
-type StatusFilter = "all" | "active" | "closed";
-type LocationRecord = {
-  id: string;
-  name: string;
-  address: string;
-  city: string;
-  state: string;
-  status: "open" | "closed";
-  scans_7d: number;
-  conversions_30d: number;
-  campaign_history: Array<{ scans: number }>;
-  lat: number;
-  lng: number;
-};
+type StatusFilter = 'all' | 'open' | 'closed';
+type ViewMode = 'list' | 'map';
 
-function formatRoi(location: LocationRecord): string {
-  const roi = (location.conversions_30d / Math.max(location.scans_7d, 1)) * 6;
-  return `${roi.toFixed(1)}x`;
+interface LocationsPageClientProps {
+  locations: LocationDetail[];
 }
 
-function toStatusFilter(location: LocationRecord): Exclude<StatusFilter, "all"> {
-  return location.status === "open" ? "active" : "closed";
+function getRoi(location: LocationDetail): number {
+  return location.conversions_30d / Math.max(location.scans_7d, 1);
 }
 
-export default function LocationsPageClient({ locations }: { locations: LocationRecord[] }) {
-  const [cityFilter, setCityFilter] = useState<string>("all");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [selectedId, setSelectedId] = useState<string | null>(locations[0]?.id ?? null);
+function formatRoi(location: LocationDetail): string {
+  return `${getRoi(location).toFixed(1)}x`;
+}
+
+export default function LocationsPageClient({
+  locations,
+}: LocationsPageClientProps) {
+  const [cityFilter, setCityFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [view, setView] = useState<ViewMode>('list');
+  const [selectedId, setSelectedId] = useState<string | null>(
+    locations[0]?.id ?? null,
+  );
+  const [searchQuery, setSearchQuery] = useState('');
+  const [detailLocationId, setDetailLocationId] = useState<string | null>(null);
+
+  const detailLocation = useMemo(
+    () =>
+      detailLocationId
+        ? locations.find((l) => l.id === detailLocationId) ?? null
+        : null,
+    [detailLocationId, locations],
+  );
 
   const cities = useMemo(() => {
-    return ["all", ...Array.from(new Set(locations.map((location) => location.city)))];
+    return ['all', ...Array.from(new Set(locations.map((l) => l.city)))];
   }, [locations]);
 
-  const filteredLocations = useMemo(() => {
-    return locations.filter((location) => {
-      const cityMatches = cityFilter === "all" || location.city === cityFilter;
-      const statusMatches = statusFilter === "all" || toStatusFilter(location) === statusFilter;
-      return cityMatches && statusMatches;
-    });
-  }, [cityFilter, locations, statusFilter]);
+  const cityFilteredLocations = useMemo(() => {
+    return locations.filter(
+      (l) => cityFilter === 'all' || l.city === cityFilter,
+    );
+  }, [cityFilter, locations]);
 
-  const activeLocations = locations.filter((location) => location.status === "open").length;
-  const scansThisMonth = locations.reduce(
-    (sum, location) => sum + (location.campaign_history[0]?.scans ?? location.scans_7d * 4),
-    0,
-  );
-  const topVenueByRoi = locations.length
-    ? locations.reduce((top, location) => {
-        const topRoi = Number.parseFloat(formatRoi(top));
-        const currentRoi = Number.parseFloat(formatRoi(location));
-        return currentRoi > topRoi ? location : top;
-      }, locations[0])
-    : null;
+  const searchedLocations = useMemo(() => {
+    if (!searchQuery.trim()) return cityFilteredLocations;
+    const q = searchQuery.trim().toLowerCase();
+    return cityFilteredLocations.filter(
+      (l) =>
+        l.name.toLowerCase().includes(q) ||
+        l.neighborhood.toLowerCase().includes(q) ||
+        l.address.toLowerCase().includes(q),
+    );
+  }, [cityFilteredLocations, searchQuery]);
+
+  const mapLocations = useMemo(() => {
+    return cityFilteredLocations.filter(
+      (l) => statusFilter === 'all' || l.status === statusFilter,
+    );
+  }, [cityFilteredLocations, statusFilter]);
+
+  const stats = useMemo(() => {
+    const openLocations = locations.filter((l) => l.status === 'open').length;
+    const scansThisMonth = locations.reduce((sum, l) => sum + l.scans_7d, 0);
+    const topVenue = locations.length
+      ? locations.reduce(
+          (top, l) => (getRoi(l) > getRoi(top) ? l : top),
+          locations[0],
+        )
+      : null;
+
+    return {
+      count: locations.length,
+      onlinePercent: Math.round(
+        (openLocations / Math.max(locations.length, 1)) * 100,
+      ),
+      scansThisMonth,
+      topVenue,
+    };
+  }, [locations]);
 
   const cityTabs = cities.map((city) => ({
     value: city,
-    label: city === "all" ? "All Cities" : city,
-    count: city === "all" ? locations.length : locations.filter((location) => location.city === city).length,
+    label: city === 'all' ? 'All Cities' : city,
+    count:
+      city === 'all'
+        ? locations.length
+        : locations.filter((l) => l.city === city).length,
   }));
 
   const statusTabs = [
-    { value: "all", label: "All Status", count: locations.length },
+    { value: 'all', label: 'All', count: cityFilteredLocations.length },
     {
-      value: "active",
-      label: "Active",
-      count: locations.filter((location) => toStatusFilter(location) === "active").length,
+      value: 'open',
+      label: 'Open',
+      count: cityFilteredLocations.filter((l) => l.status === 'open').length,
     },
     {
-      value: "closed",
-      label: "Closed",
-      count: locations.filter((location) => toStatusFilter(location) === "closed").length,
+      value: 'closed',
+      label: 'Closed',
+      count: cityFilteredLocations.filter((l) => l.status === 'closed').length,
     },
   ];
 
   return (
-    <section className="locations-page">
-      <PageHeader
-        eyebrow="PHYSICAL PRESENCE"
-        title="Locations"
-        subtitle="Attribution-enabled venues where Push QR codes are live."
-        action={
-          <Link href="../locations/new" className="locations-add-link">
-            + Add Location
-          </Link>
-        }
-      />
-
-      <div className="locations-kpi-row">
-        <KPICard label="Active Locations" value={activeLocations} delta={`${Math.round((activeLocations / Math.max(locations.length, 1)) * 100)}% online`} delay={40} />
-        <KPICard label="Scans This Month" value={scansThisMonth.toLocaleString()} delta="Across all venues" delay={100} />
-        <KPICard
-          label="Top Venue by ROI"
-          value={topVenueByRoi ? formatRoi(topVenueByRoi) : "0.0x"}
-          delta={topVenueByRoi?.name ?? "No locations"}
-          variant="accent"
-          delay={160}
-        />
-      </div>
-
-      <div className="locations-filter-row">
-        <FilterTabs tabs={cityTabs} value={cityFilter} onChange={setCityFilter} />
-        <FilterTabs
-          tabs={statusTabs}
-          value={statusFilter}
-          onChange={(value) => setStatusFilter(value as StatusFilter)}
-        />
-      </div>
-
-      {filteredLocations.length === 0 ? (
-        <div className="locations-empty-wrap">
-          <EmptyState
-            title="No matching locations"
-            description="Try a different city or status filter to inspect live venues."
-            ctaLabel="Reset filters"
-            ctaOnClick={() => {
-              setCityFilter("all");
-              setStatusFilter("all");
-            }}
-          />
+    <div className="loc-page">
+      {/* Compact top bar — replaces the verbose old <header>. Only search +
+          ADD LOCATION CTA live here. City filter moves to the section
+          header where it actually controls the grid below. */}
+      <header className="loc-top-bar">
+        <div className="loc-top-bar-title">
+          <p className="loc-top-bar-eyebrow">Physical Presence</p>
+          <h1 className="loc-top-bar-h1">Locations</h1>
+          <span className="loc-top-bar-count">
+            {stats.count} venues · {stats.onlinePercent}% online
+          </span>
         </div>
+
+        <div className="loc-top-bar-controls">
+          <label className="loc-search">
+            <span className="loc-search-icon" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none">
+                <circle cx="7" cy="7" r="5" />
+                <path d="m11 11 3 3" />
+              </svg>
+            </span>
+            <input
+              type="search"
+              className="loc-search-input"
+              placeholder="Search venues"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+            />
+          </label>
+
+          <Link href="/merchant/locations/new" className="loc-add-cta">
+            <span aria-hidden="true">+</span>
+            <span>Add location</span>
+          </Link>
+        </div>
+      </header>
+
+      {/* 3 stat tiles */}
+      <div className="loc-stat-grid" aria-label="Location performance summary">
+        <article className="loc-stat-tile">
+          <div className="loc-stat-tile__label-row">
+            <span className="loc-stat-pin" aria-hidden="true" />
+            <p className="loc-stat-tile__label">Locations</p>
+          </div>
+          <p className="loc-stat-tile__value">{stats.count}</p>
+          <p className="loc-stat-tile__subtitle loc-stat-tile__subtitle--success">
+            {stats.onlinePercent}% online
+          </p>
+        </article>
+
+        <article className="loc-stat-tile">
+          <p className="loc-stat-tile__label">Scans this month</p>
+          <p className="loc-stat-tile__value">
+            {stats.scansThisMonth.toLocaleString()}
+          </p>
+          <p className="loc-stat-tile__subtitle">Across all venues</p>
+        </article>
+
+        <article className="loc-stat-tile">
+          <p className="loc-stat-tile__label">Top venue by ROI</p>
+          <p className="loc-stat-tile__value loc-stat-tile__value--accent">
+            {stats.topVenue ? formatRoi(stats.topVenue) : '0.0x'}
+          </p>
+          <p className="loc-stat-tile__subtitle">
+            {stats.topVenue?.name ?? 'No locations'}
+          </p>
+        </article>
+      </div>
+
+      {/* View toggle */}
+      <div className="loc-view-row">
+        <div className="loc-view-toggle" role="group" aria-label="Locations view">
+          <button
+            type="button"
+            className={
+              view === 'list'
+                ? 'loc-view-toggle__button loc-view-toggle__button--active'
+                : 'loc-view-toggle__button'
+            }
+            aria-pressed={view === 'list'}
+            onClick={() => setView('list')}
+          >
+            List
+          </button>
+          <button
+            type="button"
+            className={
+              view === 'map'
+                ? 'loc-view-toggle__button loc-view-toggle__button--active'
+                : 'loc-view-toggle__button'
+            }
+            aria-pressed={view === 'map'}
+            onClick={() => setView('map')}
+          >
+            Map
+          </button>
+        </div>
+
+        <div className="loc-filter-row">
+          <FilterTabs tabs={cityTabs} value={cityFilter} onChange={setCityFilter} />
+        </div>
+      </div>
+
+      {view === 'list' ? (
+        searchedLocations.length === 0 ? (
+          <div className="loc-empty-wrap">
+            <EmptyState
+              title="No matching locations"
+              description={
+                searchQuery
+                  ? 'Try clearing the search or switching cities.'
+                  : 'Try a different city filter.'
+              }
+              ctaLabel="Reset filters"
+              ctaOnClick={() => {
+                setCityFilter('all');
+                setSearchQuery('');
+              }}
+            />
+          </div>
+        ) : (
+          <div className="loc-card-grid" aria-label="Location cards">
+            {searchedLocations.map((location) => (
+              <LocationCard
+                key={location.id}
+                location={location}
+                roi={formatRoi(location)}
+                onOpen={() => setDetailLocationId(location.id)}
+              />
+            ))}
+          </div>
+        )
       ) : (
-        <div className="locations-main-grid">
-          <div className="locations-map-panel">
-            <LocationsMap locations={filteredLocations} selectedId={selectedId} onSelect={setSelectedId} />
+        <section className="loc-map-panel" aria-label="Locations map panel">
+          <div className="loc-map-filter">
+            <FilterTabs
+              tabs={statusTabs}
+              value={statusFilter}
+              onChange={(value) => setStatusFilter(value as StatusFilter)}
+            />
           </div>
 
-          <aside className="locations-list-panel" aria-label="Location cards">
-            {filteredLocations.map((location) => (
-              <div
-                key={location.id}
-                role="button"
-                tabIndex={0}
-                className="location-card"
-                onClick={() => setSelectedId(location.id)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    setSelectedId(location.id);
-                  }
+          {mapLocations.length === 0 ? (
+            <div className="loc-empty-wrap loc-empty-wrap--map">
+              <EmptyState
+                title="No matching locations"
+                description="Try a different city or status filter to inspect live venues."
+                ctaLabel="Reset filters"
+                ctaOnClick={() => {
+                  setCityFilter('all');
+                  setStatusFilter('all');
                 }}
-              >
-                <div className="location-card__top">
-                  <div>
-                    <p className="location-card__name">{location.name}</p>
-                    <p className="location-card__address">
-                      {location.address}, {location.city}, {location.state}
-                    </p>
-                  </div>
-                  <StatusBadge status={location.status === "open" ? "active" : "closed"} />
-                </div>
-
-                <div className="location-card__meta">
-                  <span>Scans: {location.scans_7d}</span>
-                  <span>ROI: {formatRoi(location)}</span>
-                  <Link href={`/merchant/locations/${location.id}`} className="location-card__link" onClick={(event) => event.stopPropagation()}>
-                    View →
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </aside>
-        </div>
+              />
+            </div>
+          ) : (
+            <LocationsMap
+              locations={mapLocations}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+            />
+          )}
+        </section>
       )}
-    </section>
+
+      <LocationDetailDialog
+        location={detailLocation}
+        onClose={() => setDetailLocationId(null)}
+      />
+    </div>
+  );
+}
+
+interface LocationCardProps {
+  location: LocationDetail;
+  roi: string;
+  onOpen: () => void;
+}
+
+function LocationCard({ location, roi, onOpen }: LocationCardProps) {
+  const cardClass = `loc-card loc-card--${location.status}`;
+  const isOpen = location.status === 'open';
+
+  return (
+    <article
+      className={cardClass}
+      role="button"
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onOpen();
+        }
+      }}
+      aria-label={`Open ${location.name} details`}
+    >
+      <div className="loc-card-thumb" aria-hidden="true">
+        {location.image_url ? (
+          <img
+            src={location.image_url}
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+        ) : (
+          <span>{location.name.charAt(0).toUpperCase()}</span>
+        )}
+      </div>
+
+      <div className="loc-card-body">
+        <header className="loc-card-head">
+          <div className="loc-card-identity">
+            <h2 className="loc-card-name">{location.name}</h2>
+            <p className="loc-card-neighborhood">
+              {location.neighborhood} · {location.city}
+            </p>
+          </div>
+          <span
+            className={`loc-card-pill ${
+              isOpen ? 'loc-card-pill--open' : 'loc-card-pill--closed'
+            }`}
+          >
+            {isOpen ? 'Open' : 'Closed'}
+          </span>
+        </header>
+
+        <div className="loc-card-stats">
+          <div className="loc-card-stat">
+            <span className="loc-card-stat-eyebrow">Scans 7d</span>
+            <span className="loc-card-stat-num">
+              {location.scans_7d.toLocaleString()}
+            </span>
+          </div>
+          <div className="loc-card-stat">
+            <span className="loc-card-stat-eyebrow">ROI</span>
+            <span className="loc-card-stat-num">{roi}</span>
+          </div>
+          <div className="loc-card-stat">
+            <span className="loc-card-stat-eyebrow">Staff</span>
+            <span className="loc-card-stat-num">{location.staff_count}</span>
+          </div>
+        </div>
+      </div>
+    </article>
   );
 }

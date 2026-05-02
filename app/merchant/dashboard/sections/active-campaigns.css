@@ -1,0 +1,235 @@
+.ac-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+  background: var(--snow);
+  border: 0;
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-2);
+}
+
+.ac-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 16px;
+  min-height: 32px;
+}
+
+.ac-eyebrow,
+.ac-timestamp,
+.ac-title,
+.ac-empty-eyebrow,
+.ac-empty-body {
+  margin: 0;
+}
+
+.ac-eyebrow {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.ac-timestamp {
+  color: var(--ink-4);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  min-width: 88px;
+  text-align: right;
+}
+
+.ac-more {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: var(--r-sm);
+  transition:
+    color 180ms var(--spring),
+    background 180ms var(--spring),
+    transform 180ms var(--spring);
+}
+
+.ac-more:hover {
+  color: var(--snow);
+  background: var(--ink);
+}
+
+.ac-more:active {
+  transform: translate(1px, 1px) scale(0.98);
+}
+
+.ac-more-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.ac-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ac-row {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+  transition: transform 180ms var(--spring);
+}
+
+.ac-row:hover {
+  transform: translate(1px, 1px);
+}
+
+.ac-row:active {
+  transform: translate(2px, 2px) scale(0.98);
+}
+
+.ac-campaign-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--r-full);
+}
+
+/* Category dot mapping: story uses --warning, reel uses --accent-blue, all other categories use --success. */
+.ac-campaign-dot--story {
+  background: var(--warning);
+}
+
+.ac-campaign-dot--reel {
+  background: var(--accent-blue);
+}
+
+.ac-campaign-dot--default {
+  background: var(--success);
+}
+
+.ac-title {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.ac-chip {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  color: var(--snow);
+  background: var(--success);
+  border-radius: var(--r-sm);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.ac-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.ac-empty-eyebrow {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.ac-empty-body {
+  color: var(--ink-4);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.ac-empty-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 10px;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-decoration: none;
+  text-transform: uppercase;
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px var(--ink-4);
+  transition:
+    color 180ms var(--spring),
+    background 180ms var(--spring),
+    transform 180ms var(--spring);
+}
+
+.ac-empty-action:hover {
+  color: var(--snow);
+  background: var(--ink);
+}
+
+.ac-empty-action:active {
+  transform: translate(1px, 1px) scale(0.98);
+}
+
+@media (max-width: 640px) {
+  .ac-card {
+    padding: 20px;
+  }
+
+  .ac-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 8px;
+  }
+
+  .ac-timestamp {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-width: 0;
+    text-align: left;
+  }
+
+  .ac-more {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .ac-row {
+    grid-template-columns: 12px minmax(0, 1fr);
+  }
+
+  .ac-title {
+    font-size: 18px;
+  }
+
+  .ac-chip {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

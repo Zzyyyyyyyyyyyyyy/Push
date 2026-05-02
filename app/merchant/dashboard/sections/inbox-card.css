@@ -1,0 +1,124 @@
+.ib-card {
+  background: var(--snow);
+  box-shadow: var(--shadow-2);
+  border-radius: var(--r-md);
+  border: none;
+  padding: 24px;
+}
+
+.ib-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.ib-eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  color: var(--ink-3);
+  text-transform: uppercase;
+}
+
+.ib-more-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  color: var(--ink-3);
+  text-decoration: none;
+  border-radius: var(--r-full);
+  transition:
+    color 120ms,
+    transform 120ms,
+    background 120ms;
+}
+
+.ib-more-link:hover {
+  color: var(--char);
+  background: var(--surface-3);
+  transform: translate(1px, 1px);
+}
+
+.ib-more-link:focus-visible,
+.ib-avatar:focus-visible {
+  outline: 2px solid var(--char);
+  outline-offset: 3px;
+}
+
+.ib-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ib-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: none;
+  border-radius: var(--r-full);
+  cursor: pointer;
+  transition: transform 180ms var(--spring);
+}
+
+.ib-avatar:hover {
+  transform: translate(1px, 1px);
+}
+
+.ib-avatar:active {
+  transform: translate(2px, 2px) scale(0.98);
+}
+
+.ib-avatar--active {
+  background: var(--char);
+  color: var(--snow);
+}
+
+.ib-avatar--ghost {
+  background: var(--surface-3);
+  color: var(--ink-5);
+}
+
+.ib-avatar__initials {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+.ib-avatar__dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  background: var(--brand-red);
+  border-radius: var(--r-full);
+}
+
+.ib-empty {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+
+@media (max-width: 640px) {
+  .ib-card {
+    padding: 20px;
+  }
+}

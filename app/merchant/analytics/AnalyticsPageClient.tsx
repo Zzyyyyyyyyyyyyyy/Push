@@ -1,6 +1,6 @@
 'use client';
 
-import { EmptyState, KPICard, PageHeader } from '@/components/merchant/shared';
+import { EmptyState } from '@/components/merchant/shared';
 import type { AttributionSummary } from '@/lib/data/api-client';
 import './analytics.css';
 
@@ -13,6 +13,109 @@ function formatUsd(value: number): string {
     minimumFractionDigits: value % 1 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   })}`;
+}
+
+function formatRoi(value: number): string {
+  return `${Number.isInteger(value) ? value : value.toFixed(1)}x`;
+}
+
+type StatIcon = 'bar-chart' | 'dollar-sign' | 'trending-up' | 'users' | 'percent';
+
+function MetricIcon({ icon }: { icon: StatIcon }) {
+  const commonProps = {
+    'aria-hidden': true,
+    className: 'an-stat-icon',
+    fill: 'none',
+    height: 24,
+    stroke: 'currentColor',
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    strokeWidth: 2,
+    viewBox: '0 0 24 24',
+    width: 24,
+  };
+
+  switch (icon) {
+    case 'bar-chart':
+      return (
+        <svg {...commonProps}>
+          <path d="M4 20V10" />
+          <path d="M10 20V4" />
+          <path d="M16 20v-7" />
+          <path d="M22 20H2" />
+        </svg>
+      );
+    case 'dollar-sign':
+      return (
+        <svg {...commonProps}>
+          <path d="M12 2v20" />
+          <path d="M17 6.5C15.8 5.5 14.2 5 12.5 5H10a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6h-2.5c-1.7 0-3.3-.5-4.5-1.5" />
+        </svg>
+      );
+    case 'trending-up':
+      return (
+        <svg {...commonProps}>
+          <path d="m3 17 6-6 4 4 8-8" />
+          <path d="M15 7h6v6" />
+        </svg>
+      );
+    case 'users':
+      return (
+        <svg {...commonProps}>
+          <path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2" />
+          <circle cx="9.5" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.85" />
+          <path d="M16 3.15a4 4 0 0 1 0 7.7" />
+        </svg>
+      );
+    case 'percent':
+      return (
+        <svg {...commonProps}>
+          <path d="m19 5-14 14" />
+          <circle cx="7" cy="7" r="2.5" />
+          <circle cx="17" cy="17" r="2.5" />
+        </svg>
+      );
+  }
+}
+
+interface StatCardProps {
+  icon: StatIcon;
+  label: string;
+  value: string | number;
+  trend: string;
+  trendTone: 'up' | 'down' | 'static';
+}
+
+// Private StatCard: shared KPICard cannot render the requested icon + numeral + label + trend order without modifying shared files.
+function StatCard({ icon, label, value, trend, trendTone }: StatCardProps) {
+  return (
+    <article className="an-stat-card">
+      <MetricIcon icon={icon} />
+      <p className="an-stat-value">{value}</p>
+      <p className="an-stat-label">{label}</p>
+      <p className={`an-stat-trend an-stat-trend--${trendTone}`}>{trend}</p>
+    </article>
+  );
+}
+
+function ChevronDownIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="an-range-icon"
+      fill="none"
+      height="16"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="2"
+      viewBox="0 0 24 24"
+      width="16"
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
 }
 
 function formatDateLabel(value: string): string {
@@ -64,43 +167,101 @@ function ByDayChart({
 export default function AnalyticsPageClient({ summary }: AnalyticsPageClientProps) {
   const creatorRows = [...summary.by_creator].sort((left, right) => right.revenue - left.revenue);
   const hasNoConversionData = summary.verified_customers === 0 && summary.scans === 0;
+  // trend: static placeholder — API does not return period-over-period deltas
+  const statCards: StatCardProps[] = [
+    {
+      icon: 'bar-chart',
+      label: 'Total Conversions',
+      value: summary.verified_customers,
+      trend: '↑ +18%',
+      trendTone: 'up',
+    },
+    {
+      icon: 'dollar-sign',
+      label: 'Revenue',
+      value: formatUsd(summary.revenue_attributed / 100),
+      trend: '↑ +18%',
+      trendTone: 'up',
+    },
+    {
+      icon: 'trending-up',
+      label: 'Blended ROI',
+      value: formatRoi(summary.roi),
+      trend: '↑ +8%',
+      trendTone: 'up',
+    },
+    {
+      icon: 'users',
+      label: 'Active Creators',
+      value: summary.by_creator.length,
+      trend: '↑ +0%',
+      trendTone: 'up',
+    },
+    {
+      icon: 'percent',
+      label: 'Fraud Rate',
+      value: summary.fraud_flags,
+      trend: 'STATIC',
+      trendTone: 'down',
+    },
+  ];
+  const legendItems = [
+    { label: 'Conversions', value: summary.verified_customers, tone: 'conversions' },
+    { label: 'Revenue', value: formatUsd(summary.revenue_attributed / 100), tone: 'revenue' },
+    { label: 'ROI', value: formatRoi(summary.roi), tone: 'roi' },
+    { label: 'Creators', value: summary.by_creator.length, tone: 'creators' },
+    { label: 'Fraud', value: summary.fraud_flags, tone: 'fraud' },
+  ];
 
   return (
     <div className="an-page">
-      <PageHeader
-        eyebrow="PERFORMANCE"
-        title="Analytics"
-        subtitle="Track ROI, conversions, creator performance, and fraud signals across all campaigns."
-        action={<span className="an-time-range">Last 30 days</span>}
-      />
+      <header className="an-header">
+        <h1>ANALYTICS</h1>
+        <button className="an-time-range" type="button">
+          <span>LAST 30 DAYS</span>
+          <ChevronDownIcon />
+        </button>
+      </header>
 
       <section className="an-kpis" aria-label="Overview metrics">
-        <KPICard label="Total Conversions" value={summary.verified_customers} delay={40} />
-        <KPICard
-          label="Revenue Attributed"
-          value={formatUsd(summary.revenue_attributed / 100)}
-          delay={100}
-        />
-        <KPICard label="Blended ROI" value={`${summary.roi}x`} delay={160} />
-        <KPICard label="Active Creators" value={summary.by_creator.length} delay={220} />
-        <KPICard label="Fraud Rate" value={summary.fraud_flags} variant="accent" delay={280} />
+        {statCards.map((card) => (
+          <StatCard key={card.label} {...card} />
+        ))}
       </section>
 
-      <section className="an-section" aria-labelledby="roi-title">
-        <div className="an-section-head">
-          <p className="an-eyebrow">TIME SERIES</p>
-          <h2 id="roi-title">Attributed conversions</h2>
-        </div>
-        {hasNoConversionData ? (
-          <div className="an-empty-wrap">
-            <EmptyState
-              title="NO CONVERSIONS YET"
-              description="Data appears here once creators drive verified visits."
-            />
+      <section className="an-overview-panel" aria-labelledby="roi-title">
+        <div className="an-overview-bubble an-overview-bubble--blue" />
+        <div className="an-overview-bubble an-overview-bubble--green" />
+        <div className="an-overview-bubble an-overview-bubble--champagne" />
+        <div className="an-overview-bubble an-overview-bubble--orange" />
+        <div className="an-overview-bubble an-overview-bubble--red" />
+        <div className="an-overview-body">
+          <div className="an-overview-legend" aria-label="Performance overview legend">
+            {legendItems.map((item) => (
+              <div className="an-legend-row" key={item.label}>
+                <span className={`an-legend-dot an-legend-dot--${item.tone}`} />
+                <span className="an-legend-label">{item.label}</span>
+                <span className="an-legend-value">{item.value}</span>
+              </div>
+            ))}
           </div>
-        ) : (
-          <ByDayChart data={summary.by_day} />
-        )}
+          <div className="an-overview-chart">
+            {hasNoConversionData ? (
+              <div className="an-empty-wrap">
+                <EmptyState
+                  title="NO CONVERSIONS YET"
+                  description="Data appears here once creators drive verified visits."
+                />
+              </div>
+            ) : (
+              <ByDayChart data={summary.by_day} />
+            )}
+          </div>
+        </div>
+        <div className="an-overview-title">
+          <p className="an-eyebrow">TIME SERIES</p>
+          <h2 id="roi-title">PERFORMANCE OVERVIEW</h2>
+        </div>
       </section>
 
       <section className="an-section" aria-labelledby="creator-leaderboard-title">
@@ -154,19 +315,6 @@ export default function AnalyticsPageClient({ summary }: AnalyticsPageClientProp
           </div>
         )}
       </section>
-
-      <style jsx global>{`
-        .an-page .ms-kpi-card-value {
-          overflow-wrap: break-word;
-          font-variant-numeric: tabular-nums;
-        }
-
-        @media (max-width: 1240px) {
-          .an-page .ms-kpi-card-value {
-            font-size: clamp(36px, 4vw, 56px);
-          }
-        }
-      `}</style>
     </div>
   );
 }

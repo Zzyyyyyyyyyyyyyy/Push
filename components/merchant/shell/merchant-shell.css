@@ -1,389 +1,259 @@
-.ms-shell {
-  background: var(--surface);
-  min-height: 100svh;
-}
+/* Merchant Shell — Push v12 Product UI register
+ * Icon-only narrow rail (64px) that expands to a labeled drawer (240px)
+ * on hover/focus, showing the full nav item (icon + uppercase label).
+ * Rail is `position: fixed`; main content sits at a fixed offset so the
+ * expanded rail floats over without pushing the content layout.
+ */
 
-.ms-sidebar {
-  position: fixed;
-  left: 0;
-  top: 0;
-  width: 248px;
-  height: 100vh;
-  border-radius: 0;
-  border-right: 0.5px solid rgba(255, 255, 255, 0.40);
-  border-left: 0;
-  border-top: 0;
-  border-bottom: 0;
-  box-shadow:
-    1px 0 0 rgba(10, 10, 10, 0.06),
-    inset -1px 0 0 rgba(255, 255, 255, 0.50);
-  display: flex;
-  flex-direction: column;
-  z-index: 200;
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-
-.ms-sidebar::-webkit-scrollbar {
-  display: none;
-}
-
-.ms-sidebar-logo {
-  align-items: center;
-  display: flex;
-  flex-shrink: 0;
-  gap: 12px;
-  height: 64px;
-  padding: 0 16px;
-}
-
-.ms-sidebar-monogram {
-  align-items: center;
-  background: var(--ink);
-  border-radius: var(--r-lg);
-  color: var(--snow);
-  display: flex;
-  flex-shrink: 0;
-  font-family: var(--font-display);
-  font-size: 14px;
-  font-weight: 700;
-  height: 32px;
-  justify-content: center;
-  width: 32px;
-}
-
-.ms-sidebar-wordmark {
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.ms-sidebar-search {
-  align-items: center;
-  display: flex;
-  flex-shrink: 0;
-  height: 48px;
-  padding: 0 12px;
-  position: relative;
-}
-
-.ms-sidebar-search-icon {
-  color: var(--ink-4);
-  display: inline-flex;
-  height: 16px;
-  left: 24px;
-  pointer-events: none;
-  position: absolute;
-  width: 16px;
-  z-index: 1;
-}
-
-.ms-sidebar-search-icon svg {
-  height: 16px;
-  width: 16px;
-}
-
-.ms-sidebar-search-input {
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.40);
-  border-radius: var(--r-sm);
-  color: var(--ink);
-  flex: 1;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  height: 32px;
-  outline: none;
-  padding: 0 10px 0 30px;
-}
-
-.ms-sidebar-search-input::placeholder {
-  color: var(--ink-4);
-}
-
-.ms-sidebar-search-input:focus {
-  background: rgba(255, 255, 255, 0.75);
-  border-color: rgba(255, 255, 255, 0.60);
-  box-shadow: 0 0 0 3px var(--brand-red-tint);
-}
-
-.ms-nav {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  padding: 0 0 16px;
-}
-
-.ms-nav-section {
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-}
-
-.ms-nav-section-label {
-  color: var(--ink-4);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  padding: 16px 16px 6px;
-  text-transform: uppercase;
-}
-
-.ms-nav-items {
-  display: flex;
-  flex-direction: column;
-}
-
-.ms-nav-item-wrap {
-  display: flex;
-  flex-direction: column;
-}
-
-.ms-nav-item {
-  align-items: center;
-  border-radius: var(--r-sm);
+.merchant-shell-layout {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--snow);
   color: var(--ink-3);
-  cursor: pointer;
-  display: flex;
-  font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 500;
-  gap: 10px;
-  margin: 1px 8px;
-  padding: 9px 12px;
+}
+
+.merchant-shell-rail {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 64px;
+  overflow: visible;
+  border-right: 1px solid var(--hairline);
+  background: var(--snow);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-content: start;
+  gap: 16px;
+  padding: 16px 8px;
+  z-index: 30;
+  transition:
+    width 220ms var(--spring),
+    box-shadow 220ms var(--spring);
+}
+
+.merchant-shell-rail:hover,
+.merchant-shell-rail:focus-within {
+  width: 240px;
+  box-shadow: var(--shadow-2);
+}
+
+/* Brand block at the top */
+.merchant-shell-brand {
+  width: 40px;
+  min-height: 40px;
+  display: grid;
+  place-items: center;
+  margin-left: 4px;
+  color: var(--ink);
   text-decoration: none;
-  transition: background 180ms ease, box-shadow 180ms ease, color 180ms ease;
+  border-radius: var(--r-lg);
+  transition: transform 180ms var(--spring);
 }
 
-.ms-nav-item:hover {
-  background: rgba(255, 255, 255, 0.55);
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.60);
-  color: var(--ink);
-}
-
-.ms-nav-item--active {
-  background: rgba(255, 255, 255, 0.82);
-  box-shadow:
-    0 1px 4px rgba(0, 0, 0, 0.10),
-    0 0 1px rgba(0, 0, 0, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.70);
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.ms-nav-item-icon {
-  display: inline-flex;
-  flex-shrink: 0;
-  height: 20px;
-  opacity: 0.50;
-  transition: opacity 180ms ease;
-  width: 20px;
-}
-
-.ms-nav-item-icon svg {
-  height: 20px;
-  width: 20px;
-}
-
-.ms-nav-item:hover .ms-nav-item-icon,
-.ms-nav-item--active .ms-nav-item-icon {
-  opacity: 0.85;
-}
-
-.ms-nav-item-label {
-  flex: 1;
-  min-width: 0;
-}
-
-.ms-nav-item-badge {
-  align-items: center;
-  background: var(--brand-red);
-  border-radius: var(--r-pill);
-  color: var(--snow);
-  display: inline-flex;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  height: 18px;
-  justify-content: center;
-  min-width: 18px;
-  padding: 0 6px;
-}
-
-.ms-redeem-terminal-link {
-  align-self: flex-start;
-  color: var(--ink-4);
-  display: inline-flex;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.10em;
-  margin: 4px 0 6px 48px;
-  text-transform: uppercase;
-  transition: color 180ms ease;
-}
-
-.ms-redeem-terminal-link:hover {
-  color: var(--ink);
-}
-
-.ms-sidebar-footer {
-  border-top: 1px solid var(--hairline);
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  gap: 12px;
-  margin: 8px;
-  padding: 16px 8px 8px;
-}
-
-.ms-user-email {
-  color: var(--ink-4);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ms-signout-btn {
-  align-items: center;
-  background: transparent;
-  border: 1px solid var(--hairline-2);
-  border-radius: var(--r-sm);
-  color: var(--ink);
-  display: inline-flex;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  gap: 8px;
-  justify-content: center;
-  letter-spacing: 0.06em;
-  padding: 10px 12px;
-  text-transform: uppercase;
-  transition: transform 180ms var(--spring), background 180ms ease;
-}
-
-.ms-signout-btn:hover {
+.merchant-shell-brand:hover {
   transform: translate(1px, 1px);
 }
 
-.ms-signout-btn:active {
-  background: var(--surface-3);
+.merchant-shell-brand:active {
   transform: translate(2px, 2px) scale(0.98);
 }
 
-.ms-signout-btn:disabled {
-  color: var(--ink-4);
-  opacity: 0.72;
-  transform: none;
-}
-
-.ms-signout-btn-icon {
-  display: inline-flex;
-  height: 16px;
-  width: 16px;
-}
-
-.ms-signout-btn-icon svg {
-  height: 16px;
-  width: 16px;
-}
-
-.ms-main-content {
-  background: var(--surface);
-  margin-left: 248px;
-  min-height: 100svh;
-  padding: 48px;
-}
-
-.ms-mobile-toggle {
-  align-items: center;
-  background: var(--ink);
-  border-radius: var(--r-lg);
+.merchant-shell-monogram {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
   color: var(--snow);
-  display: none;
+  background: var(--ink);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
+  display: grid;
+  place-items: center;
+}
+
+/* Nav lists */
+.merchant-shell-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.merchant-shell-nav-group {
+  list-style: none;
+  display: flex;
   flex-direction: column;
   gap: 4px;
-  height: 44px;
-  justify-content: center;
-  left: 16px;
-  position: fixed;
-  top: 16px;
-  width: 44px;
-  z-index: 210;
+  padding: 0;
+  margin: 0;
 }
 
-.ms-mobile-toggle span {
-  background: currentColor;
-  border-radius: var(--r-pill);
+.merchant-shell-nav-item {
+  position: relative;
+}
+
+.merchant-shell-tile-wrap {
+  position: relative;
   display: block;
-  height: 2px;
-  width: 18px;
 }
 
-.ms-sidebar-scrim {
-  background: rgba(0, 0, 0, 0.24);
-  display: none;
-  inset: 0;
+/* Tile = horizontal grid: 40px icon column + 1fr label column.
+ * Label is hidden when the rail is collapsed (overflow + opacity 0). */
+.merchant-shell-tile {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 40px;
+  border-radius: var(--r-lg);
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    transform 180ms var(--spring),
+    background 180ms var(--spring),
+    color 180ms var(--spring);
+}
+
+.merchant-shell-tile:hover {
+  transform: translate(1px, 1px);
+  background: var(--surface-3);
+}
+
+.merchant-shell-tile:active {
+  transform: translate(2px, 2px) scale(0.98);
+}
+
+.merchant-shell-tile-active,
+.merchant-shell-tile-active:hover {
+  background: var(--char);
+  color: var(--snow);
+}
+
+.merchant-shell-tile-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.merchant-shell-tile-icon svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  pointer-events: none;
+}
+
+.merchant-shell-tile-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
   opacity: 0;
-  position: fixed;
-  transition: opacity 180ms ease;
-  z-index: 190;
+  transform: translateX(-4px);
+  transition:
+    opacity 180ms var(--spring),
+    transform 180ms var(--spring);
+  pointer-events: none;
 }
 
-@media (max-width: 1024px) {
-  .ms-sidebar {
-    transform: translateX(-100%);
-    transition: transform 280ms var(--spring);
-  }
-
-  .ms-sidebar.is-open {
-    transform: translateX(0);
-  }
-
-  .ms-main-content {
-    margin-left: 0;
-    padding: 80px 32px 48px;
-  }
-
-  .ms-mobile-toggle {
-    display: inline-flex;
-  }
-
-  .ms-sidebar-scrim {
-    display: block;
-    pointer-events: none;
-  }
-
-  .ms-sidebar-scrim.is-open {
-    opacity: 1;
-    pointer-events: auto;
-  }
+.merchant-shell-rail:hover .merchant-shell-tile-label,
+.merchant-shell-rail:focus-within .merchant-shell-tile-label {
+  opacity: 1;
+  transform: translateX(0);
 }
 
-@media (max-width: 768px) {
-  .ms-main-content {
-    padding: 80px 24px 40px;
-  }
+/* Unread badge dot — top-right of the icon column, static (no shift) */
+.merchant-shell-dot {
+  position: absolute;
+  top: 6px;
+  left: 38px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--brand-red);
+  border: 2px solid var(--snow);
+  pointer-events: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ms-sidebar,
-  .ms-sidebar-scrim,
-  .ms-nav-item,
-  .ms-signout-btn {
-    transition-duration: 0.01ms !important;
+/* Bottom block (account items + avatar) */
+.merchant-shell-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.merchant-shell-avatar {
+  width: 40px;
+  height: 40px;
+  margin-left: 0;
+  border-radius: var(--r-full);
+  border: 0;
+  background: var(--char);
+  color: var(--snow);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 180ms var(--spring);
+}
+
+.merchant-shell-avatar:hover {
+  transform: translate(1px, 1px);
+}
+
+.merchant-shell-avatar:active {
+  transform: translate(2px, 2px) scale(0.98);
+}
+
+.merchant-shell-avatar:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Main content */
+.merchant-shell-main {
+  min-width: 0;
+  grid-column: 2;
+}
+
+@media (max-width: 767px) {
+  .merchant-shell-layout {
+    grid-template-columns: 56px minmax(0, 1fr);
   }
 
-  .ms-signout-btn:hover,
-  .ms-signout-btn:active {
-    transform: none;
+  .merchant-shell-rail {
+    width: 56px;
+  }
+
+  /* On mobile/touch, never auto-expand on hover (no hover); a future
+   * mobile sidebar pattern can override this with a tap-to-open menu. */
+  .merchant-shell-rail:hover,
+  .merchant-shell-rail:focus-within {
+    width: 56px;
+    box-shadow: none;
+  }
+
+  .merchant-shell-rail:hover .merchant-shell-tile-label,
+  .merchant-shell-rail:focus-within .merchant-shell-tile-label {
+    opacity: 0;
+    transform: translateX(-4px);
   }
 }

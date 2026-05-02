@@ -4,8 +4,8 @@ import { useEffect, useRef } from "react";
 
 type LeafletLib = typeof import("leaflet");
 type LeafletMap = import("leaflet").Map;
-type LeafletMarker = import("leaflet").Marker;
-type DivIcon = import("leaflet").DivIcon;
+type LeafletCircleMarker = import("leaflet").CircleMarker;
+type CircleMarkerOptions = import("leaflet").CircleMarkerOptions;
 
 type LocationRecord = {
   id: string;
@@ -23,27 +23,34 @@ type Props = {
   onSelect?: (id: string) => void;
 };
 
-function getPinIcon(
-  leaflet: LeafletLib,
-  status: LocationRecord["status"],
-  isSelected: boolean,
-): DivIcon {
-  const selectedClass = isSelected ? " loc-map-pin--selected" : "";
+function getPinOptions(status: LocationRecord["status"], isSelected: boolean): CircleMarkerOptions {
+  const markerColor = status === "open" ? "#c1121f" : "#6a6a6a";
 
-  return leaflet.divIcon({
-    className: "",
-    html: `<div class="loc-map-pin loc-map-pin--${status}${selectedClass}"></div>`,
-    iconSize: [30, 30],
-    iconAnchor: [15, 15],
-    popupAnchor: [0, -12],
-  });
+  return {
+    color: markerColor,
+    fillColor: markerColor,
+    fillOpacity: status === "open" ? 0.92 : 0.72,
+    opacity: 1,
+    radius: isSelected ? 11 : 9,
+    weight: isSelected ? 4 : 2,
+  };
 }
 
 export default function LocationsMap({ locations, selectedId = null, onSelect }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const leafletRef = useRef<LeafletLib | null>(null);
-  const markerMapRef = useRef<Map<string, LeafletMarker>>(new Map());
+  const markerMapRef = useRef<Map<string, LeafletCircleMarker>>(new Map());
+  const onSelectRef = useRef(onSelect);
+  const selectedIdRef = useRef(selectedId);
+
+  useEffect(() => {
+    onSelectRef.current = onSelect;
+  }, [onSelect]);
+
+  useEffect(() => {
+    selectedIdRef.current = selectedId;
+  }, [selectedId]);
 
   useEffect(() => {
     if (!containerRef.current || locations.length === 0 || mapRef.current) return;
@@ -51,14 +58,8 @@ export default function LocationsMap({ locations, selectedId = null, onSelect }:
     let mounted = true;
 
     const mount = async () => {
-      if (!document.getElementById("leaflet-css")) {
-        const link = document.createElement("link");
-        link.id = "leaflet-css";
-        link.rel = "stylesheet";
-        link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-        document.head.appendChild(link);
-      }
-
+      // Leaflet CSS is imported via app/globals.css (`@import 'leaflet/dist/leaflet.css'`),
+      // so no runtime <link> injection is needed here.
       const L = await import("leaflet");
       if (!mounted || mapRef.current || !containerRef.current) return;
 
@@ -81,17 +82,23 @@ export default function LocationsMap({ locations, selectedId = null, onSelect }:
       }).addTo(map);
 
       locations.forEach((location) => {
-        const marker = L.marker([location.lat, location.lng], {
-          icon: getPinIcon(L, location.status, location.id === selectedId),
-        })
+        const marker = L.circleMarker(
+          [location.lat, location.lng],
+          getPinOptions(location.status, location.id === selectedIdRef.current),
+        )
           .addTo(map)
           .bindPopup(
-            `<div class="loc-map-popup"><p class="loc-map-popup__name">${location.name}</p><p class="loc-map-popup__address">${location.address}, ${location.city}</p><a class="loc-map-popup__link" href="/merchant/locations/${location.id}">View location →</a></div>`,
+            `<div class="loc-map-popup"><p class="loc-map-popup__name">${location.name}</p><p class="loc-map-popup__address">${location.address}, ${location.city}</p><a class="loc-map-popup__link" href="/merchant/locations/${location.id}">View location</a></div>`,
           )
-          .on("click", () => onSelect?.(location.id));
+          .on("click", () => onSelectRef.current?.(location.id));
 
         markerMapRef.current.set(location.id, marker);
       });
+
+      const group = L.featureGroup(Array.from(markerMapRef.current.values()));
+      if (locations.length > 1) {
+        map.fitBounds(group.getBounds().pad(0.18));
+      }
     };
 
     void mount();
@@ -103,22 +110,23 @@ export default function LocationsMap({ locations, selectedId = null, onSelect }:
         mapRef.current.remove();
         mapRef.current = null;
       }
+      leafletRef.current = null;
     };
-  }, [locations, onSelect, selectedId]);
+  }, [locations]);
 
   useEffect(() => {
     const map = mapRef.current;
-    const L = leafletRef.current;
-    if (!map || !L) return;
+    if (!map) return;
 
     markerMapRef.current.forEach((marker, id) => {
       const location = locations.find((item) => item.id === id);
       if (!location) return;
 
       const isSelected = id === selectedId;
-      marker.setIcon(getPinIcon(L, location.status, isSelected));
+      marker.setStyle(getPinOptions(location.status, isSelected));
 
       if (isSelected) {
+        marker.bringToFront();
         marker.openPopup();
       }
     });
