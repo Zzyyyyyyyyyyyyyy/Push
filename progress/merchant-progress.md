@@ -1,5 +1,95 @@
 # Merchant Progress Log
 
+## 2026-05-02 (run 23, afternoon) — Small UX/visual cleanup: misleading analytics note + msg-chat-back tap-target + PosterPreview rgba (closes run-22 deferred #5, #7, #9)
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`, twenty-third run of the day).
+- Loop count: 1 (independent verification subagent PASS on first pass — 10/10 checkpoints).
+
+### Project state at start
+- Branch: `main`. Last meaningful commit before this run: `303279b1` (run 22 progress backfill).
+- Pending pre-run changes (user WIP, untouched by this run): `.claude/plan.md`, `Design.md`, `next-env.d.ts`.
+- Stale `.claude/worktrees/` entries (5 locked, pre-existing — left alone).
+- Untracked Firebase scaffolding (`.firebaserc`, `apphosting.yaml`, `firebase.json`) — left alone, out of scope.
+- Live preview server `merchant-app` running on port 3931 (serverId `87295a21`).
+
+### Design specs read
+- `Design.md` — read-only reference; § 8 Typography (Photo Card Metadata Overlay row at line 239) was the cross-check for the PosterPreview text-color call. Left untouched per protocol (still in user WIP).
+- `progress/merchant-progress.md` runs 21–22 — to identify the next batch of FE-only deferred items that don't require Design.md edits or backend work. Run 22's "Where the next AI should pick up" recommended bundling #5 + #7 + #9 into one small UX/visual cleanup run; this run does exactly that.
+
+### Goal of this run
+Close the three smallest, highest-impact deferred items from run 22 in a single focused commit:
+1. **#5 — Analytics misleading note**: `app/merchant/analytics/AnalyticsPageClient.tsx:259-261` claimed "Window applies on next page load — server data is fetched for the selected range," but `setTimeRange` only updates display labels (`TIME_RANGE_LABELS[timeRange]` + "last {timeRange} days") — no `router.refresh`, no refetch. UI was lying; either tell the truth or delete.
+2. **#7 — `.msg-chat-back` tap-target regression**: `app/merchant/messages/messages.css:332-351` had `width: 36px` + `min-width: 36px` + `height: 36px` with `min-height: 44px`. Effective bounding box was 44×36 — below the WCAG 44×44 floor. The `min-height` already corrects the height axis; needed the same on width.
+3. **#9 — Hardcoded rgba in PosterPreview**: `components/merchant/qr/PosterPreview.tsx:227` used `color: "rgba(255,255,255,0.7)"` for the TableTent sub-message — the only raw rgba in this file.
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `app/merchant/analytics/AnalyticsPageClient.tsx` | **−3.** Deleted the `<li className="an-range-note">…</li>` inside the time-range listbox. The dropdown now closes cleanly with no spurious footer note. |
+| `app/merchant/analytics/analytics.css` | **−9.** Deleted the now-orphan `.an-range-note { … }` rule (was at lines 65–72). |
+| `app/merchant/messages/messages.css` | **+3/−3.** `.msg-chat-back` `height: 36px` → `44px`, `min-width: 36px` → `44px`, `width: 36px` → `44px`. `min-height: 44px` already correct. Now 44×44 from every angle. |
+| `components/merchant/qr/PosterPreview.tsx` | **+1/−1.** TableTentLayout sub-message `color: "rgba(255,255,255,0.7)"` → `color: "var(--surface)"`. Aligns with the other white-on-dark text in the same layout (hero at line 208 + Push wordmark at line 240, both already use `var(--surface)`). The dim affordance was a brittle one-off; consistency with siblings + token discipline beats it. |
+
+### Files deleted / merged
+- None this run. Pure edits.
+
+### Button & interaction outcomes (live e2e)
+| Surface | Before (live) | After (live) |
+|---------|---------------|--------------|
+| `/merchant/analytics` time-range listbox | Opens with 3 options (Last 7/30/90 Days) plus a 4th "Window applies on next page load" footer note in `--ink-3` mono. The note was a lie — only labels update. | Opens with 3 options, no spurious footer. Listbox is exactly its options, nothing more. |
+| `/merchant/messages` mobile back button (≤640px) | Two-axis tap target was 44×36 (width pinned at 36px; height auto-bumped to 44px via min-height). WCAG-fail. | Two-axis tap target is 44×44 from every angle. Verified via `getBoundingClientRect` at 375×812. |
+| QR Codes Table Tent **Preview** modal sub-message text | Rendered in `rgba(255,255,255,0.7)` raw rgba. | Renders in `rgb(248,244,232)` = `var(--surface)`. Visually a touch crisper, token-aligned with hero + wordmark. |
+| All other interactive surfaces (analytics range trigger, listbox option clicks, A4/WindowSticker/CashRegister poster preview, messages thread list, etc.) | n/a | unchanged — only the 4 target files / 3 selectors were touched. |
+
+### Design.md updated?
+**No.** All changes use existing v12 tokens. No new tokens. No § revisions. The PosterPreview color call is consistent with § 8 (Typography) "Photo Card Metadata Overlay" pattern (CS Genio Mono 11/12px uppercase 0.04em on dark bg) — the canonical Design.md value there is `rgba(255,255,255,0.85)` for direct overlays, but using `var(--surface)` (the same token sibling text uses) is preferable here for in-component consistency, and the value reads cleanly against `var(--ink)` background.
+
+### Subagents used
+- **Independent verification subagent** (Claude Code `general-purpose`, read-only) — 10-checkpoint pass: typecheck (`npx tsc --noEmit` exit 0), diff scope (4 in-scope merchant files), grep verification of removed selectors and rgba (`an-range-note` zero matches across `app` + `components`, `rgba(255,255,255,0.7)` zero matches in PosterPreview), `.msg-chat-back` block has no 36px values, live `/merchant/analytics` listbox opens with 3 options + zero `.an-range-note` element, mobile `.msg-chat-back` computed values + bounding rect both 44×44, Table Tent Preview modal sub-message computed `color: rgb(248, 244, 232)` = `var(--surface)`, console errors are only the pre-existing stale parser-cache messages on `CampaignDetailPageClient.tsx:239,287` from runs 19/20 (no new errors mention any of the 4 modified files). Returned **10/10 PASS**.
+
+Per task spec: **NO Codex subagents used.** Implementation was inline by the main agent — three tiny edits across four files, well within the protocol's tiny-task carve-out.
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` exit 0, zero output.
+- Live preview (server `87295a21` on `:3931`):
+  - `/merchant/analytics` time-range button → listbox opens, 3 `.an-range-option` items, zero `.an-range-note` in DOM.
+  - `/merchant/messages` at 375×812 → `.msg-chat-back` computed `width/height/minWidth/minHeight` all `44px`, `getBoundingClientRect` is 44×44.
+  - `/merchant/qr-codes` Table Tent **Preview** modal → sub-message div `color: rgb(248, 244, 232)` (= `var(--surface)`).
+- Diff scope: exactly 4 merchant files. User-WIP files (`Design.md`, `.claude/plan.md`, `next-env.d.ts`) byte-for-byte unchanged from run start.
+- Source greps: zero `an-range-note` across `app` + `components` (class fully removed); zero `rgba(255,255,255,0.7)` in `PosterPreview.tsx`; `.msg-chat-back` block has no `36px` values.
+- Console: only the pre-existing stale parser-cache messages on `CampaignDetailPageClient.tsx:239,287` (from runs 19/20). No fresh errors mention `AnalyticsPageClient.tsx`, `analytics.css`, `messages.css`, or `PosterPreview.tsx`.
+- Independent verification subagent: 10/10 PASS.
+
+No round 2 needed.
+
+### Commits
+- `7cf74bff` — fix(merchant): drop misleading analytics range note, raise msg-chat-back tap-target to 44x44, token-align poster sub-message
+- *(this progress entry — committed next)*
+
+### Unresolved / deferred (carried forward, minus #5/#7/#9 closed this run)
+1. **`Design.md § 9` named exception for `.qr-card__action--primary`** — formalize the ink-fill tertiary variant once user WIP lands. (carried from run 16)
+2. **`Design.md § 9` `.btn-pill` dual-state note** — `[aria-pressed='true']` (toggle-button context) and `[aria-selected='true']` (role=tab context) should both be documented as canonical ink-fill triggers. (carried from run 17)
+3. **`Design.md § 2` `--scrim` row** — once user WIP lands. (carried from run 15)
+4. **Backend 500s on `/api/merchant/settings`, `/api/merchant/campaigns` (LIST + DETAIL), `/api/merchant/attribution/summary`** — out of FE scope. Both routes are now masked when `USE_MOCK=1` for visual QA, but the underlying issue (Supabase not configured) still affects every other write path. (carried)
+5. **Dead fields in dashboard `Campaign` type** — `app/merchant/dashboard/types.ts:28-43` declares `payout`, `spots_total`, `spots_remaining`, `deadline`, `applications_count`, `qr_scans`, `attributed_revenue` but only `id`/`title`/`category`/`status`/`created_at` are consumed in `app/merchant/dashboard/sections/*.tsx`. Trim type + `mapCampaigns` mapping. P2 cleanup; FE-only; ~15 lines across 2-3 files. (was run-22 #6, ranked #3 by run 22)
+6. **Hardcoded hex in Leaflet marker constants** — `app/merchant/dashboard/sections/LocationMapInner.tsx:32` and `app/merchant/locations/LocationsMap.tsx:27` use raw `#c1121f` / `#6a6a6a`. Bridge via `getComputedStyle(document.documentElement).getPropertyValue('--brand-red')` etc. Same fix in 2 files. (was run-22 #8, ranked #4)
+7. **Wizard inner panel `.cn-panel` background** — `app/merchant/campaigns/new/campaign-new.css:173-176` still uses `background: var(--surface-2)`. Not flagged by design review subagent (likely intended as a contrast surface against the dark `--ink` rail), but worth re-evaluating once Design.md §2.1 lands a definitive position on multi-tone wizard interiors. (was run-22 #10)
+8. **Stale parser-cache console messages on `CampaignDetailPageClient.tsx:239,287`** — `Expression expected` / `Unexpected token`. Carried from runs 19/20; the file currently typechecks clean (exit 0). The errors only reproduce in the dev preview's webpack cache; a hard restart of the preview server would clear them. Defer to next preview-server cycle.
+
+### Where the next AI should pick up
+**Highest-impact next batches** (ordered by impact, all FE-only and Design.md-conformant with existing tokens):
+1. Deferred #5 (dead Campaign type fields) — P2 cleanup; 7 declared-but-unused fields trimmed across `types.ts` + `mapCampaigns` + 2-3 sections. ~15 lines, type-safety win.
+2. Deferred #6 (Leaflet marker hex → CSS-var bridge) — 2 files, same fix in both. JS-side bridging via `getComputedStyle(document.documentElement).getPropertyValue('--brand-red')`.
+3. Deferred #8 (preview-server cache restart to clear stale `CampaignDetailPageClient.tsx` parser errors) — operational, not a code edit.
+
+If a deeper visual pass is preferred over the type/JS cleanups, the next biggest visual gap is **deferred #7** (Wizard `.cn-panel` `--surface-2` re-eval) — but that one is judgment-dependent on Design.md §2.1 WIP and likely better deferred until that lands.
+
+**Reference docs the next AI must read first**: `Design.md` (v12 tokens — read §1.10 / §2.1 / §9.0 first), this file, the most recent commits.
+
+---
+
 ## 2026-05-02 (run 22, midday) — Cream→snow + de-border on `/merchant/campaigns/new` wizard cards (closes run-12 wizard sweep)
 
 ### Run timing
