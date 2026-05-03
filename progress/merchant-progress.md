@@ -1,5 +1,102 @@
 # Merchant Progress Log
 
+## 2026-05-02 (run 22, midday) — Cream→snow + de-border on `/merchant/campaigns/new` wizard cards (closes run-12 wizard sweep)
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`, twenty-second run of the day).
+- Loop count: 1 (independent verification subagent PASS on first pass — 12/12 checkpoints).
+
+### Project state at start
+- Branch: `main`, ~115 commits ahead of origin, 96 behind.
+- Last meaningful commit before this run: `40f78d3b` (run 21 progress backfill).
+- Pending pre-run changes (user WIP, untouched by this run): `.claude/plan.md` (127 lines), `Design.md` (3081-line WIP — do not disturb), `next-env.d.ts` (6 lines).
+- Stale `.claude/worktrees/` entries (5 locked, pre-existing — left alone).
+- Untracked Firebase scaffolding (`.firebaserc`, `apphosting.yaml`, `firebase.json`) — left alone, out of scope.
+- Live preview server `merchant-app` running on port 3931 (serverId `87295a21`).
+- `.env.local` has `NEXT_PUBLIC_USE_MOCK=1` (LIST + DETAIL routes still mock-fallback short-circuit, run-19 invariant intact).
+
+### Design specs read
+- `Design.md` — read-only reference (left untouched per protocol; still in user WIP).
+- `progress/merchant-progress.md` runs 17–21 — to verify which previously-deferred items are still actionable today vs. blocked on Design.md WIP or backend.
+- `app/merchant/campaigns/new/campaign-new.css` lines 109–116 (`.cn-wizard-layout`), 462–485 (`.cn-location-card`), 541–563 (`.cn-offer-card`), 775–782 (`.cn-bonus-drop`) — the 4 selectors flagged by the design review subagent as run-12's leftover cream + hairline interior cards.
+
+### Goal of this run
+Finish the run-12 wizard cream→snow sweep by re-skinning the 4 remaining interior wizard cards on `/merchant/campaigns/new` from `var(--surface)` (cream marketing token) to `var(--snow)` (product surface) and dropping their `1px solid var(--hairline)` borders, in line with Design.md §1.10/§2.1 ("interior product cards = `--snow` + `--shadow-1`, no hairline border"). Single file, single concern, no new tokens, no Design.md edits.
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `app/merchant/campaigns/new/campaign-new.css` | **+3/−9.** `.cn-wizard-layout` (line 109–116) — dropped `border: 1px solid var(--hairline);`; kept `--r-3xl` + `--shadow-1`. `.cn-location-card` (line 462–475) — dropped border, `background: var(--surface)` → `var(--snow)`. `.cn-location-card--selected` (line 481–485) — dropped now-orphan `border-color: var(--ink);`. `.cn-offer-card` (line 541–553) — dropped border, `background: var(--surface)` → `var(--snow)`. `.cn-offer-card--active` (line 559–563) — dropped now-orphan `border-color: var(--ink);`. `.cn-bonus-drop` (line 775–782) — dropped border, `background: var(--surface)` → `var(--snow)`. |
+
+### Files deleted / merged
+- None this run.
+
+### Button & interaction outcomes (live e2e)
+| Surface | Before (live) | After (live) |
+|---------|---------------|--------------|
+| `/merchant/campaigns/new` Step 1 (Basics) | wizard outer shell rendered with grey hairline outline + soft shadow | outer shell now shows shadow-only chrome (`--shadow-1` 1px+4px), `--r-3xl` corners intact, no hairline outline |
+| `/merchant/campaigns/new` location grid | location cards on cream `--surface` with hairline borders | cards on white `rgb(255,255,255)` (`--snow`) with `--shadow-1`, no border. `--selected` ink-fill state still reads clearly via bg+text flip (was previously `bg: --ink` + `border-color: --ink` + `color: --snow`; the border-color was already a no-op visually since border matched bg, so visual selected state is byte-for-byte identical) |
+| `/merchant/campaigns/new` offer grid | offer cards on cream `--surface` with hairline borders | cards on white `--snow` with `--shadow-1`, no border. `--active` state same logic as above — visually identical |
+| `/merchant/campaigns/new` Mystery Drop sub-section | bonus drop block on cream + hairline | block on white `--snow` + `--shadow-1`, no border |
+| All other interactive surfaces in the wizard (inputs, dividers, eyebrows, ink-rail, primary CTA) | n/a | unchanged — only the 4 target card surfaces were touched |
+
+No interaction wiring changes — pure visual surface tokens. The `--selected/--active` state visual hierarchy is preserved exactly (bg flip + text flip continue to do all the lifting; the orphan `border-color` declarations were dead CSS once the base border was removed).
+
+### Design.md updated?
+**No.** All changes use existing v12 tokens (`--snow`, `--shadow-1`, `--r-3xl`, `--r-md`, `--r-xl`, `--ink`, `--ink-3`, `--ink-4`). No new tokens introduced. No Design.md edits attempted (file is in user WIP).
+
+### Subagents used
+- **Audit subagent** (Claude Code `general-purpose`, read-only) — full sweep of merchant pages for newly-actionable issues; produced ranked candidates verified against current source (not stale deferred lists). Key finding: most run-21 deferred items are blocked on Design.md WIP or backend; the only fresh P1 candidate was an "honest dashboards" cleanup; runs 13/14 cream→snow had a wizard-shaped gap.
+- **Design review subagent** (Claude Code `general-purpose`, read-only) — ran in parallel with audit; identified the 4 wizard selectors as the highest visual-leverage FE-only gap that uses ONLY existing tokens (no Design.md change required). Also confirmed runs 13/14 cream→snow on /locations, /settings, /messages, /payments, /billing, /qr-codes, /redeem, /notifications, dashboard cards, analytics — all still clean. Confirmed hover/active signature, focus-ring, tap-target floor, and KPI-token compliance — all clean across the merchant tree.
+- **Independent verification subagent** (Claude Code `general-purpose`, read-only) — 12-checkpoint pass: typecheck (exit 0), diff scope (1 merchant file, +3/-9), zero raw hex in modified file, no `1px solid var(--hairline)` on the 4 target selectors (4 remaining matches in file are on inputs/dividers — legitimately allowed), no `background: var(--surface)` on the 4 target card selectors (2 remaining matches are on `.cn-field input` and `.cn-location-card__check` indicator — non-card chrome), live wizard renders with "Basics" heading + `.cn-wizard-layout` present, computed-style verification on all 4 selectors (`.cn-wizard-layout` border-style none + box-shadow present + border-radius 28px; `.cn-location-card` bg `rgb(255,255,255)` + border-style none + box-shadow present; `.cn-offer-card` bg `rgb(255,255,255)` + border-style none + box-shadow present, 4 cards in DOM; `.cn-bonus-drop` bg `rgb(255,255,255)` + border-style none + box-shadow present + border-radius 16px, 1 in DOM), console errors are only the pre-existing run-19/20 stale parser-cache messages on `CampaignDetailPageClient.tsx` (no new errors mention `campaign-new.css` or `cn-*` selectors), screenshot of Step 1 confirms shadow-only chrome rendering with no broken alignment. Returned **12/12 PASS**.
+
+Per task spec: **NO Codex subagents used.** Implementation was inline by the main agent — single concern (wizard cream→snow), one file, well within the protocol's tiny-task carve-out.
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` exit 0, zero output.
+- Live preview (server `87295a21` on `:3931`):
+  - `/merchant/campaigns/new` Step 1 → renders, h1 "Merchant Campaign Wizard", `.cn-wizard-layout` present, computed `border-style: none` + box-shadow present.
+  - `.cn-location-card` computed → `bg: rgb(255,255,255)`, `border-style: none`, shadow present.
+  - `.cn-offer-card` computed (4 in DOM) → same as above.
+  - `.cn-bonus-drop` computed (1 in DOM) → same as above + `border-radius: 16px`.
+- Diff scope: exactly 1 merchant file. User-WIP files (`Design.md`, `.claude/plan.md`, `next-env.d.ts`) byte-for-byte unchanged from run start (verified via `git diff --stat`).
+- Source greps: zero raw hex in modified file; the 4 target selectors no longer match `1px solid var(--hairline)` or `background:\s*var\(--surface\)`.
+- Console: only the stale buffer-noise `Expression expected ... </>` at `CampaignDetailPageClient.tsx:239` (pre-existing from runs 19/20). No fresh errors mention `campaign-new.css` or `cn-*` selectors.
+- Independent verification subagent: 12/12 PASS.
+
+No round 2 needed.
+
+### Commits
+- `57823f6c` — refactor(merchant): cream→snow on campaigns/new wizard cards (closes run-12 wizard sweep)
+- *(this progress entry — committed next)*
+
+### Unresolved / deferred (carried forward from run 21, plus run-22 audit additions)
+1. **`Design.md § 9` named exception for `.qr-card__action--primary`** — formalize the ink-fill tertiary variant once user WIP lands. (carried from run 16)
+2. **`Design.md § 9` `.btn-pill` dual-state note** — `[aria-pressed='true']` (toggle-button context) and `[aria-selected='true']` (role=tab context) should both be documented as canonical ink-fill triggers. (carried from run 17)
+3. **`Design.md § 2` `--scrim` row** — once user WIP lands. (carried from run 15)
+4. **Backend 500s on `/api/merchant/settings`, `/api/merchant/campaigns` (LIST + DETAIL), `/api/merchant/attribution/summary`** — out of FE scope. Both routes are now masked when `USE_MOCK=1` for visual QA, but the underlying issue (Supabase not configured) still affects every other write path. (carried)
+5. **NEW from run 22 audit — Analytics range listbox misleading note** — `app/merchant/analytics/AnalyticsPageClient.tsx:259-261` claims "Window applies on next page load — server data is fetched for the selected range" but the code only updates display strings (no `router.refresh`, no refetch). Either delete the note or rewrite to reflect reality. P1 lying-UI; FE-only fix; ~3 lines.
+6. **NEW from run 22 audit — Dead fields in dashboard `Campaign` type** — `app/merchant/dashboard/types.ts:28-43` declares `payout`, `spots_total`, `spots_remaining`, `deadline`, `applications_count`, `qr_scans`, `attributed_revenue` but only `id`/`title`/`category`/`status`/`created_at` are consumed in `app/merchant/dashboard/sections/*.tsx`. Trim type + `mapCampaigns` mapping. Was deferred #14 in run 21; audit re-confirmed and expanded scope (7 dead fields, not just `payout`). P2 cleanup; FE-only; ~15 lines across 2-3 files.
+7. **NEW from run 22 audit — `.msg-chat-back` tap-target regression** — `app/merchant/messages/messages.css:332-351` has `width: 36px` + `min-width: 36px` (height correctly 44 via `min-height: 44px`); two-axis tap target is 44×36, below WCAG 44×44. Single-line fix.
+8. **NEW from run 22 audit — Hardcoded hex in Leaflet marker constants** — `app/merchant/dashboard/sections/LocationMapInner.tsx:32` and `app/merchant/locations/LocationsMap.tsx:27` use raw `#c1121f` / `#6a6a6a`. Bridge via `getComputedStyle(document.documentElement).getPropertyValue('--brand-red')` etc. Same fix in 2 files.
+9. **NEW from run 22 audit — `rgba(255,255,255,0.7)` inline style in PosterPreview** — `components/merchant/qr/PosterPreview.tsx:227`. Use `var(--snow)` token. (Note: PosterPreview was wired up in run 16 for QR poster Preview action — the orphan duplicate at `app/merchant/qr-codes/PosterPreview.tsx` was kept for safety but is unused.)
+10. **NEW from run 22 audit — Wizard inner panel `.cn-panel` background** — `app/merchant/campaigns/new/campaign-new.css:173-176` still uses `background: var(--surface-2)`. Not flagged by design review subagent (likely intended as a contrast surface against the dark `--ink` rail), but worth re-evaluating once Design.md §2.1 lands a definitive position on multi-tone wizard interiors.
+
+### Where the next AI should pick up
+**Highest-impact next batches** (ordered by impact, all FE-only and Design.md-conformant with existing tokens):
+1. Deferred #5 (Analytics misleading note) — single P1 UX lie, ~3 lines, single file. Fastest win.
+2. Deferred #7 (`.msg-chat-back` tap-target) — single-line WCAG fix in messages CSS.
+3. Deferred #6 (dead Campaign type fields) — 2-3 files, ~15 lines, type-safety win.
+4. Deferred #8 (Leaflet marker hex → CSS-var bridge) — 2 files, same fix in both.
+5. Deferred #9 (PosterPreview rgba inline) — single line.
+
+Bundling #5 + #7 + #9 into one "small UX/visual cleanup" run is reasonable; #6 deserves its own focused run; #8 is its own concern (JS-side bridging vs CSS-side surface tokens).
+
+**Reference docs the next AI must read first**: `Design.md` (v12 tokens — read §1.10 / §2.1 / §9.0 first), this file, the most recent commits.
+
+---
+
 ## 2026-05-02 (run 21, mid-morning) — Close run-20 deferred #1 + #2 (api-client.ts unsafe coercion + new-campaign WRITE-path cents conversion)
 
 ### Run timing
