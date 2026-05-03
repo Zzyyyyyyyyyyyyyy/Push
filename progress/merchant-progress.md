@@ -69,7 +69,7 @@ No round 2 needed.
 
 ### Commits
 - `91b7d927` — fix(merchant): swap unsafe DEMO_CAMPAIGNS coercion for mockMapper + cents WRITE path in new-campaign wizard
-- `<TBD>` — docs(progress): record 2026-05-02 run 21 — close deferred #1 + #2 from run 20
+- `dd95e019` — docs(progress): record 2026-05-02 run 21 — close run-20 deferred #1 + #2
 
 ### Unresolved / deferred (carried forward, items #1 and #2 from run 20 now closed)
 1. ~~`lib/data/api-client.ts:596,752` unsafe `(DEMO_CAMPAIGNS as unknown as Campaign[])` coercion~~ — **CLOSED this run.** Both call sites now use `getMockCampaignList()`. (was: run-19 deferred #1, carried into run-20)
