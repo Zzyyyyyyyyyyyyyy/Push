@@ -1,5 +1,112 @@
 # Merchant Progress Log
 
+## 2026-05-02 (run 20, overnight) — Align Campaign money fields to canonical **cents** contract (closes run-19 deferred #12 + REWARD `$0` on LIST cards)
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`, twentieth run of the day).
+- Loop count: 1 (independent verification PASS on first pass — 11/11 checkpoints).
+
+### Project state at start
+- Branch: `main`, ~111 commits ahead of origin, 96 behind.
+- Last meaningful commit before this run: `e356b36f` (run 19 progress log).
+- Pending pre-run changes (user WIP, untouched by this run): `.claude/plan.md`, `Design.md` (still 1090-line WIP — do not disturb), `next-env.d.ts`.
+- Stale `.claude/worktrees/` entries (5 locked, pre-existing — left alone).
+- Untracked Firebase scaffolding (`.firebaserc`, `apphosting.yaml`, `firebase.json`) — left alone, out of scope.
+- Live preview server `merchant-app` running on port 3931 (serverId `87295a21`).
+- `.env.local` has `NEXT_PUBLIC_USE_MOCK=1` (so the mock mapper is the active producer for `/merchant/campaigns` LIST + DETAIL).
+
+### Design specs read
+- `Design.md` — left unread/untouched per protocol (still in user WIP).
+- `progress/merchant-progress.md` runs 18–19 — context for deferred items #1 (`as unknown as Campaign[]` coercion in `lib/data/api-client.ts`) and **#12 (REWARD `$0` on LIST cards — unit mismatch between cents-divided LIST formatter and dollars-shaped mock)**.
+- `lib/api/campaigns.ts:448` — backend canonical schema: `"reward_per_visit must be an integer number of cents"`. The chosen contract for the fix.
+- `lib/data/types.ts:31` — `Campaign.reward_per_visit: number` (no unit annotation).
+- `app/merchant/campaigns/mock.ts:36-221` — 5 demo records with `payoutPerConversion: 11/16/8/12/15` (dollars-shaped) and `budgetTotal/budgetUsed: 12000/4800, 18000/13200, 9000/1200, 14000/14000, 22000/6800` (also dollars-shaped).
+- `app/merchant/campaigns/CampaignsListClient.tsx:27-29` — local `formatUsd(cents)` → divides by 100 (treats input as cents — correct vs. backend contract).
+- `app/merchant/campaigns/CampaignsPageClient.tsx:24-27` — local `formatUsd(cents)` → divides by 100 (correct).
+- `app/merchant/campaigns/[id]/CampaignDetailPageClient.tsx:29-31` (pre-fix) — local `formatUsd(value)` → did **not** divide (treated input as dollars — incorrect vs. backend contract; only worked because mock was dollars-shaped).
+- `app/merchant/dashboard/page.tsx:44` + `dashboard/types.ts:34` + `dashboard/mock-data.ts:36-52` — `payout: campaign.reward_per_visit` set on the dashboard `Campaign` type but never consumed in any JSX (verified by grep — no `{...payout}` renderer anywhere under `app/merchant/dashboard/`). Means `reward_per_visit` unit changes have **zero** dashboard UI impact.
+
+### Goal of this run
+Close run-19 deferred #12: the LIST card REWARD on `/merchant/campaigns` rendered `$0` for every campaign because the contract was inconsistent — the mock mapper was emitting `Campaign.reward_per_visit` (and `budget_total` / `budget_remaining`) as **dollars** while three downstream formatters assumed **cents**. The backend canonical schema (`lib/api/campaigns.ts:448`) is cents. Pick that contract, fix both producer (mapper) and consumer (DETAIL formatter) so the merchant page money fields are coherent end-to-end.
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `app/merchant/campaigns/mockMapper.ts` | **+3/−2.** Hoisted `const dollarsToCents = (dollars: number): number => Math.round(dollars * 100)` to module scope (was previously inline inside `synthesizeAttributionSummary`). `campaignRecordToCampaign()` now wraps three fields in `dollarsToCents(...)` at the boundary: `budget_total: dollarsToCents(record.budgetTotal)`, `budget_remaining: dollarsToCents(Math.max(record.budgetTotal - record.budgetUsed, 0))`, `reward_per_visit: dollarsToCents(record.payoutPerConversion)`. The two pre-existing usages inside `synthesizeAttributionSummary` (lines 83, 94, 121) keep working — they reference the same hoisted helper now. |
+| `app/merchant/campaigns/[id]/CampaignDetailPageClient.tsx` | **+3/−2.** `formatUsd` body changed from `\`$${numberOrZero(value).toLocaleString('en-US')}\`` to `\`$${Math.round(numberOrZero(cents) / 100).toLocaleString('en-US')}\`` — now treats input as cents (matches LIST + PageClient + backend). Three call sites that compensated for the broken local formatter by manually dividing by 100 dropped the division: `formatUsd(numberOrZero(summary.revenue_attributed) / 100)` → `formatUsd(summary.revenue_attributed)` (line 151); same simplification applied to `creator.revenue` (line 279) and `location.revenue` (line 311). The 5 budget call sites (lines 215/219/223/227/356/360) needed no caller-side change — formatUsd's dividing by 100 + mapper's multiplying by 100 cancel out and preserve the same rendered numbers. |
+
+### Files deleted / merged
+- None this run.
+
+### Button & interaction outcomes (live e2e)
+| Surface | Before (live) | After (live) |
+|---------|---------------|--------------|
+| `/merchant/campaigns` LIST card REWARD stat | `$0` on all 5 cards (the bug) | `$11 / $16 / $8 / $12 / $15` — matches mock `payoutPerConversion` values exactly. |
+| `/merchant/campaigns` KPI "MTD Spend" | `$400` (dollars-as-cents — under-reported by 100×) | `$40,000` — correct dollar interpretation of $40k spent across the 5 mock campaigns (sum of `budgetUsed`: 4800+13200+1200+14000+6800 = 40,000 dollars). |
+| `/merchant/campaigns/demo-campaign-001` DETAIL "Total budget" | `$12,000` | `$12,000` (preserved — formatter ÷100 cancels mapper ×100). |
+| DETAIL "Budget used" / "Budget remaining" | `$4,800` / `$7,200` | `$4,800` / `$7,200` (preserved). |
+| DETAIL "Payout per visit" | `$11` (rendering correct number on wrong contract — dollars treated as dollars) | `$11` (rendering correct number on right contract — 1100 cents ÷ 100 = $11). |
+| DETAIL Revenue KPI | `$8,880` | `$8,880` (preserved — caller's manual `/100` removed; formatUsd's new `/100` covers it). |
+| DETAIL creators tab revenue rows | `$8,039 / $5,273 / $3,828` | `$8,039 / $5,273 / $3,828` (preserved — same simplification). |
+| DETAIL locations tab revenue | `Bed Stuy: 703 scans · $8,880` | `Bed Stuy: 703 scans · $8,880` (preserved). |
+| API path when `USE_MOCK !== '1'` | Untouched. | Untouched. The mapper's only consumers are the run-19 mock-fallback short-circuits in `app/merchant/campaigns/page.tsx` and `[id]/page.tsx`. |
+
+### Design.md updated?
+**No.** Pure unit-discipline refactor — no new tokens, no CSS, no class names, no component changes.
+
+### Subagents used
+- **Independent verification subagent** (Claude Code `general-purpose`, read-only) — 11-checkpoint pass: typecheck (exit 0), `mockMapper.ts` `dollarsToCents` is at module scope and used exactly 3 times in `campaignRecordToCampaign`, no inline redeclaration remains, `CampaignDetailPageClient.tsx:29-32` `formatUsd` divides by 100, zero remaining `formatUsd(... / 100)` patterns in that file, arithmetic checks ($11 cards / $12,000 budget), `CampaignsListClient.tsx` and `CampaignsPageClient.tsx` unchanged, `dashboard.payout` is dead in the UI (zero JSX consumers — confirmed by grep), exactly 2 expected files in the diff, WIP files (`Design.md` 1090, `.claude/plan.md` 315, `next-env.d.ts` 2) byte-for-byte unchanged from run start, and the stale `</>` console errors at `CampaignDetailPageClient.tsx:239` are pre-existing buffer noise (line 239 actually reads `</section>`, same as run 19 noted). Returned **11/11 PASS**.
+
+Per task spec: **NO Codex subagents used.** Implementation was inline by the main agent — single concern (unit reconciliation), two files, well within the protocol's tiny-task carve-out.
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` exit 0, zero output.
+- Browser preview (server `87295a21` on `:3931`):
+  - `/merchant/campaigns` → 5 cards with rewards `$11/$16/$8/$12/$15` (was `$0/$0/$0/$0/$0`); KPI `Active Campaigns: 2`, `MTD Spend: $40,000` (was `$400`), `Total Reach: 12`.
+  - `/merchant/campaigns/demo-campaign-001` → h1 "Free Latte for a 30-Second Reel"; 4 WAI-ARIA tabs (run-17 invariant intact); rule grid rows `Total budget $12,000 / Budget used $4,800 / Budget remaining $7,200 / Payout per visit $11 / Accepted creators 3 / Max creators 12`; KPI `Scans 703 / Verified 436 / Revenue $8,880`; sticky-card budget `$7,200`; meta `Budget used: $4,800`. Identical to run-19 baseline.
+  - DETAIL creators tab: `Sofia Martinez $8,039 (ROI 4.20x) / Maya Johnson $5,273 (ROI 3.40x) / Theo Park $3,828 (ROI 2.90x)`.
+  - DETAIL locations tab: `Bed Stuy: 703 scans · $8,880`.
+- Console: stale buffer-noise errors at `CampaignDetailPageClient.tsx:239` referencing `</>` — pre-existing from prior session; current source line 239 is `</section>`. No fresh errors mention `mockMapper.ts` or `[id]/CampaignDetailPageClient.tsx`.
+- Diff scope: exactly 2 files (mockMapper.ts + [id]/CampaignDetailPageClient.tsx). User-WIP files unchanged.
+- Independent verification subagent: 11/11 PASS.
+
+No round 2 needed.
+
+### Commits
+- `6029bbab` — fix(merchant): align Campaign money fields to canonical cents contract
+- `<TBD>` — docs(progress): record 2026-05-02 run 20 — Campaign money fields cents alignment
+
+### Unresolved / deferred (carried forward)
+1. **`lib/data/api-client.ts:596,752` unsafe `(DEMO_CAMPAIGNS as unknown as Campaign[])` coercion** — `DemoCampaign` shape doesn't match `Campaign` (different field names). Now that the LIST + DETAIL pages short-circuit to mock before hitting `api-client`, this coercion is masked in dev mode but it remains a latent bug for any consumer that bypasses the page-level `USE_MOCK` guard. Could be fixed by replacing the cast with `MOCK_CAMPAIGNS.map(campaignRecordToCampaign)` from `mockMapper.ts`. (carried from run 19 deferred #1)
+2. **`app/merchant/campaigns/new/page.tsx:675-679`** — the new-campaign form sends `budget_total: Number(form.budget)` (i.e., dollars, not cents) to `api.merchant.createCampaign`. Same dollars-vs-cents mismatch on the WRITE path. Since USE_MOCK=1 short-circuits reads before this submission round-trips, the mismatch doesn't surface as a UI bug today, but `lib/api/campaigns.ts:448` will reject these payloads with `"reward_per_visit must be an integer number of cents"` once the backend is wired. Recommended fix: multiply `Number(form.budget)` by 100 in the submit handler. **NEW deferred this run.**
+3. **`Design.md § 9` named exception for `.qr-card__action--primary`** — formalize the ink-fill tertiary variant once user WIP lands. (carried from run 16)
+4. **`Design.md § 9` `.btn-pill` dual-state note** — `[aria-pressed='true']` (toggle-button context) and `[aria-selected='true']` (role=tab context) should both be documented as canonical ink-fill triggers. (carried from run 17)
+5. **`Design.md § 2` `--scrim` row** — once user WIP lands. (carried from run 15)
+6. **Backend 500s on `/api/merchant/settings`, `/api/merchant/campaigns` (LIST + DETAIL), `/api/merchant/attribution/summary`** — out of FE scope. Both routes are now masked when `USE_MOCK=1` for visual QA, but the underlying issue (Supabase not configured) still affects every other write path. (carried)
+7. **Mock data leaks** — dashboard inbox/locations always pull mock; analytics trend deltas hardcoded; settings DEFAULT_TEAM ships fake names; locations detail `trendSeries` hardcoded; dashboard MTD direction hard-coded `'down'`. (carried)
+8. **Payments↔Billing merger candidate** — both pages overlap heavily on wallet/top-up/methods/history. (carried)
+9. **Analytics range-window propagation** — listbox sets local state but server data isn't refetched. (carried)
+10. **Bespoke buttons** — `.pay-method-add` and `.msg-composer-send` still pending Design.md § 9 entry. (carried — blocked by user WIP)
+11. **External QR generator dependency** — `api.qrserver.com` is a third-party. (carried from run 16)
+12. **Stale locked worktrees** in `.claude/worktrees/` — 5 entries, pre-existing leaks; user-managed. (carried)
+13. **Stale buffer-noise console errors** at `CampaignDetailPageClient.tsx:239` referencing `</>` — pre-existing from prior session, persists across reloads. Not a real parse error (current line 239 is `</section>`). Likely resolves on a full Next.js cache wipe / dev-server restart. (carried from run 19)
+
+### Where the next AI should pick up
+With this run, every money field that flows from `MOCK_CAMPAIGNS` → `mockMapper` → `Campaign` → merchant UI is in **cents**, matching the canonical `lib/api/campaigns.ts` contract. LIST cards, LIST KPIs, DETAIL rule grid, DETAIL revenue KPIs, DETAIL creators tab, and DETAIL locations tab are all internally consistent. Dashboard's `payout` field is dead UI today, so it'll naturally honor the new contract whenever a renderer is wired up.
+
+**Highest-impact next batches (in order)**:
+1. **Fix `lib/data/api-client.ts:596,752` `as unknown as Campaign[]` coercion** — replace the cast with `MOCK_CAMPAIGNS.map(campaignRecordToCampaign)` from `mockMapper.ts`. Now that the mapper produces canonical cents, this becomes a clean drop-in. Closes deferred #1. Strict-types win without UI risk.
+2. **Fix `app/merchant/campaigns/new/page.tsx:675-679` write-path unit mismatch** (new deferred #2 this run) — `budget_total` and the derived `reward_per_visit` are submitted as dollars but the backend expects cents. Multiply by 100 in the submit handler. Pre-emptive — does nothing today (write path unreachable in mock mode) but blocks the campaign-create flow from working when backend comes online.
+3. **Bespoke button consolidation in Design.md § 9** — formalize `.pay-method-add` + `.msg-composer-send` + `.qr-card__action--primary` once user finishes WIP `Design.md`. Add a `.btn-pill` dual-state note (`[aria-pressed]` for toggle, `[aria-selected]` for tabs).
+4. **Payments↔Billing merger** — risky but high-leverage cleanup once the wallet UX direction is decided.
+5. **Analytics range-window propagation** — wire query-param + server fetch, or remove the affordance.
+6. **Wire `/api/merchant/settings`, `/api/merchant/campaigns`, `/api/merchant/attribution/summary`** — backend; unblocks end-to-end verification beyond mock mode.
+
+**Reference docs the next AI must read first**: `Design.md` (v12 — § 1.1 Closed Allowed-Color List, § 2 token list, § 9 button system), this file's most recent entries (runs 14–20), `app/globals.css` (token source of truth — `.btn-pill` system at 501-541), `app/merchant/campaigns/mockMapper.ts` (now-canonical cents producer for `Campaign` from mock records), `lib/api/campaigns.ts:448` (backend cents schema declaration), and the most recent commits.
+
+---
+
 ## 2026-05-02 (run 19, overnight) — Mirror `USE_MOCK` fallback onto `/merchant/campaigns` LIST + extract shared `mockMapper.ts` (closes run-18 deferred #11)
 
 ### Run timing
