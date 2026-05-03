@@ -1,5 +1,106 @@
 # Merchant Progress Log
 
+## 2026-05-02 (run 21, mid-morning) — Close run-20 deferred #1 + #2 (api-client.ts unsafe coercion + new-campaign WRITE-path cents conversion)
+
+### Run timing
+- Run started: 2026-05-02 (scheduled task `push_fresh`, twenty-first run of the day).
+- Loop count: 1 (independent verification subagent PASS on first pass — 10/10 checkpoints).
+
+### Project state at start
+- Branch: `main`, ~113 commits ahead of origin, 96 behind.
+- Last meaningful commit before this run: `442d7cc6` (run 20 progress log).
+- Pending pre-run changes (user WIP, untouched by this run): `.claude/plan.md`, `Design.md` (still 1090-line WIP — do not disturb), `next-env.d.ts`.
+- Stale `.claude/worktrees/` entries (5 locked, pre-existing — left alone).
+- Untracked Firebase scaffolding (`.firebaserc`, `apphosting.yaml`, `firebase.json`) — left alone, out of scope.
+- Live preview server `merchant-app` running on port 3931 (serverId `87295a21`).
+- `.env.local` has `NEXT_PUBLIC_USE_MOCK=1` (LIST + DETAIL routes still mock-fallback short-circuit, run-19 invariant intact).
+
+### Design specs read
+- `Design.md` — left unread/untouched per protocol (still in user WIP).
+- `progress/merchant-progress.md` runs 19–20 — context for deferred items #1 (`as unknown as Campaign[]` coercion at `lib/data/api-client.ts:596,752`) and #2 (new-campaign WRITE path emitting dollars instead of cents).
+- `app/merchant/campaigns/mockMapper.ts:55-57` — `getMockCampaignList(): Campaign[]` already provides canonical cents-shaped Campaign list (run-19 extraction). Drop-in replacement for the unsafe coercion.
+- `lib/api/campaigns.ts:448` — backend canonical schema requirement: `"reward_per_visit must be an integer number of cents"`. The contract being aligned to.
+- `app/merchant/campaigns/new/page.tsx:675-679` — WRITE path in the wizard submit handler that violated the cents contract.
+
+### Goal of this run
+Close two deferred items from run 20 in the same focused diff (single concern: unit-discipline reconciliation across the campaign mock data path):
+1. Replace the two unsafe `(DEMO_CAMPAIGNS as unknown as Campaign[]).slice(0, N)` coercions in `lib/data/api-client.ts` with `getMockCampaignList().slice(0, N)`. Removes a latent type-safety bug AND aligns these now-rarely-hit paths with the canonical cents contract that runs 19–20 established for the LIST/DETAIL pages.
+2. Fix the new-campaign wizard WRITE path to multiply user-entered dollars by 100 before sending to `api.merchant.createCampaign`. Pre-emptive — no observable bug today (write path unreachable when `USE_MOCK=1`), but blocks the create-campaign flow from working as soon as the backend lands.
+
+### Files modified
+| Path | Change |
+|------|--------|
+| `lib/data/api-client.ts` | **+1/−4.** Added `import { getMockCampaignList } from "@/app/merchant/campaigns/mockMapper";`. Replaced `creatorMock.getCampaigns()` body's `(DEMO_CAMPAIGNS as unknown as Campaign[]).slice(0, 10)` → `getMockCampaignList().slice(0, 10)` (line 596). Replaced `merchantMock.getCampaigns()` body's `(DEMO_CAMPAIGNS as unknown as Campaign[]).slice(0, 5)` → `getMockCampaignList().slice(0, 5)` (line 752). Removed the now-orphaned `DEMO_CAMPAIGNS` symbol from the `@/lib/demo-data` named-import group at line 22 (sibling imports `DEMO_CREATOR`, `DEMO_APPLICATIONS`, `DEMO_PAYOUTS` retained — still used elsewhere in the file). `DEMO_CAMPAIGNS_WITH_GEO` (a separately-shaped geo dataset for the explore filter) untouched on lines 67/135. |
+| `app/merchant/campaigns/new/page.tsx` | **+3/−2.** Wizard submit handler `payload`: `budget_total: Number(form.budget)` → `budget_total: Math.round(Number(form.budget) * 100)`. The derived `reward_per_visit` expression `Math.round(Number(form.budget \|\| 0) / Math.max(1, selectedLocations.length))` → `Math.round((Number(form.budget \|\| 0) * 100) / Math.max(1, selectedLocations.length))`. Both fields now flow into the create-campaign payload as integer cents, matching `lib/api/campaigns.ts:448`. |
+
+### Files deleted / merged
+- None this run.
+
+### Button & interaction outcomes (live e2e)
+| Surface | Before (live) | After (live) |
+|---------|---------------|--------------|
+| `/merchant/campaigns` LIST | 5 cards, rewards `$11/$16/$8/$12/$15`; KPI MTD `$40,000` (run-20 baseline) | Identical — page-level USE_MOCK fallback (run 19) short-circuits to mockMapper before api-client. No surface change expected, none observed. |
+| `/merchant/campaigns/[id]` DETAIL | run-20 baseline (4 WAI-ARIA tabs, rule grid, KPIs) | Identical — same short-circuit. |
+| `/merchant/dashboard` (DOES go through `api.merchant.getCampaigns()` → `merchantMock.getCampaigns()` directly — no short-circuit) | Renders campaigns from MOCK_CAMPAIGNS via the now-unsafely-cast DEMO_CAMPAIGNS path. | Renders SAME campaigns ("Family Dinner Boost", "Free Latte for a 30-Second Reel" appear in active-campaigns) but now sourced from `getMockCampaignList()` — canonical cents-shaped Campaign[]. `mapCampaigns(...).payout = campaign.reward_per_visit` is dead UI today (run-20 grep confirmed zero JSX consumers), so the unit change has zero rendered impact. |
+| `/merchant/campaigns/new` WIZARD | Submit emits `budget_total: 500` (dollars) for a $500 entry. | Submit emits `budget_total: 50000` (cents) for a $500 entry. `reward_per_visit` similarly multiplied by 100. Form renders identically; only the outgoing payload shape changes. |
+| `/creator/*` discovery surfaces | n/a (route returns 404 — no active creator-side consumers of `creatorMock.getCampaigns()` in `app/`; only stale worktrees reference `creatorMock.explore`, never `getCampaigns`). | n/a — change is a strict-types win on currently-dead code. |
+| API path when `USE_MOCK !== '1'` | Untouched. | Untouched. The mock fallback in `lib/data/api-client.ts` is bypassed entirely once a real backend is configured. |
+
+### Design.md updated?
+**No.** Pure unit-discipline + type-safety refactor — no new tokens, no CSS, no class names, no component changes.
+
+### Subagents used
+- **Independent verification subagent** (Claude Code `general-purpose`, read-only) — 10-checkpoint pass: typecheck (exit 0), `DEMO_CAMPAIGNS\b` only matches `_WITH_GEO` siblings, `getMockCampaignList` import + 2 call sites confirmed, new-campaign WRITE-path cents math verified line-by-line, diff scope is exactly 2 files (no collateral writes to user-WIP files), live merchant LIST renders run-20 baseline ($11/$16/$8/$12/$15, $40,000 MTD), live dashboard renders ("Family Dinner Boost" / "Latte" present), live `/merchant/campaigns/new` renders ("Merchant Campaign Wizard" + interactive `#cw-budget`), console only contains the pre-existing run-19/20 buffer-noise stale errors at `CampaignDetailPageClient.tsx:239` (file source line 239 is `</section>` — re-verified via Read), and math sanity check ($500 → 50000 cents → renders "$500" via `formatUsd(50000)`). Returned **10/10 PASS**.
+
+Per task spec: **NO Codex subagents used.** Implementation was inline by the main agent — single concern (unit reconciliation), two files, well within the protocol's tiny-task carve-out.
+
+### Verification rounds (max 5)
+**Round 1 — PASS.**
+- Static: `npx tsc --noEmit` exit 0, zero output.
+- Live preview (server `87295a21` on `:3931`):
+  - `/merchant/campaigns` LIST → 5 cards + KPI grid identical to run-20 baseline.
+  - `/merchant/dashboard` → renders, h1 "Dashboard", active-campaigns section pulls "Family Dinner Boost" + "Free Latte for a 30-Second Reel" (proves `merchantMock.getCampaigns()` is now sourcing from `getMockCampaignList()` — same 5 MOCK_CAMPAIGNS records the LIST page shows, vs. the previous unsafe coercion that surfaced the unrelated 8-record `DEMO_CAMPAIGNS` set).
+  - `/merchant/campaigns/new` → renders, h1 "Merchant Campaign Wizard", `#cw-budget` interactive.
+- Console: only the stale buffer-noise `Expression expected ... </>` at `CampaignDetailPageClient.tsx:239:15` (pre-existing from runs 19/20; current source is `</section>`). No fresh errors mention `api-client.ts`, `mockMapper.ts`, or `app/merchant/campaigns/new/page.tsx`.
+- Diff scope: exactly 2 files. User-WIP files (`Design.md` 1090 lines, `.claude/plan.md` 315 lines, `next-env.d.ts` 2 lines) byte-for-byte unchanged from run start.
+- Independent verification subagent: 10/10 PASS.
+
+No round 2 needed.
+
+### Commits
+- `91b7d927` — fix(merchant): swap unsafe DEMO_CAMPAIGNS coercion for mockMapper + cents WRITE path in new-campaign wizard
+- `<TBD>` — docs(progress): record 2026-05-02 run 21 — close deferred #1 + #2 from run 20
+
+### Unresolved / deferred (carried forward, items #1 and #2 from run 20 now closed)
+1. ~~`lib/data/api-client.ts:596,752` unsafe `(DEMO_CAMPAIGNS as unknown as Campaign[])` coercion~~ — **CLOSED this run.** Both call sites now use `getMockCampaignList()`. (was: run-19 deferred #1, carried into run-20)
+2. ~~`app/merchant/campaigns/new/page.tsx:675-679` WRITE-path unit mismatch~~ — **CLOSED this run.** `budget_total` and the derived `reward_per_visit` are now multiplied by 100 in the submit handler before reaching `api.merchant.createCampaign`. (was: new deferred in run 20)
+3. **`Design.md § 9` named exception for `.qr-card__action--primary`** — formalize the ink-fill tertiary variant once user WIP lands. (carried from run 16)
+4. **`Design.md § 9` `.btn-pill` dual-state note** — `[aria-pressed='true']` (toggle-button context) and `[aria-selected='true']` (role=tab context) should both be documented as canonical ink-fill triggers. (carried from run 17)
+5. **`Design.md § 2` `--scrim` row** — once user WIP lands. (carried from run 15)
+6. **Backend 500s on `/api/merchant/settings`, `/api/merchant/campaigns` (LIST + DETAIL), `/api/merchant/attribution/summary`** — out of FE scope. Both routes are now masked when `USE_MOCK=1` for visual QA, but the underlying issue (Supabase not configured) still affects every other write path. (carried)
+7. **Mock data leaks** — dashboard inbox/locations always pull mock; analytics trend deltas hardcoded; settings DEFAULT_TEAM ships fake names; locations detail `trendSeries` hardcoded; dashboard MTD direction hard-coded `'down'`. (carried)
+8. **Payments↔Billing merger candidate** — both pages overlap heavily on wallet/top-up/methods/history. (carried)
+9. **Analytics range-window propagation** — listbox sets local state but server data isn't refetched. (carried)
+10. **Bespoke buttons** — `.pay-method-add` and `.msg-composer-send` still pending Design.md § 9 entry. (carried — blocked by user WIP)
+11. **External QR generator dependency** — `api.qrserver.com` is a third-party. (carried from run 16)
+12. **Stale locked worktrees** in `.claude/worktrees/` — 5 entries, pre-existing leaks; user-managed. (carried)
+13. **Stale buffer-noise console errors** at `CampaignDetailPageClient.tsx:239` referencing `</>` — pre-existing from prior session, persists across reloads. Not a real parse error (current line 239 is `</section>`). Likely resolves on a full Next.js cache wipe / dev-server restart. (carried)
+14. **`mapCampaigns(...).payout` field is dead UI in dashboard** (carried from run-20 observation) — `app/merchant/dashboard/page.tsx:44` still maps `reward_per_visit` to a `payout` field that no JSX renderer consumes. Either wire a renderer (e.g. show the per-visit reward in the dashboard active-campaigns card) or remove the field from the dashboard `Campaign` type to clear dead code. Pure cleanup; no urgency. (NEW deferred this run.)
+
+### Where the next AI should pick up
+With this run, the campaign money pipeline is end-to-end consistent on **both** READ and WRITE: the mockMapper produces canonical cents on read, the unsafe coercion fallbacks now also produce canonical cents (or are simply unused), and the new-campaign wizard now submits canonical cents on write. Anything that flows through `lib/api/campaigns.ts:448` will validate cleanly the moment the backend comes online.
+
+**Highest-impact next batches (in order)**:
+1. **`mapCampaigns(...).payout` cleanup** (new deferred #14) — either wire a per-visit-reward renderer in the dashboard active-campaigns card or remove the dead field from the dashboard `Campaign` type. Tiny, no-risk.
+2. **Bespoke button consolidation in Design.md § 9** — formalize `.pay-method-add` + `.msg-composer-send` + `.qr-card__action--primary` once user finishes WIP `Design.md`. Add a `.btn-pill` dual-state note (`[aria-pressed]` for toggle, `[aria-selected]` for tabs).
+3. **Payments↔Billing merger** — risky but high-leverage cleanup once the wallet UX direction is decided.
+4. **Analytics range-window propagation** — wire query-param + server fetch, or remove the affordance.
+5. **Wire `/api/merchant/settings`, `/api/merchant/campaigns`, `/api/merchant/attribution/summary`** — backend; unblocks end-to-end verification beyond mock mode.
+
+**Reference docs the next AI must read first**: `Design.md` (v12 — § 1.1 Closed Allowed-Color List, § 2 token list, § 9 button system), this file's most recent entries (runs 18–21), `app/globals.css` (token source of truth — `.btn-pill` system at 501-541), `app/merchant/campaigns/mockMapper.ts` (canonical cents producer for `Campaign` from mock records), `lib/api/campaigns.ts:448` (backend cents schema declaration), and the most recent commits.
+
+---
+
 ## 2026-05-02 (run 20, overnight) — Align Campaign money fields to canonical **cents** contract (closes run-19 deferred #12 + REWARD `$0` on LIST cards)
 
 ### Run timing
