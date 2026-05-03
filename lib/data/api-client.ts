@@ -19,7 +19,6 @@ import {
 } from "./types";
 
 import {
-  DEMO_CAMPAIGNS,
   DEMO_CREATOR,
   DEMO_APPLICATIONS,
   DEMO_PAYOUTS,
@@ -47,6 +46,7 @@ import {
   type PosterType,
 } from "@/lib/attribution/mock-qr-codes-extended";
 import { MOCK_CAMPAIGNS } from "@/app/merchant/campaigns/mock";
+import { getMockCampaignList } from "@/app/merchant/campaigns/mockMapper";
 import {
   MOCK_LOCATIONS,
   type Location as MerchantLocation,
@@ -593,7 +593,7 @@ function buildAttributionSummary(
 
 const creatorMock = {
   getCampaigns(): ApiResult<Campaign[]> {
-    const campaigns = (DEMO_CAMPAIGNS as unknown as Campaign[]).slice(0, 10);
+    const campaigns = getMockCampaignList().slice(0, 10);
     return mockOk(campaigns);
   },
 
@@ -749,7 +749,7 @@ const merchantMock = {
   getCampaigns(): ApiResult<Campaign[]> {
     const stored = mockStore.read<Campaign[]>("merchant-campaigns", []);
     if (stored.length) return mockOk(stored);
-    const campaigns = (DEMO_CAMPAIGNS as unknown as Campaign[]).slice(0, 5);
+    const campaigns = getMockCampaignList().slice(0, 5);
     return mockOk(campaigns);
   },
 

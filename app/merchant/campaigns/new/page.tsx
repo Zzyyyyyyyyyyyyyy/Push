@@ -672,10 +672,12 @@ export default function CampaignNewPage() {
       location: primaryLocation?.address ?? "New York, NY",
       lat: primaryLocation?.lat ?? 40.7128,
       lng: primaryLocation?.lng ?? -74.006,
-      budget_total: Number(form.budget),
+      budget_total: Math.round(Number(form.budget) * 100),
       reward_per_visit: Math.max(
         1,
-        Math.round(Number(form.budget || 0) / Math.max(1, selectedLocations.length)),
+        Math.round(
+          (Number(form.budget || 0) * 100) / Math.max(1, selectedLocations.length),
+        ),
       ),
       max_creators: 10,
       start_date: new Date().toISOString(),
