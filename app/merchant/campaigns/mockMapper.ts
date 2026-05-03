@@ -19,6 +19,8 @@ export function humanizeLocationId(locationId: string): string {
     .join(' ');
 }
 
+const dollarsToCents = (dollars: number): number => Math.round(dollars * 100);
+
 export function campaignRecordToCampaign(record: CampaignRecord): Campaign {
   const acceptedCreators = record.creators.length;
   return {
@@ -30,9 +32,9 @@ export function campaignRecordToCampaign(record: CampaignRecord): Campaign {
     location: record.city,
     lat: 0,
     lng: 0,
-    budget_total: record.budgetTotal,
-    budget_remaining: Math.max(record.budgetTotal - record.budgetUsed, 0),
-    reward_per_visit: record.payoutPerConversion,
+    budget_total: dollarsToCents(record.budgetTotal),
+    budget_remaining: dollarsToCents(Math.max(record.budgetTotal - record.budgetUsed, 0)),
+    reward_per_visit: dollarsToCents(record.payoutPerConversion),
     max_creators: Math.max(acceptedCreators, 12),
     accepted_creators: acceptedCreators,
     status: RECORD_STATUS_TO_ENUM[record.status],
@@ -68,7 +70,6 @@ export function attributionFallback(): AttributionSummary {
 }
 
 export function synthesizeAttributionSummary(record: CampaignRecord): AttributionSummary {
-  const dollarsToCents = (dollars: number) => Math.round(dollars * 100);
   const safePayout = Math.max(record.payoutPerConversion, 1);
   const totalROIWeight = record.creators.reduce((sum, creator) => sum + creator.roi, 0) || 1;
   const totalVerified = Math.max(0, Math.round(record.budgetUsed / safePayout));

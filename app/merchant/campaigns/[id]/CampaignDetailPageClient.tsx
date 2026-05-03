@@ -26,8 +26,9 @@ function numberOrZero(value: number | null | undefined): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
-function formatUsd(value: number | null | undefined): string {
-  return `$${numberOrZero(value).toLocaleString('en-US')}`;
+function formatUsd(cents: number | null | undefined): string {
+  const dollars = Math.round(numberOrZero(cents) / 100);
+  return `$${dollars.toLocaleString('en-US')}`;
 }
 
 function formatDate(value: string | null | undefined): string {
@@ -148,7 +149,7 @@ export default function CampaignDetailPageClient({
             <article className="kpi-card">
               <p className="kpi-card__eyebrow">Revenue</p>
               <p className="kpi-card__numeral kpi-card__numeral--primary">
-                {formatUsd(numberOrZero(summary.revenue_attributed) / 100)}
+                {formatUsd(summary.revenue_attributed)}
               </p>
               <p className="kpi-card__delta kpi-card__delta--flat">Attributed sales</p>
             </article>
@@ -276,7 +277,7 @@ export default function CampaignDetailPageClient({
                           </div>
                         </div>
                         <div className="cl-row-stats">
-                          <p className="cl-row-budget">{formatUsd(numberOrZero(creator.revenue) / 100)}</p>
+                          <p className="cl-row-budget">{formatUsd(creator.revenue)}</p>
                           <p className="cl-row-statline">ROI {numberOrZero(creator.roi).toFixed(2)}x</p>
                         </div>
                       </article>
@@ -308,7 +309,7 @@ export default function CampaignDetailPageClient({
                       <p key={location.location_id}>
                         <span>{location.location_id}</span>
                         <strong>
-                          {numberOrZero(location.scans)} scans · {formatUsd(numberOrZero(location.revenue) / 100)}
+                          {numberOrZero(location.scans)} scans · {formatUsd(location.revenue)}
                         </strong>
                       </p>
                     ))}
