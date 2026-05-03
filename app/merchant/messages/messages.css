@@ -340,14 +340,14 @@
   display: none;
   flex: 0 0 auto;
   font-family: inherit;
-  height: 36px;
+  height: 44px;
   justify-content: center;
   min-height: 44px;
-  min-width: 36px;
+  min-width: 44px;
   padding: 0;
   transition: background 180ms var(--spring), border-color 180ms var(--spring),
     transform 180ms var(--spring);
-  width: 36px;
+  width: 44px;
 }
 
 .msg-chat-back:hover {

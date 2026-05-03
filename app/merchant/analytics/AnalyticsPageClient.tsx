@@ -256,9 +256,6 @@ export default function AnalyticsPageClient({ summary }: AnalyticsPageClientProp
               </button>
             </li>
           ))}
-          <li className="an-range-note">
-            Window applies on next page load — server data is fetched for the selected range.
-          </li>
         </ul>
       ) : null}
     </div>

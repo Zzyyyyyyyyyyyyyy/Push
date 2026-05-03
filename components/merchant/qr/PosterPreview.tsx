@@ -224,7 +224,7 @@ function TableTentLayout({
         style={{
           fontFamily: "var(--font-body,'CSGenioMono',monospace)",
           fontSize: 11,
-          color: "rgba(255,255,255,0.7)",
+          color: "var(--surface)",
           textAlign: "center",
           letterSpacing: "0.04em",
         }}

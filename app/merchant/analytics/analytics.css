@@ -62,15 +62,6 @@
   background: var(--ink);
 }
 
-.an-range-note {
-  border-top: 1px solid var(--hairline);
-  color: var(--ink-3);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  margin-top: var(--space-1);
-  padding: 8px 12px;
-}
-
 /* Headline emphasis block — Revenue promoted above the KPI grid (Design.md § 4.3 — 12 / 4+4+4+4). */
 .an-headline {
   border-bottom: 1px solid var(--hairline);
