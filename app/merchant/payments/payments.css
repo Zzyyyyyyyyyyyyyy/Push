@@ -302,11 +302,17 @@
 }
 
 .pay-cardstack-controls {
+  /* Match the cardstack's centered 420px column so the dots sit directly
+   * under the card visual instead of floating to the left edge of the
+   * wider .pay-cardstack-wrap container. */
   align-items: center;
   display: flex;
   gap: var(--space-2);
   justify-content: space-between;
+  margin: 0 auto;
+  max-width: 420px;
   padding: 0 var(--space-2);
+  width: 100%;
 }
 
 .pay-cardstack-switcher {
