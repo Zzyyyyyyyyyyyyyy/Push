@@ -824,17 +824,6 @@ export default function PaymentsClient({
 
         <div className="pay-cardstack-wrap">
           <div className="pay-cardstack" aria-label="Payment methods">
-            {methods.slice(0, 3).map((method, index) => (
-              <span
-                key={`stack-${method.id}`}
-                className={`pay-cardstack-back pay-cardstack-back--${method.accent}`}
-                style={{
-                  transform: `translate(${index * 6}px, ${-(2 - index) * 12 - 8}px)`,
-                  zIndex: index,
-                }}
-                aria-hidden="true"
-              />
-            ))}
             {activeMethod ? (
               <article className="pay-cardstack-front" aria-live="polite">
                 <header className="pay-cardstack-front-head">

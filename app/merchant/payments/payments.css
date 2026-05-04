@@ -193,32 +193,10 @@
 }
 
 .pay-cardstack {
-  height: 220px;
-  margin: var(--space-3) auto 0;
+  margin: 0 auto;
   max-width: 420px;
   position: relative;
   width: 100%;
-}
-
-.pay-cardstack-back {
-  border-radius: var(--r-2xl);
-  height: 28px;
-  left: 0;
-  position: absolute;
-  right: 0;
-  top: -28px;
-}
-
-.pay-cardstack-back--blue {
-  background: var(--accent-blue);
-}
-
-.pay-cardstack-back--green {
-  background: var(--success);
-}
-
-.pay-cardstack-back--ink {
-  background: var(--ink);
 }
 
 .pay-cardstack-front {
@@ -228,10 +206,9 @@
   display: grid;
   gap: var(--space-2);
   grid-template-rows: auto 1fr auto auto;
-  height: 100%;
+  min-height: 220px;
   padding: var(--space-3);
   position: relative;
-  z-index: 10;
 }
 
 .pay-cardstack-front-head {
@@ -1006,7 +983,7 @@
   }
 
   .pay-cardstack {
-    margin: var(--space-3) auto 0;
+    margin: 0 auto;
     max-width: 360px;
   }
 }
@@ -1049,8 +1026,8 @@
     justify-self: end;
   }
 
-  .pay-cardstack {
-    height: 200px;
+  .pay-cardstack-front {
+    min-height: 180px;
   }
 
   .pay-cardstack-number {
