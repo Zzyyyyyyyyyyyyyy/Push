@@ -1,8 +1,13 @@
 /* Merchant Redeem — Push v12 Product UI register */
 .redeem-page {
+  /* Page wrapper — standardized with the rest of the merchant app
+   * (DESIGN.md § 5.2 — desktop container max-width 1140px, padding 24px). */
   color: var(--ink);
   display: grid;
   gap: var(--space-3);
+  padding: var(--space-3);
+  max-width: var(--container-max);
+  margin: 0 auto;
 }
 
 .redeem-search-shell {
