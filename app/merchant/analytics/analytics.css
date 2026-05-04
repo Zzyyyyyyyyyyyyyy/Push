@@ -1,5 +1,14 @@
 /* Analytics — Push v12 Product UI register */
 .an-page {
+  /* Page wrapper — standardized with applicants/locations/messages/dashboard
+   * so every merchant page shares the same horizontal margin + max-width
+   * (DESIGN.md § 5.2 desktop container max-width 1140px). */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  max-width: var(--container-max);
+  margin: 0 auto;
   color: var(--ink);
   font-family: var(--font-mono);
 }
